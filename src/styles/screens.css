@@ -1,4 +1,4 @@
-/* Telas inicial e de campeão */
+/* Tela de campeão */
 .screen {
   min-height: 100%;
   width: min(100% - 32px, 760px);
@@ -11,31 +11,52 @@
   gap: clamp(14px, 3vh, 28px);
   text-align: center;
 }
-.screen h1,
 .screen h2 {
   font-size: clamp(44px, 12vw, 92px);
   font-weight: 600;
   line-height: 1;
   margin: 0;
 }
-#art {
-  width: min(62vw, 38vh, 340px);
-  aspect-ratio: 1;
+/* Tela inicial: a cena ocupa a janela toda e o menu fica embaixo */
+#title {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#modes,
+#start-box {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, 6vh);
+  transform: translateX(-50%);
+  width: min(100% - 32px, 1100px);
+}
+#home:not([data-step="menu"]) #modes,
+#home:not([data-step="wait"]) #start-box {
+  visibility: hidden;
+}
+#start-box {
+  bottom: 12vh;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+#start {
+  font-size: clamp(20px, 3vw, 30px);
+  padding: 14px 26px;
 }
 #modes {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  width: 100%;
-}
-#home {
-  width: min(100% - 32px, 920px);
 }
 #modes button {
   padding: 14px 12px;
   display: grid;
   gap: 4px;
-  align-content: start;
+  align-content: center;
 }
 #modes b {
   font-size: 26px;

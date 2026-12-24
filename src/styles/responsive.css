@@ -102,17 +102,23 @@
     gap: 8px;
     padding-block: 8px;
   }
-  .screen h1 {
-    font-size: 44px;
-  }
-  #art {
-    width: 34vh;
-  }
   #modes {
     grid-template-columns: repeat(4, 1fr);
   }
+  #modes {
+    bottom: 8px;
+    gap: 8px;
+  }
   #modes button {
-    padding: 8px;
+    padding: 6px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #modes b {
+    font-size: 20px;
+  }
+  #modes span:not(#campsub) {
+    display: none;
   }
   #cup {
     width: 36vh;

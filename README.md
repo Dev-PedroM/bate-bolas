@@ -43,6 +43,8 @@ src/
     render.js      desenho da quadra
     screens.js     telas e mensagens
     controls.js    botões
+    intro.js       abertura: clique para começar, animação, sons e menu
+    title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
   dev/
     panel.js       painel de testes de poderes (só no `npm run dev`)

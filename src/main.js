@@ -9,17 +9,20 @@ import "./ui/controls.js";
 import "./ui/names.js";
 import { frame } from "./game/engine.js";
 import { openLobby } from "./online.js";
-import { drawRacket, drawTrophy } from "./ui/art.js";
+import { drawTrophy } from "./ui/art.js";
+import { skipIntro } from "./ui/intro.js";
 import { canvas, draw } from "./ui/render.js";
 import { showScreen } from "./ui/screens.js";
 
-drawRacket();
 drawTrophy();
 showScreen("home");
 
-// Link de convite: abre direto na sala
+// Link de convite: pula a abertura e abre direto na sala
 const room = /^#sala=([A-Za-z]{5})$/.exec(location.hash);
-if (room) openLobby(room[1].toUpperCase());
+if (room) {
+  skipIntro();
+  openLobby(room[1].toUpperCase());
+}
 
 new ResizeObserver(() => {
   const scale = Math.min(2, devicePixelRatio || 1);
