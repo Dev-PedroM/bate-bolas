@@ -28,3 +28,6 @@ new ResizeObserver(() => {
   draw();
 }).observe(canvas);
 requestAnimationFrame(frame);
+
+// Painel de testes (F2): o build apaga este trecho, então ele nunca vai para o site
+if (import.meta.env.DEV) import("./dev/panel.js");

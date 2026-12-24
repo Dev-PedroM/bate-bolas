@@ -39,10 +39,10 @@ export const barHeight = (i) =>
 export const isHidden = (i) => isActive("some", 1 - i) && S.permanent.some?.t % 10 < 2;
 
 // Todos têm a mesma chance; no extremo, o que já saiu na partida não se repete
-// "Inverter rival" só existe no PvP
+// "Inverter rival" e "Isca" só existem no PvP e no ONLINE
 export const powerKinds = () => {
   const a = isExtreme() ? EXTREME_POWERS : BASE_POWERS;
-  return isPvp() ? [...a, "invert"] : a;
+  return isPvp() ? [...a, "invert", "isca"] : a;
 };
 
 export const powerPool = () =>

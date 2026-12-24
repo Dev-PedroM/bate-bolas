@@ -1,10 +1,24 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { GOLDEN_CHANCE, H, LEVELS, OPPONENTS, W } from "../src/config.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  CURVE_MAX_SLOPE,
+  DECOY_GAP,
+  GOLDEN_CHANCE,
+  H,
+  LEVELS,
+  OPPONENTS,
+  PADDLE_W,
+  PADDLE_X,
+  POWER_TIME,
+  TURBO,
+  W,
+} from "../src/config.js";
 import { predictLanding } from "../src/game/ai.js";
-import { scorePoint, step } from "../src/game/engine.js";
+import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
 import { startMatch } from "../src/game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
-import { barHeight, isHidden, powerPool } from "../src/game/rules.js";
+import { barHeight, isHidden, powerKinds, powerPool } from "../src/game/rules.js";
+import { clearPowers, givePower, tickPanel } from "../src/dev/panel.js";
+import { connectionLost, receive } from "../src/online.js";
 import { S } from "../src/state.js";
 import { chooseLevel, enterMode } from "../src/ui/screens.js";
 
@@ -96,6 +110,312 @@ describe("poderes", () => {
     }
     expect(n / 40000).toBeGreaterThan(GOLDEN_CHANCE * 0.7);
     expect(n / 40000).toBeLessThan(GOLDEN_CHANCE * 1.3);
+  });
+});
+
+const DT = 1 / 240;
+const LEFT = PADDLE_X + PADDLE_W + 7; // x da bola encostada na barra da esquerda
+const give = (k, w) => (S.power = { k, t: POWER_TIME, spin: 0, w });
+// Rebatida da barra i com a bola já em jogo; off é a distância do centro da barra
+const strike = (i, off = 0) => {
+  S.countdown = S.delay = 0;
+  S.orb = null;
+  S.orbTimer = 1e9;
+  S.ball.x = i ? W - LEFT : LEFT;
+  S.ball.y = (i ? S.rightY : S.leftY) + off;
+  hit(i);
+};
+// Joga até o fim com o poder sempre ativo; no PvP as duas barras seguem a bola com um erro sorteado
+const simulate = (k) => {
+  let rally = -1;
+  for (let i = 0; i < 240 * 600 && S.phase === "play"; i++) {
+    if (S.rally !== rally) {
+      rally = S.rally;
+      S.off = (Math.random() - 0.5) * 160;
+      give(k, rally % 2);
+    }
+    S.power.t = POWER_TIME;
+    S.target = [S.ball.y + S.off, S.ball.y + S.off];
+    step(DT);
+  }
+  delete S.off;
+};
+
+describe("bola curva", () => {
+  it("aparece no médio e não no extremo", () => {
+    play("arcade", "medio");
+    expect(powerPool()).toContain("curva");
+    play("arcade", "extremo");
+    expect(powerPool()).not.toContain("curva");
+    play("pvp", "extremo");
+    expect(powerPool()).not.toContain("curva");
+  });
+  it("puxa contra o sentido vertical e só para quem pegou", () => {
+    play("pvp", "medio");
+    give("curva", 0);
+    strike(0, 20);
+    expect(S.ball.vy).toBeGreaterThan(0);
+    expect(S.ball.c).toBeLessThan(0);
+    strike(0, -20);
+    expect(S.ball.c).toBeGreaterThan(0);
+    strike(0, 0);
+    expect(S.ball.c).not.toBe(0);
+    strike(1, 20);
+    expect(S.ball.c).toBe(0);
+    strike(0, 20);
+    serve(1);
+    expect(S.ball.c).toBe(0);
+  });
+  it("a trajetória deixa de ser reta e a Previsão acerta a chegada", () => {
+    for (const off of [-50, -20, 0, 20, 50]) {
+      play("pvp", "medio");
+      give("curva", 0);
+      strike(0, off);
+      const { vx, vy } = S.ball,
+        path = ballPath(),
+        end = path[path.length - 1];
+      while (S.ball.x < W - LEFT - vx * DT) {
+        step(DT);
+        expect(Math.abs(S.ball.vy / vx)).toBeLessThanOrEqual(CURVE_MAX_SLOPE + 1e-9);
+      }
+      expect(S.ball.vx).toBe(vx);
+      expect(end[0]).toBeCloseTo(W - LEFT);
+      expect(Math.abs(end[1] - S.ball.y)).toBeLessThan(6);
+      // Maior distância entre a curva e a linha reta que sairia da mesma rebatida
+      const bend = path.map(([x, y]) => Math.abs(y - predictLanding(H / 2 + off, vy, (x - LEFT) / vx).y));
+      // Nas pontas da barra a bola quica cedo e a curva quase se anula: aí só a chegada importa
+      if (Math.abs(off) <= 20) expect(Math.max(...bend)).toBeGreaterThan(50);
+    }
+  });
+  it("sem o poder, a bola anda como antes", () => {
+    play("pvp", "medio");
+    strike(0, 45);
+    let { x, y, vx, vy } = S.ball;
+    while (S.ball.x < W - 100) {
+      step(DT);
+      x += vx * DT;
+      y += vy * DT;
+      if (y < 7) {
+        y = 14 - y;
+        vy = Math.abs(vy);
+      }
+      if (y > H - 7) {
+        y = 2 * (H - 7) - y;
+        vy = -Math.abs(vy);
+      }
+      expect(S.ball).toMatchObject({ x, y, vx, vy });
+    }
+  });
+  it("uma partida simulada chega ao fim", () => {
+    play("arcade", "medio");
+    simulate("curva");
+    expect(S.phase).toBe("end");
+  });
+});
+
+describe("isca", () => {
+  it("só existe entre duas pessoas, em todas as dificuldades", () => {
+    for (const level of Object.keys(LEVELS)) {
+      play("pvp", level);
+      expect(powerPool()).toContain("isca");
+      play("arcade", level);
+      expect(powerPool()).not.toContain("isca");
+    }
+  });
+  it("sai com a mesma vx e outro ângulo, e some antes da barra sem pontuar nem pegar poder", () => {
+    for (const i of [0, 1])
+      for (const off of [-50, -20, 0, 20, 50]) {
+        play("pvp", "medio");
+        give("isca", i);
+        strike(i, off);
+        expect(S.decoy.vx).toBe(S.ball.vx);
+        expect(Math.abs(S.decoy.vy - S.ball.vy)).toBeGreaterThan(Math.abs(S.ball.vx) * 0.9);
+        // A bolinha de poder acompanha a isca, e a bola de verdade fica longe das duas
+        const count = [...S.powerCount];
+        let last;
+        while (S.decoy) {
+          last = S.decoy.x;
+          S.orb = { x: S.decoy.x, y: S.decoy.y, k: "forca", life: 9 };
+          if (Math.hypot(S.ball.x - S.orb.x, S.ball.y - S.orb.y) < 60) S.orb = null;
+          step(DT);
+        }
+        const gap = (i ? last : W - last) - PADDLE_X - PADDLE_W;
+        expect(Math.abs(gap - DECOY_GAP)).toBeLessThan(10);
+        expect(S.powerCount).toEqual(count);
+        expect(S.score).toEqual([0, 0]);
+      }
+  });
+  it("é apagada na rebatida seguinte, no saque e no fim", () => {
+    play("pvp", "medio");
+    give("isca", 0);
+    strike(0, 20);
+    expect(S.decoy).toBeTruthy();
+    strike(1, 20);
+    expect(S.decoy).toBeNull();
+    strike(0, 20);
+    serve(1);
+    expect(S.decoy).toBeNull();
+    strike(0, 20);
+    S.score = [6, 0];
+    scorePoint(0);
+    expect(S.phase).toBe("end");
+    expect(S.decoy).toBeNull();
+  });
+  it("uma partida simulada chega ao fim", () => {
+    for (const level of ["medio", "extremo"]) {
+      play("pvp", level);
+      if (level === "extremo") gainPermanent("isca", 0);
+      simulate("isca");
+      expect(S.phase).toBe("end");
+    }
+  });
+});
+
+describe("online", () => {
+  let sent;
+  const connect = (my) => {
+    S.net = null;
+    play("pvp", "medio");
+    sent = [];
+    // Passa por JSON, como na conexão de verdade
+    const conn = { open: true, send: (m) => sent.push(JSON.parse(JSON.stringify(m))), close() {} };
+    S.ballId = 0;
+    S.net = { my, conn, names: ["A", "B"], noPow: false, y: H / 2, seen: 0, ping: null, tp: 0, ts: 0, th: 0 };
+  };
+  const lastBall = () => sent.filter((m) => m.t === "ball").pop();
+  afterEach(() => (S.net = null));
+
+  it("a curva e a isca de quem rebateu chegam iguais ao outro aparelho", () => {
+    for (const k of ["curva", "isca"]) {
+      connect(1);
+      give(k, 1);
+      strike(1, 20);
+      const m = lastBall(),
+        ball = { ...S.ball },
+        decoy = S.decoy && { ...S.decoy, trail: [] };
+      connect(0);
+      receive(m);
+      expect(S.ball).toEqual(ball);
+      expect(S.decoy).toEqual(decoy);
+      expect(k === "curva" ? S.ball.c : S.decoy).toBeTruthy();
+    }
+  });
+  it("valores inválidos não entram no jogo", () => {
+    connect(1);
+    receive({ t: "ball", n: 1, b: { c: "x" }, dc: { x: null, y: 1e9, vx: "a", vy: 1e9 } });
+    expect(S.ball.c).toBe(0);
+    expect(S.decoy).toEqual({ x: W / 2, y: H - 7, vx: 0, vy: 4000, trail: [] });
+  });
+  it("a isca continua andando enquanto a bola espera na barra do outro", () => {
+    connect(0);
+    give("isca", 0);
+    strike(0, 20);
+    S.ball.x = W - LEFT;
+    const x = S.decoy.x;
+    step(DT);
+    expect(S.ball.x).toBe(W - LEFT);
+    expect(S.decoy.x).toBeGreaterThan(x);
+  });
+  it("a isca some no fim da partida e se a conexão cair", () => {
+    connect(1);
+    give("isca", 1);
+    strike(1, 20);
+    receive({ t: "end", w: 0, x: "7 a 0", sc: [7, 0] });
+    expect(S.decoy).toBeNull();
+    connect(1);
+    give("isca", 1);
+    strike(1, 20);
+    connectionLost();
+    expect(S.decoy).toBeNull();
+  });
+});
+
+describe("painel de testes", () => {
+  const panel = document.getElementById("dev");
+  const press = (sel) => panel.querySelector(sel).click();
+  const f2 = () => dispatchEvent(new KeyboardEvent("keydown", { key: "F2", cancelable: true }));
+  afterEach(() => {
+    S.net = null;
+    S.dev = { side: 0, keep: false, noScore: false };
+    if (!panel.hidden) f2();
+  });
+
+  it("F2 abre, e a lista segue os poderes do modo", () => {
+    for (const [mode, level] of [
+      ["arcade", "medio"],
+      ["pvp", "medio"],
+      ["pvp", "extremo"],
+    ]) {
+      play(mode, level);
+      f2();
+      const kinds = [...panel.querySelectorAll("[data-k]")].map((b) => b.dataset.k);
+      expect(kinds).toEqual([...powerKinds(), "golden"]);
+      f2();
+      expect(panel.hidden).toBe(true);
+    }
+  });
+  it("ativa na hora para o lado escolhido e limpa", () => {
+    play("pvp", "medio");
+    f2();
+    press('[data-side="1"]');
+    press('[data-k="isca"]');
+    expect(S.power).toMatchObject({ k: "isca", w: 1, spin: 0, t: POWER_TIME });
+    press("[data-clear]");
+    expect(S.power).toBeNull();
+    press('[data-k="golden"]');
+    expect(S.golden).toBe(true);
+    press("[data-clear]");
+    expect(S.golden).toBe(false);
+  });
+  it("no extremo vira permanente, e o turbo não se acumula", () => {
+    play("pvp", "extremo");
+    const { vx } = S.ball;
+    givePower("turbo", 0);
+    givePower("turbo", 1);
+    expect(S.power).toBeNull();
+    expect(S.ball.vx).toBeCloseTo(vx * TURBO);
+    clearPowers();
+    expect(S.permanent).toEqual({});
+    expect(S.ball.vx).toBeCloseTo(vx);
+  });
+  it("poder não acaba só enquanto a opção está ligada", () => {
+    play("pvp", "medio");
+    S.countdown = 0;
+    givePower("barra", 0);
+    S.dev.keep = S.dev.noScore = true;
+    for (let i = 0; i < 240 * 10; i++) {
+      step(DT);
+      tickPanel();
+    }
+    expect(S.power.k).toBe("barra");
+    S.dev.keep = false;
+    for (let i = 0; i < 240 * 8; i++) {
+      step(DT);
+      tickPanel();
+    }
+    expect(S.power?.k).not.toBe("barra");
+  });
+  it("sem pontos: saca de novo e o placar não muda", () => {
+    play("arcade", "medio");
+    S.score = [6, 6];
+    S.dev.noScore = true;
+    scorePoint(0);
+    expect(S.phase).toBe("play");
+    expect(S.score).toEqual([6, 6]);
+    expect(S.ball.x).toBe(W / 2);
+    S.dev.noScore = false;
+    scorePoint(0);
+    expect(S.phase).toBe("end");
+  });
+  it("não faz nada para quem entrou na sala nem fora da partida", () => {
+    play("pvp", "medio");
+    S.net = { my: 1, conn: { open: false }, names: ["A", "B"] };
+    givePower("barra", 1);
+    expect(S.power).toBeNull();
+    S.net = null;
+    S.phase = "end";
+    givePower("golden", 0);
+    expect(S.golden).toBe(false);
   });
 });
 

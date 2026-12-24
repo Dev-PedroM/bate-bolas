@@ -2,6 +2,10 @@ import { S } from "../state.js";
 import { beep } from "../audio.js";
 import {
   BALL_R,
+  CURVE,
+  CURVE_MAX_SLOPE,
+  DECOY_GAP,
+  DECOY_SLOPE,
   EXTREME_MAX,
   GOAL,
   H,
@@ -45,7 +49,9 @@ export function serve(dir) {
     vy: sp * Math.sin(a),
     by: null,
     f: false,
+    c: 0,
   };
+  S.decoy = null;
   S.rally = 0;
   S.trail = [];
   S.delay = 0.9;
@@ -55,6 +61,21 @@ export function serve(dir) {
     S.ballId++;
     sendBall();
   }
+}
+
+// Bola curva: aceleração contra o sentido vertical da bola; se ela sai quase reta, o lado é sorteado
+export function curveFor(vx, vy) {
+  const side = Math.abs(vy) < Math.abs(vx) * 0.05 ? (Math.random() < 0.5 ? -1 : 1) : -Math.sign(vy);
+  return (side * CURVE * vx * vx) / W;
+}
+
+// Isca: sai do mesmo ponto e com o mesmo rastro, mais para cima ou mais para baixo que a bola
+export function makeDecoy() {
+  const { x, y, vx, vy } = S.ball,
+    slope = vy / Math.abs(vx),
+    options = [slope - DECOY_SLOPE, slope + DECOY_SLOPE].filter((k) => Math.abs(k) <= CURVE_MAX_SLOPE),
+    k = options[(Math.random() * options.length) | 0];
+  return { x, y, vx, vy: k * Math.abs(vx), trail: [...S.trail] };
 }
 
 export function hit(i) {
@@ -67,6 +88,8 @@ export function hit(i) {
   const sp = S.ball.s * (S.ball.f ? 1.6 : 1) * (isActive("turbo") ? TURBO : 1);
   S.ball.vx = dir * sp * Math.cos(a);
   S.ball.vy = sp * Math.sin(a);
+  S.ball.c = isActive("curva", i) ? curveFor(S.ball.vx, S.ball.vy) : 0;
+  S.decoy = isActive("isca", i) ? makeDecoy() : null;
   S.ball.by = i;
   S.rally++;
   beep(S.ball.f ? 620 : i ? 360 : 460);
@@ -79,6 +102,8 @@ export function hit(i) {
 }
 
 export function scorePoint(i) {
+  // "Sem pontos" do painel de testes; o build apaga esta linha
+  if (import.meta.env.DEV && S.dev?.noScore) return serve(i ? -1 : 1);
   const n = isActive("triplo") ? 3 : isActive("dobro") ? 2 : 1;
   S.score[i] = Math.min(GOAL, S.score[i] + n);
   beep(i && !isPvp() ? 140 : 720, 0.25);
@@ -107,6 +132,7 @@ export function finishMatch(i, dead) {
   S.phase = "end";
   S.power = null;
   S.orb = null;
+  S.decoy = null;
   S.permanent = {};
   S.golden = false;
   applyTheme();
@@ -147,6 +173,36 @@ export function finishMatch(i, dead) {
   save("bb-camp2", S.stage);
   renderCampaignBar();
   showMessage("Você venceu!", `${beat} está fora. ${placar}`, "Próximo oponente", showOpponent);
+}
+
+// Anda com a bola (ou a isca), com a curva e os quiques; devolve true se bateu na parede
+export function moveBall(b, dt) {
+  let bounced = false;
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+  if (b.c) {
+    const max = Math.abs(b.vx) * CURVE_MAX_SLOPE;
+    b.y += (b.c * dt * dt) / 2;
+    b.vy = clamp(b.vy + b.c * dt, -max, max);
+  }
+  if (b.y < BALL_R) {
+    b.y = 2 * BALL_R - b.y;
+    b.vy = Math.abs(b.vy);
+    bounced = true;
+  }
+  if (b.y > H - BALL_R) {
+    b.y = 2 * (H - BALL_R) - b.y;
+    b.vy = -Math.abs(b.vy);
+    bounced = true;
+  }
+  return bounced;
+}
+
+// A isca só anda e some antes da barra do rival: não pontua, não rebate e não pega poderes
+export function moveDecoy(dt) {
+  moveBall(S.decoy, dt);
+  const edge = PADDLE_X + PADDLE_W + DECOY_GAP;
+  if (S.decoy.vx > 0 ? S.decoy.x >= W - edge : S.decoy.x <= edge) S.decoy = null;
 }
 
 export function step(dt) {
@@ -218,6 +274,7 @@ export function step(dt) {
     S.delay -= dt;
     return;
   }
+  if (S.decoy) moveDecoy(dt);
   // A bola espera na barra do outro até o aparelho dele dizer se rebateu
   if (
     (my === 0 && S.ball.vx > 0 && S.ball.x >= W - PADDLE_X - PADDLE_W - BALL_R) ||
@@ -225,18 +282,7 @@ export function step(dt) {
   )
     return;
   const ox = S.ball.x;
-  S.ball.x += S.ball.vx * dt;
-  S.ball.y += S.ball.vy * dt;
-  if (S.ball.y < BALL_R) {
-    S.ball.y = 2 * BALL_R - S.ball.y;
-    S.ball.vy = Math.abs(S.ball.vy);
-    beep(240, 0.03);
-  }
-  if (S.ball.y > H - BALL_R) {
-    S.ball.y = 2 * (H - BALL_R) - S.ball.y;
-    S.ball.vy = -Math.abs(S.ball.vy);
-    beep(240, 0.03);
-  }
+  if (moveBall(S.ball, dt)) beep(240, 0.03);
   const lx = PADDLE_X + PADDLE_W + BALL_R,
     rx = W - lx;
   if (my === 0 && S.ball.vx > 0 && S.ball.x > rx) S.ball.x = rx;
@@ -286,6 +332,15 @@ export function ballPath() {
   const pts = [[x, y]],
     tx = vx > 0 ? W - PADDLE_X - PADDLE_W - BALL_R : PADDLE_X + PADDLE_W + BALL_R;
   if ((tx - x) / vx < 0) return pts;
+  // Com curva não há trechos retos: repete o movimento da bola em passos pequenos
+  if (S.ball.c) {
+    const b = { ...S.ball };
+    for (let left = (tx - x) / vx; left > 0; left -= 1 / 240) {
+      moveBall(b, Math.min(left, 1 / 240));
+      pts.push([b.x, b.y]);
+    }
+    return pts;
+  }
   for (let i = 0; i < 12; i++) {
     const tw = vy > 0 ? (H - BALL_R - y) / vy : vy < 0 ? (BALL_R - y) / vy : Infinity,
       tp = (tx - x) / vx;
@@ -310,6 +365,10 @@ export function frame(t) {
     if (S.delay <= 0 && S.countdown <= 0) {
       S.trail.push([S.ball.x, S.ball.y]);
       if (S.trail.length > 12) S.trail.shift();
+      if (S.decoy) {
+        S.decoy.trail.push([S.decoy.x, S.decoy.y]);
+        if (S.decoy.trail.length > 12) S.decoy.trail.shift();
+      }
     }
   }
   if (S.net) netTick(dt);

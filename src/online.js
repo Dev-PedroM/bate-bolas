@@ -32,7 +32,8 @@ export function send(m) {
 }
 
 export function sendBall() {
-  send({ t: "ball", n: S.ballId, b: S.ball, d: S.delay, r: S.rally });
+  const { x, y, vx, vy } = S.decoy || {};
+  send({ t: "ball", n: S.ballId, b: S.ball, d: S.delay, r: S.rally, dc: S.decoy && { x, y, vx, vy } });
 }
 
 export function openLobby(code) {
@@ -211,6 +212,7 @@ export function connectionLost() {
   S.phase = "end";
   S.power = null;
   S.orb = null;
+  S.decoy = null;
   S.permanent = {};
   S.golden = false;
   applyTheme();
@@ -228,7 +230,8 @@ export function receive(m) {
   } else if (m.t === "pause") {
     if (S.phase === "play") togglePause(true);
   } else if (m.t === "ball") {
-    const b = m.b || {};
+    const b = m.b || {},
+      dc = m.dc;
     // de quem entrou na sala só vale a rebatida dele, e só quando a bola vai para o lado dele
     if (
       !Number.isInteger(m.n) ||
@@ -249,7 +252,17 @@ export function receive(m) {
       s: safeNumber(b.s, 0, S.cfg.max, S.cfg.ball),
       by: b.by === 0 || b.by === 1 ? b.by : null,
       f: b.f === true,
+      c: safeNumber(b.c, -1e4, 1e4),
     };
+    S.decoy = dc
+      ? {
+          x: safeNumber(dc.x, -20, W + 20, W / 2),
+          y: safeNumber(dc.y, BALL_R, H - BALL_R, H / 2),
+          vx: safeNumber(dc.vx, -4000, 4000),
+          vy: safeNumber(dc.vy, -4000, 4000),
+          trail: [],
+        }
+      : null;
   } else if (!S.net.my) {
     // recebido por quem criou a sala
     if (m.t === "miss" && m.n === S.ballId && live && S.ball.vx > 0) scorePoint(0);
@@ -290,6 +303,7 @@ export function receive(m) {
     S.phase = "end";
     S.power = null;
     S.orb = null;
+    S.decoy = null;
     S.permanent = {};
     S.golden = false;
     applyTheme();

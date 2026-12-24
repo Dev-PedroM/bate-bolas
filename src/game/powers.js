@@ -15,6 +15,10 @@ export function gainPermanent(k, w) {
   if (k === "turbo") {
     S.ball.vx *= TURBO;
     S.ball.vy *= TURBO;
+    if (S.decoy) {
+      S.decoy.vx *= TURBO;
+      S.decoy.vy *= TURBO;
+    }
     if (S.net) sendBall();
   }
 }
@@ -64,6 +68,7 @@ export function resetPowers() {
   S.drawn = [];
   S.power = null;
   S.orb = null;
+  S.decoy = null;
   S.toast = null;
   S.orbTimer = 5 + Math.random() * 5;
   updatePowerInfo();

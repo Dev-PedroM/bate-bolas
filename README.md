@@ -44,6 +44,8 @@ src/
     screens.js     telas e mensagens
     controls.js    botões
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
+  dev/
+    panel.js       painel de testes de poderes (só no `npm run dev`)
   styles/          CSS; responsive.css precisa ser o último
 tests/             testes das regras
 ```
@@ -58,18 +60,34 @@ tests/             testes das regras
 
 1. Descreva o poder em `POWERS` (`config.js`): `n` nome, `s` símbolo, `d` descrição.
 2. Coloque a chave em `BASE_POWERS` (7 segundos) ou `EXTREME_POWERS` (vale até o fim).
+   Se ele só faz sentido entre duas pessoas, como a Isca, coloque em `powerKinds` (`rules.js`).
 3. Aplique o efeito onde ele age, perguntando `isActive("chave", lado)`. Exemplos: tamanho da barra em
-   `barHeight` (`rules.js`), velocidade em `hit` (`engine.js`), comandos em `movePaddle` (`input.js`).
+   `barHeight` (`rules.js`), velocidade e curva em `hit` (`engine.js`), comandos em `movePaddle` (`input.js`).
 4. Escreva um teste em `tests/game.test.js`.
 
 O sorteio, a roleta, as regras na tela e o ONLINE passam a incluir o poder sozinhos.
+
+**Mudar a Bola curva ou a Isca:** edite `CURVE` (intensidade da curva), `DECOY_SLOPE` (quanto a bola falsa se
+afasta da verdadeira) e `DECOY_GAP` (onde ela some) em `config.js`.
+
+**Testar poderes:** com `npm run dev`, comece uma partida e aperte **F2** para abrir ou fechar o painel de testes.
+
+- Escolha quem recebe (esquerda ou direita) e clique no poder: ele começa na hora. A lista muda com o modo e já inclui
+  os poderes novos. No extremo, clicar duas vezes em Ponto x2 dá o Ponto x3.
+- **Poder não acaba** segura o tempo dos poderes de 7 segundos.
+- **Sem pontos** saca de novo quando a bola sai, sem mexer no placar.
+- **Limpar poderes** tira tudo da quadra. As duas opções acima continuam ligadas, mesmo com o painel fechado.
+- No ONLINE, só funciona para quem criou a sala.
+
+O painel não vai para o site: `main.js` só o carrega em modo de desenvolvimento, e o build apaga esse trecho.
 
 **Mudar regras que afetam o ONLINE:** aumente `NET_VERSION` em `config.js`, para versões diferentes não se conectarem.
 
 ## Como o ONLINE funciona
 
 Os navegadores se ligam diretamente com [PeerJS](https://peerjs.com), que usa um servidor público só para achar a sala.
-Quem cria a sala controla placar e poderes. Cada aparelho decide as rebatidas da própria barra.
+Quem cria a sala controla placar e poderes. Cada aparelho decide as rebatidas da própria barra,
+com a curva e a bola falsa, e envia o resultado pronto: o outro aparelho nunca sorteia de novo.
 Em algumas redes a ligação direta falha; a solução é configurar um servidor TURN em `peerOpts` (`online.js`).
 
 ## Publicar no GitHub Pages

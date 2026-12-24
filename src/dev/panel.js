@@ -1,0 +1,117 @@
+// Painel de testes de poderes: só existe no "npm run dev" (main.js não o carrega no site publicado).
+// F2 abre e fecha. As opções ligadas continuam valendo com o painel fechado.
+import { S } from "../state.js";
+import { H, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
+import { collectOrb, gainPermanent, resetPowers } from "../game/powers.js";
+import { isActive, isExtreme, playerName, powerKinds } from "../game/rules.js";
+import { sendBall } from "../online.js";
+import { showToast } from "../ui/hud.js";
+
+// noScore é lido em scorePoint (engine.js)
+S.dev = { side: 0, keep: false, noScore: false };
+
+const isGuest = () => !!S.net && S.net.my === 1;
+
+const canUse = () => !isGuest() && (S.phase === "play" || S.phase === "pause");
+
+export function givePower(k, w) {
+  if (!canUse()) return;
+  if (k === "golden") {
+    S.orb = { x: W / 2, y: H / 2, k, life: ORB_LIFE };
+    collectOrb(w);
+    return;
+  }
+  if (isExtreme()) {
+    // gainPermanent acelera a bola na hora: com o turbo já ativo, aceleraria de novo
+    if (k === "turbo" && isActive("turbo")) return;
+    gainPermanent(k, w);
+  } else {
+    S.orb = null;
+    S.power = { k, t: POWER_TIME, spin: 0, w };
+  }
+  showToast(`${playerName(w)}: ${POWERS[k].n}`);
+}
+
+export function clearPowers() {
+  if (!canUse()) return;
+  if (isActive("turbo")) {
+    S.ball.vx /= TURBO;
+    S.ball.vy /= TURBO;
+  }
+  resetPowers();
+  if (S.net) sendBall();
+}
+
+// O espaço da direita fica reservado: a quadra encolhe em vez de ficar embaixo do painel
+const style = document.createElement("style");
+style.textContent = `
+body:has(#dev:not([hidden])) { padding-right: 236px; }
+#dev { position: fixed; top: 8px; right: 8px; width: 220px; max-height: calc(100dvh - 16px); overflow-y: auto;
+  display: grid; gap: 6px; padding: 10px; border: 3px solid var(--ink); background: var(--bg);
+  font-size: 14px; line-height: 1.2; user-select: none; }
+#dev p { margin: 0; }
+#dev div { display: grid; gap: 4px; }
+#dev .side { grid-template-columns: 1fr 1fr; }
+#dev button { min-height: 30px; padding: 2px 8px; border-width: 2px; }
+#dev button:disabled { opacity: 0.4; cursor: default; }
+`;
+document.head.append(style);
+
+const panel = document.createElement("aside");
+panel.id = "dev";
+panel.hidden = true;
+panel.setAttribute("aria-label", "Painel de testes");
+document.body.append(panel);
+
+const button = (data, text, pressed) =>
+  `<button type="button" tabindex="-1" ${data}${pressed === undefined ? "" : ` aria-pressed="${pressed}"`}${
+    canUse() || pressed !== undefined ? "" : " disabled"
+  }>${text}</button>`;
+
+let shown = ""; // o que já está na tela, para só refazer os botões quando algo mudar
+
+export function renderPanel() {
+  const { side, keep, noScore } = S.dev;
+  const html = `<p><b>Testes (F2)</b></p>
+<p>${isGuest() ? "Só quem criou a sala pode usar." : canUse() ? "Quem recebe:" : "Comece uma partida para usar."}</p>
+<div class="side">${button('data-side="0"', "Esquerda", side === 0)}${button('data-side="1"', "Direita", side === 1)}</div>
+<div>${[...powerKinds(), "golden"].map((k) => button(`data-k="${k}"`, `${POWERS[k].s} · ${POWERS[k].n}`)).join("")}</div>
+<div>${button('data-opt="keep"', "Poder não acaba", keep)}${button('data-opt="noScore"', "Sem pontos", noScore)}</div>
+${button("data-clear", "Limpar poderes")}`;
+  if (shown === html) return;
+  panel.innerHTML = shown = html;
+}
+
+// Sem isto o clique tira o foco da quadra, e o espaço apertaria o botão em vez de pausar
+panel.addEventListener("mousedown", (e) => e.preventDefault());
+
+panel.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const { side, k, opt, clear } = b.dataset;
+  if (side) S.dev.side = +side;
+  else if (k) givePower(k, S.dev.side);
+  else if (opt) S.dev[opt] = !S.dev[opt];
+  else if (clear !== undefined) clearPowers();
+  renderPanel();
+});
+
+addEventListener("keydown", (e) => {
+  if (e.key !== "F2") return;
+  e.preventDefault();
+  if (e.repeat) return;
+  panel.hidden = !panel.hidden;
+  renderPanel();
+});
+
+// A cada quadro: segura o tempo do poder e acompanha a troca de modo, de fase e de sala
+export function tickPanel() {
+  if (S.dev.keep && S.power && !isGuest()) S.power.t = POWER_TIME;
+  if (!panel.hidden) renderPanel();
+}
+
+function loop() {
+  tickPanel();
+  requestAnimationFrame(loop);
+}
+loop();

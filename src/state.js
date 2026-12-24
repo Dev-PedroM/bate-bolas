@@ -22,9 +22,10 @@ export const S = {
   target: [null, null], // posição pedida pelo mouse ou toque
   score: [0, 0],
   rally: 0,
-  // s: velocidade sem poderes, by: quem rebateu por último, f: super força
-  ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false },
+  // s: velocidade sem poderes, by: quem rebateu por último, f: super força, c: aceleração vertical (bola curva)
+  ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 },
   trail: [],
+  decoy: null, // bola falsa da isca: { x, y, vx, vy, trail }
   delay: 0, // espera antes do saque
   countdown: 0, // contagem 3, 2, 1
   lastFrame: 0,

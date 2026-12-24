@@ -94,6 +94,7 @@ export const POWERS = {
   barra: { n: "Barra gigante", s: "B", d: "A barra de quem pegou dobra de tamanho." },
   prev: { n: "Previsão", s: "P", d: "Uma linha tracejada mostra para onde a bola vai." },
   dobro: { n: "Ponto x2", s: "x2", d: "Cada ponto vale 2 para os dois lados." },
+  curva: { n: "Bola curva", s: "C", d: "As rebatidas de quem pegou fazem curva no caminho." },
   roleta: { n: "Roleta", s: "?", d: "Gira e sorteia um dos poderes acima." },
   miragem: {
     n: "Barra miragem",
@@ -108,6 +109,11 @@ export const POWERS = {
     s: "IR",
     d: "Os comandos do adversário ficam invertidos: subir vira descer e descer vira subir.",
   },
+  isca: {
+    n: "Isca",
+    s: "IS",
+    d: "Quando quem pegou rebate, sai também uma bola falsa. Ela não vale ponto e some antes de chegar ao adversário.",
+  },
   golden: {
     n: "Golden point",
     s: "GP",
@@ -120,7 +126,7 @@ export const POWERS = {
   },
 };
 
-export const BASE_POWERS = ["forca", "barra", "prev", "dobro"];
+export const BASE_POWERS = ["forca", "barra", "prev", "dobro", "curva"];
 
 // Modo extremo: poderes próprios, sorteados na roleta, valem até o fim da partida
 export const GOLDEN_CHANCE = 0.01; // chance de uma bolinha ser o golden point
@@ -131,6 +137,17 @@ export const EXTREME_MAX = 3;
 
 export const TURBO = 1.15;
 
+// Bola curva: intensidade. O desvio é o mesmo em qualquer velocidade: com 0.5, até uns 160 px ao cruzar a quadra
+export const CURVE = 0.5;
+
+// Inclinação máxima (vy / vx) de uma bola com curva, para ela não ficar quase vertical
+export const CURVE_MAX_SLOPE = 1.75;
+
+// Isca: diferença de inclinação (vy / vx) para a bola de verdade e distância da barra do rival em que ela some
+export const DECOY_SLOPE = 1;
+
+export const DECOY_GAP = 120;
+
 export const SHARED_POWERS = ["dobro", "triplo", "turbo"];
 
 // power: poder temporário (w = quem pegou, 0 esquerda e 1 direita); perm: poderes permanentes do extremo {t,w}
@@ -139,4 +156,4 @@ export const TICK = 0.8; // duração de cada número da contagem 3, 2, 1
 // Nomes digitados pelos jogadores (até 15 caracteres)
 export const NAME_MAX = 15;
 
-export const NET_VERSION = 2;
+export const NET_VERSION = 3;

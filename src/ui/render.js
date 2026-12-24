@@ -49,6 +49,17 @@ export function text(t, y, size, min, bg, up) {
   lines.forEach((l, i) => label(l, W / 2, y + (up ? i - lines.length + 1 : i) * lh, size, bg));
 }
 
+// Bola e rastro; a isca usa o mesmo desenho para não se entregar
+export function drawBall(b, trail) {
+  const tl = S.ball.f ? trail : trail.slice(-6);
+  tl.forEach((p, i) => {
+    ctx.globalAlpha = ((i + 1) / tl.length) * (S.ball.f ? 0.45 : 0.3);
+    ctx.fillRect(p[0] - BALL_R, p[1] - BALL_R, 2 * BALL_R, 2 * BALL_R);
+  });
+  ctx.globalAlpha = 1;
+  ctx.fillRect(b.x - BALL_R, b.y - BALL_R, 2 * BALL_R, 2 * BALL_R);
+}
+
 export function draw() {
   if (S.screen !== "game" || !canvas.width) return;
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
@@ -97,13 +108,8 @@ export function draw() {
     label(POWERS[S.orb.k].s, S.orb.x, S.orb.y + 1, POWERS[S.orb.k].s.length > 1 ? 23 : 30);
   }
   ctx.fillStyle = ink;
-  const tl = S.ball.f ? S.trail : S.trail.slice(-6);
-  tl.forEach((p, i) => {
-    ctx.globalAlpha = ((i + 1) / tl.length) * (S.ball.f ? 0.45 : 0.3);
-    ctx.fillRect(p[0] - BALL_R, p[1] - BALL_R, 2 * BALL_R, 2 * BALL_R);
-  });
-  ctx.globalAlpha = 1;
-  ctx.fillRect(S.ball.x - BALL_R, S.ball.y - BALL_R, 2 * BALL_R, 2 * BALL_R);
+  if (S.decoy) drawBall(S.decoy, S.decoy.trail);
+  drawBall(S.ball, S.trail);
   // Indicador dos poderes ativos
   const act = Object.keys(S.permanent);
   if (S.power) {
