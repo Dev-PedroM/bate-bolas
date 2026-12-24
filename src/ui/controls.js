@@ -95,3 +95,15 @@ $("name").onkeydown = (e) => {
 $("c-again").onclick = () => enterMode("camp");
 
 $("c-home").onclick = () => showScreen("home");
+
+// Tela cheia: só no celular deitado (ver responsive.css) e onde o navegador permite
+$("full").hidden = !document.fullscreenEnabled;
+$("full").onclick = () => {
+  const change = document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen({ navigationUI: "hide" });
+  change.catch(() => {});
+};
+document.addEventListener("fullscreenchange", () =>
+  $("full").setAttribute("aria-pressed", !!document.fullscreenElement),
+);

@@ -2,6 +2,7 @@ import { S } from "./state.js";
 import { H } from "./config.js";
 import { togglePause } from "./game/match.js";
 import { barHeight, isActive, isExtreme, isPvp } from "./game/rules.js";
+import { mouseTarget, TOUCH_GAIN } from "./sensitivity.js";
 import { canvas } from "./ui/render.js";
 import { $, clamp } from "./utils.js";
 
@@ -30,7 +31,7 @@ matchMedia("(orientation:landscape)").addEventListener("change", () => {
 export const MOVE_KEYS = ["w", "s", "arrowup", "arrowdown"];
 
 addEventListener("keydown", (e) => {
-  if (S.screen !== "game" || $("guide").open) return;
+  if (S.screen !== "game" || $("guide").open || e.target.id === "sens") return;
   const k = e.key.toLowerCase();
   if (MOVE_KEYS.includes(k)) {
     keys[k] = true;
@@ -55,7 +56,8 @@ addEventListener("pointermove", (e) => {
   if (e.pointerType === "mouse") {
     if (!isPvp() || S.net) {
       const i = S.net ? S.net.my : 0,
-        y = (e.clientY - r.top) * k;
+        middle = r.top + r.height / 2,
+        y = mouseTarget((e.clientY - r.top) * k, S.sensitivity, Math.min(middle, innerHeight - middle) * k);
       S.target[i] = isActive("invert", 1 - i) ? H - y : y;
     }
     return;
@@ -65,7 +67,7 @@ addEventListener("pointermove", (e) => {
   const h = barHeight(d.i) / 2;
   S.target[d.i] = clamp(
     (S.target[d.i] ?? (d.i ? S.rightY : S.leftY)) +
-      (e.clientY - d.y) * k * 1.3 * (isActive("invert", 1 - d.i) ? -1 : 1),
+      (e.clientY - d.y) * k * TOUCH_GAIN * (S.sensitivity / 100) * (isActive("invert", 1 - d.i) ? -1 : 1),
     h,
     H - h,
   );

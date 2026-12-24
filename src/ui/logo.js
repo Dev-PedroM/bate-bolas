@@ -6,7 +6,7 @@ const TOP = 9; // primeira linha do letreiro
 const ROWS = 34;
 const FULL = { x: 10, w: 137 }; // com as linhas de velocidade
 const SHORT = { x: 42, w: 88 }; // só as letras, para telas estreitas
-const NARROW = 640;
+const NARROW = 580;
 
 // As linhas saem à direita de BATE e à esquerda de BOLAS
 const isSpeedLine = (x, y) => (y < 25 ? x > 100 && y > 10 : x < 50);

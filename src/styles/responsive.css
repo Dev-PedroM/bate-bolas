@@ -26,58 +26,82 @@
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
+  /* Placar e botões numa faixa em cima; as laterais ficam livres para deslizar o dedo */
   #area {
-    --side: 76px;
-    --below: 64px;
+    --below: 60px;
+    --court: min((100dvh - 56px - var(--below)) * 1.6, 100vw - 16px);
     width: 100%;
     min-height: 0;
-    padding: 8px;
+    padding: 6px 8px;
     display: grid;
-    grid-template-columns:
-      minmax(var(--side), 1fr) min((100dvh - 16px - var(--below)) * 1.6, 100vw - 2 * var(--side) - 32px)
-      minmax(var(--side), 1fr);
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
     align-items: center;
   }
   #score {
-    grid-column: 1;
-    grid-row: 1;
+    grid-area: 1/1;
+    justify-self: start;
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-    font-size: 14px;
-    text-align: center;
-  }
-  #score span:first-child {
-    text-align: center;
+    gap: 10px;
+    max-width: calc(100% - 330px);
+    font-size: 15px;
   }
   #score b {
-    font-size: 32px;
+    font-size: 28px;
     white-space: nowrap;
   }
-  #court {
-    grid-column: 2;
-    grid-row: 1;
-  }
   header {
-    grid-column: 3;
-    grid-row: 1;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    grid-area: 1/1;
+    justify-self: end;
+    gap: 8px;
   }
   header h2 {
     display: none;
   }
   header button {
-    padding-inline: 4px;
+    padding: 2px 10px;
     font-size: 14px;
-    min-height: 44px;
+    min-height: 38px;
+  }
+  #full:not([hidden]) {
+    display: block;
+  }
+  #court {
+    grid-area: 2/1;
+    justify-self: center;
+    width: var(--court);
+  }
+  #big {
+    font-size: 28px;
+  }
+  #sub {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  #play {
+    min-height: 42px;
+    font-size: 18px;
+  }
+  /* no espaço livre à esquerda da quadra */
+  #sens-box {
+    grid-area: 2/1;
+    justify-self: start;
+    width: calc((100vw - var(--court)) / 2 - 20px);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    font-size: 14px;
+  }
+  #sens {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  #sens-v {
+    width: auto;
   }
   #camp,
   #levels,
   #info {
-    grid-column: 1/-1;
     width: min(100%, 760px);
     margin-inline: auto;
   }
@@ -89,6 +113,7 @@
   }
   .playing #camp,
   .playing #levels,
+  .playing #sens-box,
   .playing #info {
     display: none;
   }
@@ -97,9 +122,6 @@
   }
   #levels button {
     min-height: 44px;
-  }
-  header button {
-    padding-block: 2px;
   }
   .screen {
     gap: 8px;

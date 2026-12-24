@@ -6,7 +6,7 @@
   src: url("../assets/pixelify-sans.woff2") format("woff2");
 }
 :root {
-  color-scheme: dark;
+  color-scheme: only dark;
   --bg: #000;
   --ink: #fff;
 }
@@ -16,7 +16,7 @@
   --ink: #fff;
 }
 :root.inv {
-  color-scheme: light;
+  color-scheme: only light;
   --bg: #fff;
   --ink: #000;
 }

@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- O jogo já é escuro: evita que o modo escuro do navegador mude as cores -->
+    <meta name="color-scheme" content="dark" />
     <title>BATE BOLAS</title>
     <meta
       name="description"
@@ -44,8 +46,8 @@
       <canvas id="stadium" class="px" aria-hidden="true"></canvas>
       <header>
         <h2><canvas id="logo" class="px" role="img" aria-label="BATE BOLAS"></canvas></h2>
-        <button id="menu">Menu</button><button id="snd" aria-pressed="true">Som</button
-        ><button id="pause" disabled>Pausar</button>
+        <button id="full" aria-pressed="false" hidden>Tela cheia</button><button id="menu">Menu</button
+        ><button id="snd" aria-pressed="true">Som</button><button id="pause" disabled>Pausar</button>
       </header>
       <p id="score"><span id="n0">Você</span><b id="pts">0 x 0</b><span id="n1">Computador</span></p>
       <div id="court" tabindex="-1" aria-label="Quadra do jogo">
@@ -59,6 +61,12 @@
       <p class="sr" id="live" aria-live="polite"></p>
       <ol id="camp" aria-label="Progresso da campanha" hidden></ol>
       <div id="levels" role="group" aria-label="Dificuldade"></div>
+      <div id="sens-box">
+        <label for="sens">Sensibilidade</label><input id="sens" type="range" step="10" /><output
+          id="sens-v"
+          for="sens"
+        ></output>
+      </div>
       <div id="info">
         <span id="help"></span><span id="turn">Deite o celular para jogar com a quadra maior.</span
         ><span id="pw"></span><span id="rec"></span><button id="powsw" hidden></button
