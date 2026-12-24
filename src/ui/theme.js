@@ -1,5 +1,6 @@
 import { S } from "../state.js";
 import { isExtreme } from "../game/rules.js";
+import { tintLogo } from "./logo.js";
 import { tintStadium } from "./stadium.js";
 
 export const colors = () => {
@@ -12,4 +13,5 @@ export const applyTheme = () => {
   c.toggle("ext", isExtreme());
   c.toggle("inv", S.golden);
   tintStadium(colors()[0]);
+  tintLogo(colors()[0]);
 };

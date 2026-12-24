@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stadiumPixel } from "../src/ui/stadium.js";
-import { ballAt, BALL_SLOT, renderTitle, T, titleView } from "../src/ui/title-scene.js";
+import { ballAt, BALL_SLOT, logoTones, renderTitle, T, titleView } from "../src/ui/title-scene.js";
 
 const at = (view, x, y) => view.buf[(y - view.oy) * view.gw + (x - view.ox)];
 
@@ -36,6 +36,16 @@ describe("abertura", () => {
       for (const t of [0, T.saque, T.perto, T.encaixe, 9]) renderTitle(t, view);
       expect(view.buf.every(Number.isFinite)).toBe(true);
     }
+  });
+});
+
+describe("logo pequena", () => {
+  it("cabe na área desenhada e tem a bola no lugar do O", () => {
+    const tones = logoTones();
+    expect(Math.min(...tones.map((p) => p[1]))).toBe(9);
+    expect(Math.max(...tones.map((p) => p[1]))).toBeLessThan(9 + 34);
+    expect(Math.max(...tones.map((p) => p[0]))).toBeLessThan(10 + 137);
+    expect(tones.some(([x, y]) => x === 73 && y === 36)).toBe(true);
   });
 });
 

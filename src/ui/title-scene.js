@@ -469,3 +469,15 @@ export function renderTitle(t, view) {
   const giro = bateu ? T.encaixe * 14 + depois * 1.8 + 2.4 * (1 - Math.exp(-depois * 3)) : t * 14;
   if (entra > 0.5) drawBall(px, c.x - (bateu ? treme : 0), c.y, c.r, giro);
 }
+
+// Pontos acesos do nome, com a bola parada: [x, y, tom]. Usado na logo pequena
+export function logoTones() {
+  const tones = new Map();
+  for (let y = 4; y <= 48; y++)
+    for (let x = 0; x < 160; x++) {
+      const v = Math.max(cBate(x, y), cBolas(x, y));
+      if (v > 0) tones.set(`${x},${y}`, [x, y, v]);
+    }
+  drawBall((x, y, v) => tones.set(`${x},${y}`, [x, y, v]), BALL_SLOT.x, BALL_SLOT.y, BALL_SLOT.r, 0.6);
+  return [...tones.values()].filter((p) => p[2] > 0);
+}

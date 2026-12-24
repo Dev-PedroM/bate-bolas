@@ -11,7 +11,7 @@
 /* Jogo */
 #area {
   min-height: 100%;
-  width: min(100% - 32px, max(300px, (100dvh - 330px) * 1.6), 1240px);
+  width: min(100% - 32px, max(300px, (100dvh - 352px) * 1.6), 1240px);
   margin: auto;
   padding-block: 14px;
   display: flex;
@@ -201,4 +201,10 @@ html:has(dialog[open]) {
 #camp b {
   font-weight: 600;
   padding-top: 4px;
+}
+#logo {
+  width: 274px;
+}
+#logo.short {
+  width: clamp(110px, 30vw, 176px);
 }

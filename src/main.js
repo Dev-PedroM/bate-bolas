@@ -11,10 +11,12 @@ import { frame } from "./game/engine.js";
 import { openLobby } from "./online.js";
 import { drawTrophy } from "./ui/art.js";
 import { skipIntro } from "./ui/intro.js";
+import { drawLogo } from "./ui/logo.js";
 import { canvas, draw } from "./ui/render.js";
 import { showScreen } from "./ui/screens.js";
 
 drawTrophy();
+new ResizeObserver(drawLogo).observe(document.getElementById("area"));
 showScreen("home");
 
 // Link de convite: pula a abertura e abre direto na sala
