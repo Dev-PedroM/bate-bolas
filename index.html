@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BATE BOLAS</title>
+    <meta
+      name="description"
+      content="Jogo de pingue-pongue de barrinhas com treino, campanha, dois jogadores e online."
+    />
+  </head>
+  <body>
+    <section id="home" class="screen">
+      <h1>BATE BOLAS</h1>
+      <canvas
+        id="art"
+        class="px"
+        width="56"
+        height="56"
+        role="img"
+        aria-label="Raquete de tênis em pixels com uma bolinha sobre ela"
+      ></canvas>
+      <div id="modes">
+        <button data-m="arcade"><b>TREINO</b><span>Escolha a dificuldade e jogue</span></button>
+        <button data-m="camp"><b>CAMPANHA</b><span id="campsub"></span></button>
+        <button data-m="pvp"><b>PvP</b><span>2 jogadores no mesmo aparelho</span></button>
+        <button data-m="online"><b>ONLINE</b><span>Contra um amigo, cada um no seu</span></button>
+      </div>
+    </section>
+
+    <section id="champ" class="screen" hidden>
+      <canvas
+        id="cup"
+        class="px"
+        width="24"
+        height="26"
+        role="img"
+        aria-label="Troféu em pixels com duas barrinhas e uma bola"
+      ></canvas>
+      <h2 id="congrats">
+        <label for="name">Parabéns,</label
+        ><input id="name" maxlength="15" autocomplete="off" spellcheck="false" placeholder="seu nome" />
+      </h2>
+      <p>Você derrotou o PODEROSO e venceu a campanha!</p>
+      <div class="row">
+        <button id="c-again" class="main">Jogar de novo</button><button id="c-home">Menu</button>
+      </div>
+    </section>
+
+    <main id="area" hidden>
+      <header>
+        <h2>BATE BOLAS</h2>
+        <button id="menu">Menu</button><button id="snd" aria-pressed="true">Som</button
+        ><button id="pause" disabled>Pausar</button>
+      </header>
+      <p id="score"><span id="n0">Você</span><b id="pts">0 x 0</b><span id="n1">Computador</span></p>
+      <div id="court" tabindex="-1" aria-label="Quadra do jogo">
+        <canvas id="c"></canvas>
+        <div id="msg" aria-live="polite">
+          <p id="big"></p>
+          <p id="sub"></p>
+          <button id="play">Jogar</button>
+        </div>
+      </div>
+      <p class="sr" id="live" aria-live="polite"></p>
+      <ol id="camp" aria-label="Progresso da campanha" hidden></ol>
+      <div id="levels" role="group" aria-label="Dificuldade"></div>
+      <div id="info">
+        <span id="help"></span><span id="turn">Deite o celular para jogar com a quadra maior.</span
+        ><span id="pw"></span><span id="rec"></span><button id="powsw" hidden></button
+        ><button id="rules">Regras e poderes</button><button id="reset">Recomeçar campanha</button>
+      </div>
+    </main>
+
+    <dialog id="guide" aria-labelledby="g-t">
+      <h2 id="g-t"></h2>
+      <div id="g-b" tabindex="0"></div>
+      <div id="g-f">
+        <button id="g-play" class="main" autofocus>Jogar</button><button id="g-x">Fechar</button>
+      </div>
+    </dialog>
+    <dialog id="names" aria-labelledby="nm-t">
+      <form id="nm-f">
+        <h2 id="nm-t"></h2>
+        <div class="fld">
+          <label for="nm1" id="nm-l1"></label
+          ><input id="nm1" maxlength="15" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="fld" id="nm-2">
+          <label for="nm2">Jogador 2 (direita, setas)</label
+          ><input id="nm2" maxlength="15" autocomplete="off" spellcheck="false" />
+        </div>
+        <p>Até 15 caracteres</p>
+        <div id="nm-p" role="group" aria-label="Poderes">
+          <button type="button" id="p-on">Com poderes</button
+          ><button type="button" id="p-off">Sem poderes</button>
+        </div>
+        <div class="btns">
+          <button class="main">Continuar</button><button type="button" id="nm-x">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="online" aria-labelledby="o-t">
+      <div class="net">
+        <h2 id="o-t">Jogar online</h2>
+        <div id="o-a" class="net" style="padding: 0">
+          <div class="fld">
+            <label for="o-name">Seu nome (até 15 caracteres)</label
+            ><input id="o-name" maxlength="15" autocomplete="off" spellcheck="false" />
+          </div>
+          <button id="o-host" class="main">Criar sala</button>
+          <h3>Já tem um código?</h3>
+          <form id="o-f" class="join">
+            <div class="fld">
+              <label for="o-in">Código da sala</label
+              ><input
+                id="o-in"
+                maxlength="5"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+              />
+            </div>
+            <button>Entrar</button>
+          </form>
+        </div>
+        <div id="o-b" class="net" style="padding: 0" hidden>
+          <p>Passe este código para o seu amigo:</p>
+          <div id="o-code"></div>
+          <button id="o-copy">Copiar</button>
+        </div>
+        <p id="o-st" role="status"></p>
+        <button id="o-x">Cancelar</button>
+      </div>
+    </dialog>
+    <canvas id="conf" hidden></canvas>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

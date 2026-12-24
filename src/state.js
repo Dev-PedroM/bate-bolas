@@ -1,0 +1,59 @@
+// Estado do jogo: tudo o que muda durante a partida fica neste objeto.
+// Lado 0 = esquerda, lado 1 = direita.
+import { H, LEVELS, W } from "./config.js";
+import { cleanName, load, validStage } from "./utils.js";
+
+export const S = {
+  // Onde o jogador está
+  screen: "home", // home | game | champ
+  mode: "arcade", // arcade (TREINO na tela) | camp | pvp (também usado no ONLINE)
+  phase: "menu", // menu | play | pause | end
+  playAction: () => {}, // o que o botão principal da quadra faz agora
+  leaving: false, // já avisou que sair da campanha conta como derrota
+
+  // Dificuldade
+  level: "medio",
+  cfg: LEVELS.medio, // números da dificuldade atual (na campanha, com o ajuste do oponente)
+  lastLevel: "medio",
+
+  // Barras, bola e placar
+  leftY: H / 2,
+  rightY: H / 2,
+  target: [null, null], // posição pedida pelo mouse ou toque
+  score: [0, 0],
+  rally: 0,
+  // s: velocidade sem poderes, by: quem rebateu por último, f: super força
+  ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false },
+  trail: [],
+  delay: 0, // espera antes do saque
+  countdown: 0, // contagem 3, 2, 1
+  lastFrame: 0,
+
+  // Computador
+  aiPlan: H / 2,
+  aiReact: 0,
+
+  // Poderes. w = lado que pegou
+  orb: null, // bolinha na quadra
+  orbTimer: 6,
+  power: null, // poder temporário ativo
+  permanent: {}, // poderes do extremo, que valem até o fim: { chave: { t, w } }
+  drawn: [], // poderes do extremo já sorteados na partida
+  powerCount: [0, 0],
+  golden: false,
+  toast: null,
+
+  // Online. my = meu lado (0 criou a sala, 1 entrou); ballId numera cada mudança da bola
+  net: null,
+  ballId: 0,
+
+  // Preferências e dados salvos no navegador
+  sound: true,
+  records: load("pp-recs", {}) || {},
+  // Durante uma partida da campanha fica salvo -1: sair ou recarregar no meio conta como derrota
+  stage: validStage(load("bb-camp2", 0)),
+  abandoned: load("bb-camp2", 0) === -1,
+  heroName: cleanName(load("bb-name", "")),
+  duoNames: [0, 1].map((i) => cleanName(load("bb-duo", [])?.[i])),
+  noPowers: load("bb-nopow", false) === true,
+};

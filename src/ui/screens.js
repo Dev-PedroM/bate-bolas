@@ -1,0 +1,118 @@
+import { S } from "../state.js";
+import { LEVELS, OPPONENTS } from "../config.js";
+import { resetMatch, startMatch } from "../game/match.js";
+import { isPvp, playerName } from "../game/rules.js";
+import { leaveOnline, send } from "../online.js";
+import { throwConfetti } from "../ui/confetti.js";
+import { renderRecords, updatePowerInfo } from "../ui/hud.js";
+import { applyTheme } from "../ui/theme.js";
+import { $ } from "../utils.js";
+
+// Telas
+export function showScreen(s) {
+  if (s !== "game" && S.net) leaveOnline();
+  S.screen = s;
+  $("home").hidden = s !== "home";
+  $("champ").hidden = s !== "champ";
+  $("area").hidden = s !== "game";
+  if (s !== "game") {
+    S.phase = "menu";
+    S.golden = false;
+    document.documentElement.classList.remove("ext", "inv");
+  }
+  if (s === "home")
+    $("campsub").textContent = S.stage
+      ? `Continuar: oponente ${S.stage + 1} de ${OPPONENTS.length}`
+      : S.abandoned
+        ? "Você saiu no meio da partida: recomece do início"
+        : `Vença ${OPPONENTS.length} oponentes seguidos`;
+  if (s === "champ") {
+    $("name").value = S.heroName;
+    throwConfetti(true);
+  }
+  scrollTo(0, 0);
+}
+
+export function enterMode(m) {
+  $("powsw").hidden = true;
+  for (const b of $("levels").children) b.disabled = !!S.net && S.net.my === 1;
+  S.mode = m;
+  showScreen("game");
+  $("camp").hidden = $("reset").hidden = m !== "camp";
+  $("levels").hidden = m === "camp";
+  $("rec").hidden = m !== "arcade";
+  $("rules").hidden = m !== "camp" && !S.net;
+  $("help").textContent = S.net
+    ? "Mouse, dedo, W/S ou setas movem a sua barra. Espaço pausa para os dois."
+    : isPvp()
+      ? "Jogador 1: W e S. Jogador 2: setas. No toque, cada um arrasta no seu lado. Espaço pausa. Clique em um modo para ver as regras."
+      : "Mouse, dedo, W/S ou setas movem a barra. Espaço pausa." +
+        (m === "arcade" ? " Clique em um modo para ver as regras e os poderes." : "");
+  if (m === "camp") showOpponent();
+  else chooseLevel(S.lastLevel);
+}
+
+export function showMessage(b, s, p, act = startMatch) {
+  S.playAction = act;
+  $("play").hidden = !!S.net && S.net.my === 1 && S.phase !== "pause";
+  $("big").textContent = b;
+  $("sub").textContent = s;
+  $("play").textContent = p;
+  $("msg").hidden = false;
+  $("area").classList.remove("playing");
+  $("court").className = "";
+  $("pause").disabled = S.phase !== "pause";
+  $("pause").textContent = S.phase === "pause" ? "Continuar" : "Pausar";
+}
+
+export function applyLevel(k, x) {
+  S.level = k;
+  S.cfg = { ...LEVELS[k], ...x };
+  applyTheme();
+  for (const b of $("levels").children) b.setAttribute("aria-pressed", b.dataset.k === k);
+  $("n0").textContent = playerName(0);
+  $("n1").textContent = playerName(1);
+  renderRecords();
+  updatePowerInfo();
+}
+
+export function chooseLevel(k) {
+  if (S.net && !S.net.my) send({ t: "cfg", lv: k, noPow: S.net.noPow });
+  if (S.net) {
+    $("powsw").textContent = "Poderes: " + (S.net.noPow ? "desligados" : "ligados");
+    $("powsw").hidden = S.net.my === 1;
+  }
+  S.lastLevel = k;
+  applyLevel(k);
+  S.phase = "menu";
+  resetMatch();
+  showMessage(
+    k === "extremo" ? "Boa sorte" : S.cfg.n,
+    S.net && S.net.my
+      ? `${playerName(0)} escolhe a dificuldade e começa. Você é a barra da direita`
+      : isPvp()
+        ? `${playerName(0)} na esquerda, ${playerName(1)} na direita`
+        : k === "extremo"
+          ? "Sua barra encolhe e a bola não para de acelerar"
+          : "Você é a barra da esquerda",
+    "Jogar",
+  );
+}
+
+export function showOpponent() {
+  const o = OPPONENTS[S.stage];
+  applyLevel(o.lv, o.x);
+  S.phase = "menu";
+  resetMatch();
+  renderCampaignBar();
+  showMessage(o.n, o.d, "Jogar");
+}
+
+export function renderCampaignBar() {
+  $("camp").innerHTML = OPPONENTS.map(
+    (o, i) =>
+      `<li class="${i < S.stage ? "done" : i === S.stage ? "now" : ""}"${i === S.stage ? ' aria-current="step"' : ""}><i>${i < S.stage ? "✓" : i + 1}</i><b>${i > S.stage ? "???" : o.n}</b><span class="sr">${i > S.stage ? "oponente secreto" : i < S.stage ? "vencido" : "oponente atual"}</span></li>`,
+  ).join("");
+  $("reset").disabled = !S.stage;
+  $("reset").hidden = !S.stage;
+}

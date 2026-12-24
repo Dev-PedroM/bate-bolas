@@ -1,0 +1,57 @@
+import { S } from "../state.js";
+import { EXTREME_MAX, GOAL, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME } from "../config.js";
+import { isExtreme, isPvp, isWithoutPowers, powerKinds } from "../game/rules.js";
+import { $ } from "../utils.js";
+
+// Informativo do modo: regras e poderes
+export const ABOUT_SOLO = {
+  facil: "A bola começa lenta, sua barra é grande e o computador demora a reagir. Bom para aprender.",
+  medio: "Partida equilibrada: o computador já tenta mirar longe da sua barra.",
+  dificil: "A bola tem a mesma velocidade do modo extremo, sua barra é menor e o computador erra pouco.",
+  extremo:
+    "A bola é tão rápida quanto no difícil, mas sua barra é a menor, a do computador é a maior e a quadra fica vermelha.",
+};
+
+export const ABOUT_PVP = {
+  facil: "Bola lenta e barras grandes.",
+  medio: "Bola em velocidade média e barras um pouco menores.",
+  dificil: "Bola muito rápida e barras pequenas.",
+  extremo: "Bola muito rápida, barras mínimas e quadra vermelha.",
+};
+
+export function openGuide() {
+  const x = isExtreme(),
+    c = S.mode === "camp" && OPPONENTS[S.stage];
+  $("g-t").textContent = c ? c.n : "Modo " + S.cfg.n.toLowerCase();
+  const li = [...powerKinds(), ...(x ? [] : ["roleta"]), "golden"]
+    .map(
+      (p) =>
+        `<li><b>${POWERS[p].s}</b><span><strong>${POWERS[p].n}</strong><br>${POWERS[p].d}${p === "prev" && !isPvp() ? " Com o computador, ele passa a errar bem menos." : ""}</span></li>`,
+    )
+    .join("");
+  $("g-b").innerHTML = `<p>${c ? c.d : isPvp() ? ABOUT_PVP[S.level] : ABOUT_SOLO[S.level]}</p>
+<h3>Como funciona</h3>
+<p>${
+    S.net
+      ? `Você é a barra da ${S.net.my ? "direita" : "esquerda"}. Mova com o mouse, o dedo, W/S ou as setas.`
+      : isPvp()
+        ? "O Jogador 1 fica na esquerda e usa W e S. O Jogador 2 fica na direita e usa as setas. Em tela de toque, cada um arrasta o dedo no seu lado."
+        : "Você é a barra da esquerda. Mova com o mouse, o dedo, W/S ou as setas."
+  } Vence quem fizer ${GOAL} pontos.</p>
+<p>A bola acelera ${Math.round((S.cfg.acc - 1) * 100)}% a cada rebatida. Quanto mais longe do centro da barra ela bater, mais inclinada ela sai.</p>
+${c ? "<p>Se perder ou sair no meio de uma partida, a campanha recomeça do primeiro oponente. Entre uma partida e outra, seu progresso fica salvo.</p>" : ""}
+${
+  isWithoutPowers()
+    ? `<p>Esta partida é sem poderes. ${S.net ? "Quem criou a sala pode ligar os poderes abaixo da quadra." : "Para jogar com eles, volte ao Menu e entre no PvP de novo."}</p>`
+    : `<h3>Como pegar poderes</h3>
+<p>Uma bolinha aparece no meio da quadra e fica ${ORB_LIFE} segundos. Rebata a bola de modo que ela passe pela bolinha. ${isPvp() ? "Os dois jogadores podem pegar." : x ? "Aqui só você pode pegar." : "O computador também pode pegar!"} ${
+        x
+          ? `Ela traz sempre um “?”: a roleta gira e sorteia um dos poderes abaixo. São no máximo ${EXTREME_MAX} por partida${isPvp() ? ", somando os dois jogadores" : ""}, sem repetir, e cada um vale até o fim.`
+          : `A letra mostra qual é o poder. Cada um dura ${POWER_TIME} segundos e não há limite por partida.`
+      }</p>
+<h3>Poderes</h3><ul>${li}</ul>${x ? "<p>Fora o Golden point, todos têm a mesma chance de sair. Se o Ponto x2 estiver ativo e alguém também vencer o Ponto mortal, os pontos passam a valer 3 para os dois lados.</p>" : ""}`
+}`;
+  $("g-play").hidden = !!S.net && S.net.my === 1;
+  $("guide").showModal();
+  $("g-b").scrollTop = 0;
+}

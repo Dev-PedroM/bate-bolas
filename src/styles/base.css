@@ -1,0 +1,83 @@
+/* Fonte Pixelify Sans, licença SIL Open Font License 1.1 (ver assets/pixelify-sans-LICENSE.txt) */
+@font-face {
+  font-family: "Pixelify Sans";
+  font-weight: 400 700;
+  font-display: block;
+  src: url("../assets/pixelify-sans.woff2") format("woff2");
+}
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --ink: #fff;
+}
+/* extremo: fundo vermelho-escuro; inv: golden point, com as cores trocadas */
+:root.ext {
+  --bg: #550000;
+  --ink: #fff;
+}
+:root.inv {
+  color-scheme: light;
+  --bg: #fff;
+  --ink: #000;
+}
+:root.ext.inv {
+  --ink: #550000;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    400 17px/1.4 "Pixelify Sans",
+    "Courier New",
+    monospace;
+  overflow-x: clip;
+}
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 3px solid var(--ink);
+  min-height: 46px;
+  padding: 6px 14px;
+  cursor: pointer;
+  border-radius: 0;
+  touch-action: manipulation;
+}
+button:hover,
+button[aria-pressed="true"],
+button.main {
+  background: var(--ink);
+  color: var(--bg);
+}
+button.main:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+canvas.px {
+  image-rendering: pixelated;
+  display: block;
+}

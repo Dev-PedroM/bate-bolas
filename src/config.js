@@ -1,0 +1,142 @@
+export const W = 800;
+
+export const H = 500;
+
+export const BALL_R = 7;
+
+export const PADDLE_X = 24;
+
+export const PADDLE_W = 12;
+
+export const GOAL = 7;
+
+// ball: velocidade inicial, acc: ganho por rebatida, max: teto; ai: velocidade da barra do computador
+// err: erro de previsão, wait: tempo de reação, me/pc: altura das barras, aim: quanto mira longe de você
+// orb: chance de o computador mirar na bolinha de poder
+export const LEVELS = {
+  facil: {
+    n: "Fácil",
+    ball: 340,
+    acc: 1.04,
+    max: 640,
+    ai: 260,
+    err: 34,
+    wait: 0.25,
+    me: 112,
+    pc: 80,
+    aim: 0,
+    orb: 0.25,
+  },
+  medio: {
+    n: "Médio",
+    ball: 420,
+    acc: 1.05,
+    max: 860,
+    ai: 400,
+    err: 26,
+    wait: 0.15,
+    me: 96,
+    pc: 85,
+    aim: 0.35,
+    orb: 0.45,
+  },
+  dificil: {
+    n: "Difícil",
+    ball: 660,
+    acc: 1.08,
+    max: 1700,
+    ai: 620,
+    err: 19,
+    wait: 0.08,
+    me: 84,
+    pc: 90,
+    aim: 0.65,
+    orb: 0.6,
+  },
+  extremo: {
+    n: "Extremo",
+    ball: 660,
+    acc: 1.08,
+    max: 1700,
+    ai: 1150,
+    err: 11,
+    wait: 0,
+    me: 62,
+    pc: 112,
+    aim: 0.9,
+    orb: 0,
+  },
+};
+
+// Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele
+export const OPPONENTS = [
+  { n: "RALÉZITO", lv: "medio", d: "Não tem pressa, mas não dá ponto de graça." },
+  { n: "DOS ANJOS", lv: "dificil", d: "Mira sempre longe da sua barra.", x: { aim: 0.85 } },
+  { n: "HERMÍNIO", lv: "dificil", d: "Barra enorme, mas pesada: anda devagar.", x: { pc: 115, ai: 540 } },
+  {
+    n: "NEGÃO",
+    lv: "dificil",
+    d: "Barra menor, muito veloz e boa de mira.",
+    x: { pc: 78, ai: 800, aim: 0.8 },
+  },
+  { n: "PODEROSO", lv: "extremo", d: "O chefe final. Boa sorte." },
+];
+
+// Poderes: duração, raio da bolinha, tempo que a bolinha fica na quadra
+export const POWER_TIME = 7;
+
+export const ORB_RADIUS = 22.5;
+
+export const ORB_LIFE = 15;
+
+export const POWERS = {
+  forca: { n: "Super força", s: "F", d: "As rebatidas de quem pegou saem 60% mais rápidas." },
+  barra: { n: "Barra gigante", s: "B", d: "A barra de quem pegou dobra de tamanho." },
+  prev: { n: "Previsão", s: "P", d: "Uma linha tracejada mostra para onde a bola vai." },
+  dobro: { n: "Ponto x2", s: "x2", d: "Cada ponto vale 2 para os dois lados." },
+  roleta: { n: "Roleta", s: "?", d: "Gira e sorteia um dos poderes acima." },
+  miragem: {
+    n: "Barra miragem",
+    s: "BM",
+    d: "A barra de quem pegou triplica enquanto a bola está no campo do adversário e volta ao normal quando ela entra no seu.",
+  },
+  turbo: { n: "Bola turbo", s: "T", d: "A bola fica 15% mais rápida para os dois lados." },
+  some: { n: "Barra fantasma", s: "BF", d: "A barra do adversário some por 2 segundos a cada 10." },
+  triplo: { n: "Ponto x3", s: "x3", d: "" },
+  invert: {
+    n: "Inverter rival",
+    s: "IR",
+    d: "Os comandos do adversário ficam invertidos: subir vira descer e descer vira subir.",
+  },
+  golden: {
+    n: "Golden point",
+    s: "GP",
+    d: "Raríssimo: cada bolinha tem 1% de chance de ser esta. As cores da tela se invertem e quem fizer o próximo ponto vence a partida, seja qual for o placar.",
+  },
+  mortal: {
+    n: "Ponto mortal",
+    s: "!",
+    d: "Se o adversário fizer o próximo ponto, a partida acaba e quem pegou perde. Se quem pegou pontuar, os pontos passam a valer 2 para os dois lados.",
+  },
+};
+
+export const BASE_POWERS = ["forca", "barra", "prev", "dobro"];
+
+// Modo extremo: poderes próprios, sorteados na roleta, valem até o fim da partida
+export const GOLDEN_CHANCE = 0.01; // chance de uma bolinha ser o golden point
+
+export const EXTREME_POWERS = ["dobro", "miragem", "turbo", "some", "mortal"];
+
+export const EXTREME_MAX = 3;
+
+export const TURBO = 1.15;
+
+export const SHARED_POWERS = ["dobro", "triplo", "turbo"];
+
+// power: poder temporário (w = quem pegou, 0 esquerda e 1 direita); perm: poderes permanentes do extremo {t,w}
+export const TICK = 0.8; // duração de cada número da contagem 3, 2, 1
+
+// Nomes digitados pelos jogadores (até 15 caracteres)
+export const NAME_MAX = 15;
+
+export const NET_VERSION = 2;

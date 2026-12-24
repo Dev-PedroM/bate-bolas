@@ -1,0 +1,95 @@
+/* Telas inicial e de campeão */
+.screen {
+  min-height: 100%;
+  width: min(100% - 32px, 760px);
+  margin: auto;
+  padding-block: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vh, 28px);
+  text-align: center;
+}
+.screen h1,
+.screen h2 {
+  font-size: clamp(44px, 12vw, 92px);
+  font-weight: 600;
+  line-height: 1;
+  margin: 0;
+}
+#art {
+  width: min(62vw, 38vh, 340px);
+  aspect-ratio: 1;
+}
+#modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  width: 100%;
+}
+#home {
+  width: min(100% - 32px, 920px);
+}
+#modes button {
+  padding: 14px 12px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+#modes b {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+@media (max-width: 760px) {
+  #modes {
+    grid-template-columns: 1fr 1fr;
+  }
+  #modes button {
+    padding: 10px 8px;
+  }
+  #modes b {
+    font-size: 22px;
+  }
+}
+#cup {
+  width: min(56vw, 40vh, 320px);
+  aspect-ratio: 24/26;
+}
+#congrats {
+  font-size: clamp(28px, 6vw, 48px);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 0.3em;
+}
+#name {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 4px solid var(--ink);
+  border-radius: 0;
+  width: 9em;
+  max-width: 100%;
+  padding: 0 4px;
+  text-align: center;
+}
+#name::placeholder {
+  color: var(--ink);
+  opacity: 0.55;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+#champ p {
+  margin: 0;
+}
