@@ -24,28 +24,15 @@
   width: 100%;
   height: 100%;
 }
-#modes,
-#start-box {
+#modes {
   position: fixed;
   left: 50%;
   bottom: max(16px, 6vh);
   transform: translateX(-50%);
   width: min(100% - 32px, 1100px);
 }
-#home:not([data-step="menu"]) #modes,
-#home:not([data-step="wait"]) #start-box {
+#home:not([data-step="menu"]) #modes {
   visibility: hidden;
-}
-#start-box {
-  bottom: 12vh;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-#start {
-  font-size: clamp(20px, 3vw, 30px);
-  padding: 14px 26px;
 }
 #modes {
   display: grid;

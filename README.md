@@ -43,7 +43,7 @@ src/
     render.js      desenho da quadra
     screens.js     telas e mensagens
     controls.js    botões
-    intro.js       abertura: clique para começar, animação, sons e menu
+    intro.js       abertura: toca ao carregar, sons e menu
     logo.js        logo pequena no topo da tela de jogo
     stadium.js     torcida e holofotes atrás da quadra (opacidade em game.css)
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)

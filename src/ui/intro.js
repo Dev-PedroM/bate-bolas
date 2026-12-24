@@ -1,11 +1,10 @@
-// Abertura e tela inicial: espera o clique, toca a animação e depois mostra o menu com a bola girando.
+// Abertura e tela inicial: toca a animação ao carregar e depois mostra o menu, com a bola girando sem parar.
 import { S } from "../state.js";
 import { beep } from "../audio.js";
 import { $, clamp } from "../utils.js";
 import { reducedMotion } from "./confetti.js";
 import { renderTitle, T, titleView } from "./title-scene.js";
 
-const WAIT_FRAME = 0.52; // instante mostrado enquanto espera o clique
 const SOUNDS = [
   [0.27, 180, 0.05],
   [T.saque, 720, 0.12],
@@ -18,23 +17,19 @@ const SOUNDS = [
 const canvas = $("title");
 const ctx = canvas.getContext("2d");
 let view, image;
-let step = "wait"; // wait | play | menu
-let startedAt = 0;
+let step = "play"; // play | menu
+let startedAt = null; // começa no primeiro quadro desenhado, para não perder o início
 let lastTime = 0;
-let drawn = null; // evita redesenhar uma imagem parada
 
 function resize() {
   view = titleView(innerWidth, innerHeight);
   canvas.width = view.gw;
   canvas.height = view.gh;
   image = ctx.createImageData(view.gw, view.gh);
-  drawn = null;
 }
 
 function paint(t) {
-  if (t === drawn) return;
-  drawn = t;
-  renderTitle(t, view);
+  renderTitle(t, view, reducedMotion.matches);
   const d = image.data;
   view.buf.forEach((v, i) => {
     d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = clamp(v, 0, 1) * 255;
@@ -48,13 +43,7 @@ function setStep(s) {
   $("home").dataset.step = s;
 }
 
-export function playIntro() {
-  startedAt = performance.now();
-  lastTime = 0;
-  setStep("play");
-}
-
-// Vai direto ao menu, com o nome já montado
+// Vai direto ao menu, com o nome já montado (link de sala)
 export function skipIntro() {
   startedAt = performance.now() - T.menu * 1000;
   setStep("menu");
@@ -63,20 +52,17 @@ export function skipIntro() {
 function frame() {
   requestAnimationFrame(frame);
   if (S.screen !== "home") return;
+  startedAt ??= performance.now();
   const t = (performance.now() - startedAt) / 1000;
-  if (step === "wait") return paint(WAIT_FRAME);
   if (step === "play") {
-    for (const [at, f, d] of SOUNDS) if (lastTime < at && t >= at && t - at < 0.2) beep(f, d);
+    // Os navegadores só liberam som depois do primeiro clique ou tecla na página
+    if (navigator.userActivation?.hasBeenActive)
+      for (const [at, f, d] of SOUNDS) if (lastTime < at && t >= at && t - at < 0.2) beep(f, d);
     lastTime = t;
     if (t >= T.menu) setStep("menu");
   }
-  // Com as animações desativadas no aparelho, a bola fica parada no menu
-  paint(step === "menu" && reducedMotion.matches ? T.menu + 2 : t);
+  paint(t);
 }
-
-$("start").onclick = playIntro;
-$("start-menu").onclick = skipIntro;
-$("start-menu").hidden = !reducedMotion.matches;
 
 // Durante a animação, um clique ou uma tecla adianta para o encaixe da bola
 const hurry = () => {

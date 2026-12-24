@@ -386,12 +386,14 @@ export function titleView(w, h) {
 }
 
 // Desenha o instante t (em segundos) em view.buf: 0 é preto e 1 é branco. Depois de T.encaixe, a bola gira no lugar do O
-export function renderTitle(t, view) {
+// calm: sem o tremor da batida, para quem pede menos movimento no aparelho
+export function renderTitle(t, view, calm = false) {
   const { gw: GW, gh: GH, ox: OX, oy: OY, buf } = view;
   const tq = Math.floor(t * 24) / 24; // movimento "quadro a quadro", mais retrô
   const depois = t - T.encaixe,
     bateu = depois >= 0;
-  const treme = bateu && depois < 0.28 ? Math.round(Math.sin(depois * 90) * 3 * (1 - depois / 0.28)) : 0;
+  const treme =
+    !calm && bateu && depois < 0.28 ? Math.round(Math.sin(depois * 90) * 3 * (1 - depois / 0.28)) : 0;
   const px = (x, y, v) => {
     x -= OX;
     y -= OY;
