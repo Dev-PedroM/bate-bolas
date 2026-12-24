@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { stadiumPixel } from "../src/ui/stadium.js";
 import { ballAt, BALL_SLOT, renderTitle, T, titleView } from "../src/ui/title-scene.js";
 
 const at = (view, x, y) => view.buf[(y - view.oy) * view.gw + (x - view.ox)];
@@ -35,5 +36,15 @@ describe("abertura", () => {
       for (const t of [0, T.saque, T.perto, T.encaixe, 9]) renderTitle(t, view);
       expect(view.buf.every(Number.isFinite)).toBe(true);
     }
+  });
+});
+
+describe("estádio", () => {
+  it("tem holofote nos dois lados e torcida no meio", () => {
+    expect(stadiumPixel(6, 5, 160, 95)).toBe(true);
+    expect(stadiumPixel(153, 5, 160, 95)).toBe(true);
+    let lit = 0;
+    for (let x = 0; x < 160; x++) if (stadiumPixel(x, 48, 160, 95)) lit++;
+    expect(lit).toBeGreaterThan(60);
   });
 });

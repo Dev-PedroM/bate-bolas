@@ -44,6 +44,7 @@ src/
     screens.js     telas e mensagens
     controls.js    botões
     intro.js       abertura: clique para começar, animação, sons e menu
+    stadium.js     torcida e holofotes atrás da quadra (opacidade em game.css)
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
   dev/
