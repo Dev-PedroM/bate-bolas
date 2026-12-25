@@ -96,14 +96,17 @@ $("c-again").onclick = () => enterMode("camp");
 
 $("c-home").onclick = () => showScreen("home");
 
-// Tela cheia: só no celular deitado (ver responsive.css) e onde o navegador permite
-$("full").hidden = !document.fullscreenEnabled;
-$("full").onclick = () => {
-  const change = document.fullscreenElement
-    ? document.exitFullscreen()
-    : document.documentElement.requestFullscreen({ navigationUI: "hide" });
-  change.catch(() => {});
-};
-document.addEventListener("fullscreenchange", () =>
-  $("full").setAttribute("aria-pressed", !!document.fullscreenElement),
-);
+// Tela cheia, onde o navegador permite: na tela inicial e, no jogo, só no celular deitado (ver responsive.css)
+const fullButtons = [$("full-home"), $("full")];
+for (const b of fullButtons) {
+  b.hidden = !document.fullscreenEnabled;
+  b.onclick = () => {
+    const change = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    change.catch(() => {});
+  };
+}
+document.addEventListener("fullscreenchange", () => {
+  for (const b of fullButtons) b.setAttribute("aria-pressed", !!document.fullscreenElement);
+});

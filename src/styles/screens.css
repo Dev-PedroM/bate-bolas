@@ -31,7 +31,12 @@
   transform: translateX(-50%);
   width: min(100% - 32px, 1100px);
 }
-#home:not([data-step="menu"]) #modes {
+#full-home {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+}
+#home:not([data-step="menu"]) :is(#modes, #full-home) {
   visibility: hidden;
 }
 #modes {
