@@ -1,18 +1,8 @@
 import { S } from "../state.js";
-import {
-  BALL_R,
-  H,
-  ORB_RADIUS,
-  PADDLE_W,
-  PADDLE_X,
-  POWERS,
-  POWER_TIME,
-  SHARED_POWERS,
-  TICK,
-  W,
-} from "../config.js";
+import { BALL_R, H, PADDLE_W, PADDLE_X, TICK, W } from "../config.js";
 import { ballPath } from "../game/engine.js";
-import { barHeight, isActive, isHidden, isPvp, playerName } from "../game/rules.js";
+import { barHeight, isActive, isHidden, isPvp } from "../game/rules.js";
+import { drawAura, drawCards, drawOrb } from "../ui/power-view.js";
 import { colors } from "../ui/theme.js";
 import { $ } from "../utils.js";
 
@@ -21,7 +11,7 @@ export const canvas = $("c");
 export const ctx = canvas.getContext("2d");
 
 export function label(t, x, y, size, bg) {
-  ctx.font = `600 ${size}px "Pixelify Sans","Courier New",monospace`;
+  ctx.font = `400 ${size}px "Bate Bolas","Pixelify Sans",monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (bg) {
@@ -32,21 +22,6 @@ export function label(t, x, y, size, bg) {
     ctx.fillStyle = f;
   }
   ctx.fillText(t, x, y);
-}
-
-// Texto que nunca fica menor que "min" pixels na tela e quebra em linhas; y é o centro da última linha se up=true
-export function text(t, y, size, min, bg, up) {
-  size = Math.max(size, (min * W) / (canvas.clientWidth || W));
-  ctx.font = `600 ${size}px "Pixelify Sans","Courier New",monospace`;
-  const lines = [""];
-  for (const w of t.split(" ")) {
-    const l = lines[lines.length - 1],
-      n = l ? l + " " + w : w;
-    if (l && ctx.measureText(n).width > W - 150) lines.push(w);
-    else lines[lines.length - 1] = n;
-  }
-  const lh = size * 1.15;
-  lines.forEach((l, i) => label(l, W / 2, y + (up ? i - lines.length + 1 : i) * lh, size, bg));
 }
 
 // Bola e rastro; a isca usa o mesmo desenho para não se entregar
@@ -81,9 +56,11 @@ export function draw() {
     (S.net ? isActive("prev", S.net.my) : isActive("prev", 0) || (isPvp() && isActive("prev", 1)))
   ) {
     const p = ballPath();
+    // riscos correndo para o alvo
     ctx.strokeStyle = ink;
     ctx.lineWidth = 4;
-    ctx.setLineDash([12, 8]);
+    ctx.setLineDash([14, 10]);
+    ctx.lineDashOffset = -(performance.now() / 14) % 24;
     ctx.globalAlpha = 0.9;
     ctx.beginPath();
     ctx.moveTo(p[0][0], p[0][1]);
@@ -91,62 +68,24 @@ export function draw() {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
-    const e = p[p.length - 1];
-    ctx.strokeRect(e[0] - BALL_R - 3, e[1] - BALL_R - 3, 2 * BALL_R + 6, 2 * BALL_R + 6);
+    // alvo: quatro cantos que abrem e fecham
+    const d = BALL_R + 7 + Math.sin(performance.now() / 90) * 2;
+    const ex = p[p.length - 1][0] - Math.sign(S.ball.vx) * 10; // na frente da barra
+    const ey = p[p.length - 1][1];
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1]) {
+        ctx.fillRect(ex + sx * d - (sx > 0 ? 8 : 0), ey + sy * d - (sy > 0 ? 3 : 0), 8, 3);
+        ctx.fillRect(ex + sx * d - (sx > 0 ? 3 : 0), ey + sy * d - (sy > 0 ? 8 : 0), 3, 8);
+      }
   }
-  // Bolinha de poder
-  if (S.orb && !(S.orb.life < 2 && ((S.orb.life * 8) | 0) % 2)) {
-    const pr = ORB_RADIUS + Math.sin(S.orb.life * 7) * 3;
-    ctx.beginPath();
-    ctx.arc(S.orb.x, S.orb.y, pr, 0, 6.2832);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = ink;
-    ctx.stroke();
-    ctx.fillStyle = ink;
-    label(POWERS[S.orb.k].s, S.orb.x, S.orb.y + 1, POWERS[S.orb.k].s.length > 1 ? 23 : 30);
-  }
+  // Poderes: a ficha e os cartões ficam atrás da bola, para nunca escondê-la
+  const time = performance.now();
+  drawAura(ctx, [ink, bg], time);
+  drawOrb(ctx, [ink, bg], time);
+  drawCards(ctx, [ink, bg], time, canvas.clientWidth);
   ctx.fillStyle = ink;
   if (S.decoy) drawBall(S.decoy, S.decoy.trail);
   drawBall(S.ball, S.trail);
-  // Indicador dos poderes ativos e do golden point
-  const gold = "GOLDEN POINT: quem pontuar vence!";
-  const act = Object.keys(S.permanent);
-  if (S.power) {
-    const name =
-      S.power.spin > 0
-        ? "roleta: " + POWERS[S.power.o[((S.power.spin * 14) | 0) % S.power.o.length]].n
-        : POWERS[S.power.k].n + (S.power.k === "prev" && S.power.w && !isPvp() ? " (erra menos)" : "");
-    text(
-      `${playerName(S.power.w)}: ${name}${S.golden ? ` + ${gold}` : ""}`,
-      H - 40 - Math.max(20, (14 * W) / (canvas.clientWidth || W)) * 0.6,
-      20,
-      14,
-      bg,
-      true,
-    );
-    const f = S.power.spin > 0 ? 1 : S.power.t / POWER_TIME;
-    ctx.fillRect(W / 2 - 90, H - 28, 180 * f, 6);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(W / 2 - 90, H - 28, 180, 6);
-  } else if (act.length || S.golden)
-    text(
-      act
-        .map(
-          (k) =>
-            (isPvp() && !SHARED_POWERS.includes(k) ? playerName(S.permanent[k].w).slice(0, 8) + ": " : "") +
-            POWERS[k].n,
-        )
-        .concat(S.golden ? gold : [])
-        .join(" + "),
-      H - 28,
-      20,
-      13,
-      bg,
-      true,
-    );
   if (S.countdown > 0 && S.phase === "play")
     label(String(Math.ceil(S.countdown / TICK)), W / 2, H * 0.3, 130, bg);
 }

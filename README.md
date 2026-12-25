@@ -55,6 +55,8 @@ src/
     champion.js    final da campanha: cena, foto e rosto do jogador
     champion-scene.js  desenho do final (tempos em T)
     champion-menu.js  título, nome e opções do final, com as letras da logo
+    power-art.js   desenhos dos poderes, em 16 por 16 pixels
+    power-view.js  ficha na quadra, voo e cartões dos poderes ativos
     skin.js        cara da logo nas telas: barras, riscos e a bola que marca a opção
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
   dev/

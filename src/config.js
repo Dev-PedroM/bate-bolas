@@ -126,7 +126,7 @@ export const POWERS = {
   golden: {
     n: "Golden point",
     s: "GP",
-    d: "Raríssimo: cada bolinha tem 1% de chance de ser esta. A tela fica dourada e quem fizer o próximo ponto vence a partida, seja qual for o placar.",
+    d: "Raríssimo: cada ficha tem 1% de chance de ser esta. A tela fica dourada e quem fizer o próximo ponto vence a partida, seja qual for o placar.",
   },
   mortal: {
     n: "Ponto mortal",

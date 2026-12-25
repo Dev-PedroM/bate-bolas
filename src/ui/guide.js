@@ -2,6 +2,7 @@ import { S } from "../state.js";
 import { EXTREME_MAX, GOAL, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, SETS } from "../config.js";
 import { isExtreme, isPvp, isWithoutPowers, powerKinds, withSets } from "../game/rules.js";
 import { $ } from "../utils.js";
+import { iconUrl } from "./power-art.js";
 
 // Informativo do modo: regras e poderes
 export const ABOUT_SOLO = {
@@ -26,7 +27,7 @@ export function openGuide() {
   const li = [...powerKinds(), ...(x ? [] : ["roleta"]), "golden"]
     .map(
       (p) =>
-        `<li><b>${POWERS[p].s}</b><span><strong>${POWERS[p].n}</strong><br>${POWERS[p].d}${p === "prev" && !isPvp() ? " Com o computador, ele passa a errar bem menos." : ""}</span></li>`,
+        `<li><b style='--icon:${iconUrl(p)}'></b><span><strong>${POWERS[p].n}</strong><br>${POWERS[p].d}${p === "prev" && !isPvp() ? " Com o computador, ele passa a errar bem menos." : ""}</span></li>`,
     )
     .join("");
   $("g-b").innerHTML = `<p>${c ? c.d : isPvp() ? ABOUT_PVP[S.level] : ABOUT_SOLO[S.level]}</p>
@@ -44,10 +45,10 @@ ${
   isWithoutPowers()
     ? `<p>Esta partida é sem poderes. ${S.net ? "Quem criou a sala pode ligar os poderes abaixo da quadra." : "Para jogar com eles, volte ao Menu e entre no PvP de novo."}</p>`
     : `${withSets() ? "<p>A cada set, os poderes começam do zero. O que vale “até o fim” ou decide a partida, como o Golden point, vale só para o set.</p>" : ""}<h3>Como pegar poderes</h3>
-<p>Uma bolinha aparece no meio da quadra e fica ${ORB_LIFE} segundos. Rebata a bola de modo que ela passe pela bolinha. ${isPvp() ? "Os dois jogadores podem pegar." : x ? "Aqui só você pode pegar." : "O computador também pode pegar!"} ${
+<p>Uma ficha aparece no meio da quadra e fica ${ORB_LIFE} segundos. Rebata a bola de modo que ela passe pela ficha. ${isPvp() ? "Os dois jogadores podem pegar." : x ? "Aqui só você pode pegar." : "O computador também pode pegar!"} ${
         x
-          ? `Ela traz sempre um “?”: a roleta gira e sorteia um dos poderes abaixo. São no máximo ${EXTREME_MAX} por partida${isPvp() ? ", somando os dois jogadores" : ""}, sem repetir, e cada um vale até o fim.`
-          : `A letra mostra qual é o poder. Cada um dura ${POWER_TIME} segundos e não há limite por partida.`
+          ? `Ela traz sempre uma interrogação: a roleta gira e sorteia um dos poderes abaixo. São no máximo ${EXTREME_MAX} por partida${isPvp() ? ", somando os dois jogadores" : ""}, sem repetir, e cada um vale até o fim.`
+          : `O desenho mostra qual é o poder, e os pontos em volta, quanto tempo a ficha ainda fica. Cada um dura ${POWER_TIME} segundos e não há limite por partida.`
       }</p>
 <h3>Poderes</h3><ul>${li}</ul>${x ? "<p>Fora o Golden point, todos têm a mesma chance de sair. Se o Ponto x2 estiver ativo e alguém também vencer o Ponto mortal, os pontos passam a valer 3 para os dois lados.</p>" : ""}`
 }`;
