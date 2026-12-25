@@ -1,0 +1,597 @@
+/* A identidade da logo em todas as telas: letras inclinadas com sombra, riscos de velocidade e a bola de tênis.
+   --bar, --bar-tail, --jag, --jag-left, --ball e --cell são calculados em ui/skin.js */
+@font-face {
+  font-family: "Bate Bolas";
+  font-display: block;
+  src: url("../assets/bate-bolas.woff2") format("woff2");
+}
+:root {
+  --logo: "Bate Bolas", "Pixelify Sans", monospace;
+  --text: "Pixelify Sans", "Courier New", monospace;
+}
+:root,
+.ext,
+.gold {
+  --gray: color-mix(in srgb, var(--ink) 50%, var(--bg));
+  --shadow:
+    0.05em 0.05em var(--gray), 0.1em 0.1em var(--gray), -0.05em 0 var(--bg), 0 -0.05em var(--bg),
+    -0.05em 0.05em var(--bg), 0.15em 0.1em var(--bg), 0.1em 0.15em var(--bg), 0.15em 0.15em var(--bg),
+    0.05em -0.05em var(--bg);
+  --shadow-on: 0.05em 0.05em color-mix(in srgb, var(--ink) 62%, var(--bg));
+  /* três riscos com sombra, cada um mais curto */
+  --lines:
+    linear-gradient(var(--ink) 0 0) 6px 0 / 100% 3px no-repeat,
+    linear-gradient(var(--gray) 0 0) 9px 3px / 100% 3px no-repeat,
+    linear-gradient(var(--ink) 0 0) 3px 9px / 62% 3px no-repeat,
+    linear-gradient(var(--gray) 0 0) 6px 12px / 62% 3px no-repeat,
+    linear-gradient(var(--ink) 0 0) 0 18px / 34% 3px no-repeat,
+    linear-gradient(var(--gray) 0 0) 3px 21px / 34% 3px no-repeat;
+}
+html {
+  overflow-x: clip;
+}
+#ball {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* ----- Botões ----- */
+button:where(:not(#press, #dev *)):not(.hit) {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 20px/1.2 var(--logo);
+  text-shadow: var(--shadow);
+  padding: 6px 20px;
+}
+button:where(:not(#press, #dev *)):not(.hit)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px -6px;
+  background: var(--ink);
+  clip-path: var(--bar);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.14s steps(5);
+}
+/* ligado, ou marcado pela bola */
+button:where(:not(#press, #dev *)):not(.hit):is(.sel, [aria-pressed="true"]) {
+  color: var(--bg);
+  text-shadow: var(--shadow-on);
+}
+button:where(:not(#press, #dev *)):not(.hit):is(.sel, [aria-pressed="true"])::before {
+  transform: none;
+}
+button.sel:not(.hit, #press, #dev *)::before {
+  clip-path: var(--bar-tail);
+}
+/* os outros ganham um risco embaixo ao passar o mouse */
+button:where(:not(#press, #dev *, #modes *, .sel, [aria-pressed="true"], :disabled)):not(.hit):is(
+    :hover,
+    :focus-visible
+  ) {
+  background:
+    linear-gradient(var(--ink) 0 0) 14px calc(100% - 7px) / calc(100% - 34px) 3px no-repeat,
+    linear-gradient(var(--gray) 0 0) 17px calc(100% - 4px) / calc(100% - 34px) 3px no-repeat;
+}
+button:where(:not(#press, #dev *)):not(.hit):focus-visible {
+  outline: 0;
+}
+button:where(:not(#press, #dev *)):not(.hit)[aria-pressed="true"]:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+button:where(:not(#press, #dev *)):not(.hit):disabled {
+  opacity: 0.4;
+}
+/* Música e Som desligados: cinza e riscados */
+:is(#music-home, #snd, #music)[aria-pressed="false"]:not(.hit) {
+  color: var(--gray);
+  text-decoration: line-through 3px var(--ink);
+}
+
+/* ----- Menu inicial: desce na diagonal, acompanhando a raquete ----- */
+#modes {
+  left: auto;
+  right: 0;
+  bottom: max(6px, calc(100dvh - 93.5 * var(--cell)));
+  transform: none;
+  width: calc(50vw - 6 * var(--cell));
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+#modes button {
+  height: calc(11.4 * var(--cell));
+  min-height: 0;
+  padding: 0 0 0 calc(10 * var(--cell));
+  margin-left: calc((3 - var(--i)) * 5 * var(--cell));
+  justify-items: start;
+  text-align: left;
+  gap: 2px;
+}
+#modes button:nth-child(1) {
+  --i: 0;
+}
+#modes button:nth-child(2) {
+  --i: 1;
+}
+#modes button:nth-child(3) {
+  --i: 2;
+}
+#modes button:nth-child(4) {
+  --i: 3;
+}
+#modes button:not(.hit)::before {
+  inset: 5% -30px 5% calc(3.4 * var(--cell));
+}
+/* fundo preto com a borda em riscos */
+#modes button::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 -1px calc(-3 * var(--cell));
+  background: var(--bg);
+  clip-path: var(--jag-left);
+}
+#modes b {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  font: 400 calc(5.4 * var(--cell)) / 1 var(--logo);
+}
+/* os riscos da logo, da palavra até a borda da tela */
+#modes b::after {
+  content: "";
+  flex: 1;
+  height: 24px;
+  background: var(--lines);
+}
+#modes .sel b::after {
+  visibility: hidden;
+}
+#modes span {
+  font: 400 clamp(13px, calc(1.9 * var(--cell)), 21px) / 1.1 var(--text);
+  text-shadow: none;
+}
+#home[data-step="menu"] #modes button {
+  animation: dash-in 0.4s calc(var(--i) * 0.07s) cubic-bezier(0.2, 1.3, 0.5, 1) backwards;
+}
+@keyframes dash-in {
+  from {
+    transform: translateX(110%);
+  }
+}
+.portrait #modes {
+  width: 100%;
+  bottom: max(10px, 3vh);
+}
+.portrait #modes button {
+  height: clamp(58px, 9.6vh, 84px);
+  padding-left: 76px;
+  margin-left: calc((3 - var(--i)) * 14px);
+}
+.portrait #modes button:not(.hit)::before {
+  left: 26px;
+}
+.portrait #modes b {
+  font-size: clamp(28px, 8.4vw, 44px);
+}
+.portrait #modes span {
+  font-size: clamp(13px, 3.8vw, 18px);
+}
+
+/* ----- Tela de jogo ----- */
+header {
+  gap: 14px;
+}
+header button:not(.hit) {
+  padding-inline: 12px;
+}
+#logo.short {
+  width: 140px;
+}
+#area {
+  width: min(100% - 32px, max(300px, (100dvh - 420px) * 1.6), 1240px);
+}
+#score,
+#court,
+#levels {
+  container-type: inline-size; /* as letras acompanham a largura da quadra (cqi), não a da janela */
+}
+#score {
+  grid-template: auto auto / 1fr auto 1fr;
+  gap: 4px clamp(10px, 3cqi, 22px);
+}
+#score b {
+  grid-area: 1/2/3/3;
+  font: 400 clamp(34px, 8.6cqi, 68px) / 0.95 var(--logo);
+  text-shadow: var(--shadow);
+  white-space: nowrap;
+}
+#score #n0,
+#score #n1 {
+  grid-area: 1/1/2/2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font: 400 clamp(8px, min(26cqi / (var(--n) * 0.7), 3.6cqi), 24px) / 1.1 var(--logo);
+  text-shadow: var(--shadow);
+  white-space: nowrap;
+  overflow: hidden;
+  padding-block: 0.25em;
+}
+#score #n1 {
+  grid-area: 1/3/2/4;
+  flex-direction: row-reverse;
+}
+/* riscos do nome até o placar, cada um para o seu lado */
+#score :is(#n0, #n1)::after {
+  content: "";
+  flex: 1 1 0;
+  height: 24px;
+  background: var(--lines);
+}
+#score #n0::after {
+  transform: scaleX(-1);
+}
+#score .sets,
+#score #s1 {
+  position: static;
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+}
+#score #s0 {
+  grid-area: 2/1/3/2;
+}
+#score #s1 {
+  grid-area: 2/3/3/4;
+  justify-content: flex-end;
+}
+/* sem sets, o lugar continua reservado: nada pula ao ligar */
+#score .sets[hidden] {
+  display: flex !important;
+  visibility: hidden;
+}
+/* set ganho é uma bola; o que falta, um buraco */
+.sets i {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: radial-gradient(circle, var(--bg) 0 6px, var(--gray) 6px 9px, transparent 9px);
+}
+.sets .won {
+  background: var(--ball) center / 100% no-repeat;
+  image-rendering: pixelated;
+}
+#big {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font: 400 clamp(18px, min(64cqi / (var(--n) * 0.72), 8.5cqi), 64px) / 1.1 var(--logo);
+  text-shadow: var(--shadow);
+  white-space: nowrap;
+  padding: 6px 10px;
+}
+#big::before,
+#big::after {
+  content: "";
+  flex: none;
+  width: clamp(24px, 9cqi, 84px);
+  height: 24px;
+  background: var(--lines);
+}
+#big::before {
+  transform: scaleX(-1);
+}
+#msg #play:not(.hit) {
+  background: var(--bg);
+  font-size: clamp(20px, 4.4cqi, 34px);
+  min-height: 60px;
+  padding: 6px 34px 6px 62px;
+}
+#msg #play.sel {
+  color: var(--bg);
+}
+#msg #play:not(.hit)::before {
+  left: 16px;
+}
+#levels {
+  gap: 0 4px;
+}
+#levels button:not(.hit) {
+  font-size: clamp(16px, 3.4cqi, 24px);
+  padding-inline: 8px;
+}
+#sens-box label,
+#sens-v,
+#camp b,
+#camp i {
+  font: 400 17px/1.1 var(--logo);
+  text-shadow: var(--shadow);
+}
+#sens-v {
+  width: 3.8em;
+}
+#sens-box {
+  gap: 14px;
+}
+#sens-box > :not(#sens) {
+  flex: none;
+}
+#sens-box label,
+#sens-v {
+  font-size: 14px;
+}
+#sens-box button:not(.hit) {
+  font-size: 17px;
+  padding-inline: 12px;
+}
+#camp {
+  container-type: inline-size;
+}
+#sens {
+  min-width: 80px;
+  height: 40px;
+}
+#sens::-webkit-slider-runnable-track {
+  height: 9px;
+  border: 0;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 0 / 100% 4px no-repeat,
+    linear-gradient(var(--gray) 0 0) 4px 4px / 100% 4px no-repeat;
+}
+#sens::-moz-range-track {
+  height: 9px;
+  border: 0;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 0 / 100% 4px no-repeat,
+    linear-gradient(var(--gray) 0 0) 4px 4px / 100% 4px no-repeat;
+}
+#sens::-webkit-slider-thumb {
+  width: 38px;
+  height: 38px;
+  margin-top: -16px;
+  background: var(--ball) center / 100% no-repeat;
+  image-rendering: pixelated;
+}
+#sens::-moz-range-thumb {
+  width: 38px;
+  height: 38px;
+  background: var(--ball) center / 100% no-repeat;
+  image-rendering: pixelated;
+}
+#info button:not(.hit) {
+  font-size: 17px;
+}
+/* campanha: casas inclinadas ligadas por riscos */
+#camp i {
+  border: 0;
+  width: 46px;
+  background: var(--bg);
+  clip-path: var(--bar);
+  color: var(--gray);
+  text-shadow: none;
+  font-size: 22px;
+}
+#camp :is(.done, .now) i {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+#camp li + li::before {
+  top: 14px;
+  height: 7px;
+  border: 0;
+  background: linear-gradient(var(--gray) 0 0) 0 0 / 100% 3px no-repeat;
+}
+#camp li + li:is(.done, .now)::before {
+  background:
+    linear-gradient(var(--ink) 0 0) 0 0 / 100% 4px no-repeat,
+    linear-gradient(var(--gray) 0 0) 4px 4px / 100% 3px no-repeat;
+}
+#camp li:not(.done, .now) b {
+  color: var(--gray);
+}
+#camp .now b {
+  text-decoration: none;
+}
+#camp b {
+  font-size: clamp(9px, 2.4cqi, 17px);
+}
+
+/* ----- Caixas: sem moldura, com as bordas em riscos ----- */
+#names,
+#online,
+#guide {
+  width: min(640px, 100%);
+  max-width: none;
+  border: 0;
+  padding-inline: 44px;
+  clip-path: var(--jag);
+}
+:is(#names, #online, #guide)::backdrop {
+  background: rgb(0 0 0/0.45);
+}
+#nm-f,
+.net {
+  gap: 18px;
+  padding: 26px 20px;
+}
+#nm-f h2,
+.net h2,
+#guide h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 400 clamp(22px, 5.4vw, 34px) / 1.15 var(--logo);
+  text-shadow: var(--shadow);
+  border: 0;
+}
+:is(#nm-f, .net, #guide) h2::after {
+  content: "";
+  flex: 1;
+  min-width: 30px;
+  height: 24px;
+  margin-right: -20px;
+  background: var(--lines);
+}
+.net h3,
+#g-b h3 {
+  font: 400 22px/1.2 var(--logo);
+  text-shadow: var(--shadow);
+}
+.fld input {
+  font: 400 28px/1.2 var(--logo);
+  text-shadow: var(--shadow);
+  border: 0;
+  padding: 10px 0 14px;
+  background:
+    linear-gradient(var(--gray) 0 0) 0 calc(100% - 4px) / 100% 4px no-repeat,
+    var(--bg);
+}
+.fld input:focus {
+  outline: 0;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 calc(100% - 4px) / 100% 5px no-repeat,
+    linear-gradient(var(--gray) 0 0) 5px 100% / 100% 4px no-repeat,
+    var(--bg);
+}
+.pick button:not(.hit) {
+  font-size: clamp(15px, 3.4vw, 20px);
+  padding-inline: 8px;
+}
+.pick button:not(.hit, [aria-pressed="true"]) {
+  color: var(--gray);
+}
+.btns {
+  gap: 4px;
+}
+:is(.btns, .net, #g-f) button:not(.pick *) {
+  font-size: clamp(19px, 4.2vw, 26px);
+  min-height: 56px;
+  padding-inline: 58px 14px;
+}
+:is(.btns, .net, #g-f) button:not(.pick *)::before {
+  left: 16px;
+}
+#o-code {
+  font: 400 60px/1.1 var(--logo);
+  text-shadow: var(--shadow);
+  border: 0;
+}
+#g-f {
+  border: 0;
+}
+
+/* ----- Telas pequenas ----- */
+@media (max-width: 560px) {
+  #area {
+    width: calc(100% - 12px);
+  }
+  #names,
+  #online,
+  #guide {
+    padding-inline: 18px;
+  }
+  #nm-f,
+  .net {
+    padding-inline: 12px;
+  }
+  header h2 {
+    line-height: 1;
+  }
+  header button:not(.hit) {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  #logo.short {
+    width: 100px;
+  }
+  .pick button:not(.hit) {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  :is(.btns, .net, #g-f) button:not(.pick *) {
+    font-size: 17px;
+    padding-inline: 42px 4px;
+  }
+  .btns button:not(.main, .hit),
+  .join button:not(.hit) {
+    padding-left: 34px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #home-tools button:not(.hit) {
+    font-size: 14px;
+    padding-inline: 10px;
+    min-height: 36px;
+  }
+  #modes button.sel::before {
+    clip-path: var(--bar);
+  }
+  #area {
+    width: 100%;
+  }
+  #score {
+    container-type: normal;
+    grid-template-columns: auto auto auto;
+    max-width: calc(100% - 350px);
+  }
+  #score b {
+    font-size: 32px;
+  }
+  #score :is(#n0, #n1) {
+    font-size: 14px;
+  }
+  #score :is(#n0, #n1)::after {
+    display: none;
+  }
+  .sets i {
+    width: 14px;
+    height: 14px;
+    background-size: 100%;
+  }
+  header button:not(.hit),
+  #sens-box button:not(.hit) {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+  #msg #play:not(.hit) {
+    min-height: 46px;
+  }
+  #names,
+  #online {
+    width: min(740px, 100%);
+  }
+  #nm-f,
+  .net {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  #nm-f h2,
+  .net h2 {
+    font-size: 22px;
+  }
+  .fld input {
+    font-size: 22px;
+    padding-block: 4px 10px;
+  }
+  .pick button:not(.hit) {
+    font-size: 14px;
+    padding-inline: 4px;
+    min-height: 40px;
+  }
+  :is(.btns, .net) button:not(.pick *) {
+    font-size: 19px;
+    min-height: 44px;
+  }
+}

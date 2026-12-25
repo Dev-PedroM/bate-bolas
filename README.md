@@ -55,10 +55,12 @@ src/
     champion.js    final da campanha: cena, foto e rosto do jogador
     champion-scene.js  desenho do final (tempos em T)
     champion-menu.js  título, nome e opções do final, com as letras da logo
+    skin.js        cara da logo nas telas: barras, riscos e a bola que marca a opção
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
   dev/
     panel.js       painel de testes de poderes e músicas (só no `npm run dev`)
-  styles/          CSS; responsive.css precisa ser o último
+  styles/          CSS; skin.css, com a cara da logo, precisa ser o último
+tools/make-font.py  gera a fonte com as letras da logo (`src/assets/bate-bolas.woff2`)
 tests/             testes das regras
 ```
 

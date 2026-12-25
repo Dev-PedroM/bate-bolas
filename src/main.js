@@ -4,6 +4,7 @@ import "./styles/screens.css";
 import "./styles/game.css";
 import "./styles/dialogs.css";
 import "./styles/responsive.css";
+import "./styles/skin.css";
 import "./input.js";
 import "./ui/controls.js";
 import "./ui/names.js";
@@ -13,6 +14,7 @@ import { openLobby } from "./online.js";
 import { S } from "./state.js";
 import { skipIntro } from "./ui/intro.js";
 import { drawLogo } from "./ui/logo.js";
+import "./ui/skin.js";
 import { canvas, draw } from "./ui/render.js";
 import { showScreen } from "./ui/screens.js";
 
