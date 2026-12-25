@@ -87,7 +87,7 @@ export function chooseLevel(k) {
   S.phase = "menu";
   resetMatch();
   showMessage(
-    k === "extremo" ? "Boa sorte" : S.cfg.n,
+    k === "extremo" ? "Extremo" : S.cfg.n,
     S.net && S.net.my
       ? `${playerName(0)} escolhe a dificuldade e começa. Você é a barra da direita`
       : isPvp()
