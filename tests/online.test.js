@@ -217,3 +217,19 @@ describe("copiar código", () => {
     expect(status()).toContain("Não consegui copiar");
   });
 });
+
+describe("escolhas antes da sala", () => {
+  it("poderes e sets vão para o convidado", () => {
+    openLobby();
+    el("o-p").children[1].click();
+    el("o-s").children[1].click();
+    hostRoom();
+    last().fire("open");
+    const c = last().connect("x");
+    last().fire("connection", c);
+    c.open = true;
+    c.fire("data", { t: "hi", v: NET_VERSION, name: "ANA" });
+    expect(c.sent).toContainEqual(expect.objectContaining({ t: "cfg", noPow: true, bySets: true }));
+    S.noPowers = S.bySets = false;
+  });
+});

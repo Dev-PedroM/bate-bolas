@@ -10,18 +10,13 @@
   --bg: #000;
   --ink: #fff;
 }
-/* extremo: fundo vermelho-escuro; inv: golden point, com as cores trocadas */
+/* extremo: fundo vermelho-escuro; gold: golden point, em qualquer modo */
 :root.ext {
   --bg: #550000;
   --ink: #fff;
 }
-:root.inv {
-  color-scheme: only light;
-  --bg: #fff;
-  --ink: #000;
-}
-:root.ext.inv {
-  --ink: #550000;
+:root.gold {
+  --bg: #b8860b;
 }
 * {
   box-sizing: border-box;

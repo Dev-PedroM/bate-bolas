@@ -14,7 +14,7 @@ import {
 } from "../src/config.js";
 import { predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
-import { startMatch } from "../src/game/match.js";
+import { startMatch, togglePause } from "../src/game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
 import { barHeight, isHidden, powerKinds, powerPool } from "../src/game/rules.js";
 import { clearPowers, givePower, tickPanel } from "../src/dev/panel.js";
@@ -24,6 +24,7 @@ import { CAMPAIGN_MUSIC } from "../src/music-campaign.js";
 import { steps } from "../src/music-score.js";
 import { connectionLost, receive } from "../src/online.js";
 import { S } from "../src/state.js";
+import { openNamesDialog } from "../src/ui/names.js";
 import { chooseLevel, enterMode } from "../src/ui/screens.js";
 
 const play = (mode, level) => {
@@ -33,7 +34,7 @@ const play = (mode, level) => {
 };
 beforeEach(() => {
   localStorage.clear();
-  Object.assign(S, { stage: 0, sound: false, noPowers: false });
+  Object.assign(S, { stage: 0, sound: false, noPowers: false, bySets: false });
 });
 
 describe("bola", () => {
@@ -462,5 +463,108 @@ describe("campanha", () => {
     S.score = [6, 0];
     scorePoint(0);
     expect(S.screen).toBe("champ");
+  });
+});
+
+describe("sets", () => {
+  const el = (id) => document.getElementById(id);
+  const winSet = (i) => {
+    S.score[i] = 6;
+    scorePoint(i);
+  };
+  const filled = () => ["s0", "s1"].map((id) => el(id).querySelectorAll(".won").length);
+  afterEach(() => (S.net = null));
+
+  it.each(["arcade", "pvp"])("%s: vence quem ganha 2 sets, e os quadrados acompanham", (mode) => {
+    S.bySets = true;
+    play(mode, "medio");
+    expect(el("s0").hidden).toBe(false);
+    winSet(0);
+    expect(S).toMatchObject({ phase: "play", score: [0, 0], sets: [1, 0] });
+    expect(S.countdown).toBeGreaterThan(0);
+    winSet(1);
+    expect(filled()).toEqual([1, 1]);
+    expect(S.phase).toBe("play");
+    winSet(1);
+    expect(S).toMatchObject({ phase: "end", sets: [1, 2] });
+    expect(filled()).toEqual([1, 2]);
+    expect(el("sub").textContent).toContain("1 a 2 em sets");
+    startMatch();
+    expect(filled()).toEqual([0, 0]);
+  });
+  it("sem a opção, a partida continua acabando em 7 pontos", () => {
+    play("arcade", "medio");
+    winSet(0);
+    expect(S.phase).toBe("end");
+    expect(el("s0").hidden).toBe(true);
+  });
+  it("a campanha nunca tem sets", () => {
+    S.bySets = true;
+    play("camp");
+    winSet(1);
+    expect(S.phase).toBe("end");
+    expect(el("s0").hidden && el("sets").hidden).toBe(true);
+  });
+  it("no treino, só a partida ganha conta como vitória", () => {
+    S.bySets = true;
+    S.records = {};
+    play("arcade", "medio");
+    winSet(0);
+    expect(S.records.medio.w).toBe(0);
+    winSet(0);
+    expect(S.records.medio.w).toBe(1);
+  });
+  it("golden point e ponto mortal decidem o set, e os poderes zeram", () => {
+    S.bySets = true;
+    play("pvp", "extremo");
+    S.golden = true;
+    gainPermanent("turbo", 0);
+    scorePoint(0);
+    expect(S).toMatchObject({ phase: "play", sets: [1, 0], golden: false, permanent: {}, drawn: [] });
+    expect(Math.hypot(S.ball.vx, S.ball.vy)).toBeCloseTo(LEVELS.extremo.ball);
+    gainPermanent("mortal", 0);
+    scorePoint(1);
+    expect(S).toMatchObject({ phase: "play", sets: [1, 1] });
+  });
+  it("o botão do treino liga e recomeça, e na pausa fica travado", () => {
+    play("arcade", "medio");
+    togglePause();
+    expect(el("sets").disabled).toBe(true);
+    chooseLevel("medio");
+    el("sets").click();
+    expect(S.bySets).toBe(true);
+    expect(el("sets").getAttribute("aria-pressed")).toBe("true");
+    expect(el("s0").hidden).toBe(false);
+  });
+  it("duelo: escolhe sets e poderes antes, e Cancelar não muda nada", () => {
+    const pick = (box, i) => el(box).children[i].click();
+    openNamesDialog("pvp");
+    pick("nm-s", 1);
+    pick("nm-p", 1);
+    el("nm-x").click();
+    expect(S.bySets || S.noPowers).toBe(false);
+    openNamesDialog("pvp");
+    expect(el("nm-s").children[0].getAttribute("aria-pressed")).toBe("true");
+    pick("nm-s", 1);
+    pick("nm-p", 1);
+    el("nm-f").requestSubmit();
+    expect(S.bySets && S.noPowers).toBe(true);
+    expect(el("sets").hidden).toBe(true);
+    expect(el("s0").hidden).toBe(false);
+  });
+  it("online: o convidado segue o set de quem criou, mesmo se já tiver pausado", () => {
+    S.net = { my: 1, conn: { open: false }, names: ["A", "B"], y: H / 2 };
+    enterMode("pvp");
+    receive({ t: "start", lv: "medio", bySets: true });
+    expect(el("s0").hidden).toBe(false);
+    receive({ t: "set", sets: [1, 0] });
+    expect(S).toMatchObject({ phase: "play", score: [0, 0], sets: [1, 0] });
+    togglePause();
+    receive({ t: "set", sets: [1, 1] });
+    expect(S.phase).toBe("pause");
+    expect(el("sub").textContent).toBe("Set 3: 0 a 0");
+    receive({ t: "run" });
+    receive({ t: "end", w: 1, x: "1 a 2 em sets", sc: [3, 7], sets: [1, 2] });
+    expect(filled()).toEqual([1, 2]);
   });
 });

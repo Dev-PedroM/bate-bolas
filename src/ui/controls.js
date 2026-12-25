@@ -83,6 +83,12 @@ $("snd").onclick = () => {
   $("snd").setAttribute("aria-pressed", S.sound);
 };
 
+$("sets").onclick = () => {
+  S.bySets = !S.bySets;
+  save("bb-sets", S.bySets);
+  chooseLevel(S.level);
+};
+
 $("name").oninput = () => {
   S.heroName = cleanName($("name").value);
   save("bb-name", S.heroName);

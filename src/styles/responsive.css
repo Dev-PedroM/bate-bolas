@@ -19,6 +19,16 @@
   #court {
     border-width: 3px;
   }
+  /* com o botão Sets não cabe tudo numa linha: os botões descem */
+  #sens-box:has(#sets:not([hidden])) {
+    flex-wrap: wrap;
+  }
+  #sens-box:has(#sets:not([hidden])) #sens {
+    flex-basis: 140px;
+  }
+  #sens-box:has(#sets:not([hidden])) button {
+    flex: 1 0 40%;
+  }
 }
 @media (orientation: portrait) and (pointer: coarse) {
   #turn {
@@ -41,14 +51,28 @@
   #score {
     grid-area: 1/1;
     justify-self: start;
-    display: flex;
-    gap: 10px;
+    grid-template-columns: auto auto auto;
+    column-gap: 10px;
     max-width: calc(100% - 330px);
     font-size: 15px;
   }
   #score b {
     font-size: 28px;
     white-space: nowrap;
+  }
+  .sets i {
+    width: 9px;
+    height: 9px;
+    border-width: 2px;
+  }
+  #score .sets {
+    top: 100%;
+    right: -10px;
+    gap: 5px;
+  }
+  #score #s1 {
+    right: auto;
+    left: -10px;
   }
   header {
     grid-area: 1/1;
@@ -99,6 +123,7 @@
   #sens-v {
     width: auto;
   }
+  #sets,
   #music {
     order: 2;
     min-height: 38px;
@@ -186,6 +211,9 @@
   }
   .net h2 {
     font-size: 22px;
+  }
+  .picks {
+    grid-template-columns: 1fr 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 import { S } from "../state.js";
-import { EXTREME_MAX, GOAL, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME } from "../config.js";
-import { isExtreme, isPvp, isWithoutPowers, powerKinds } from "../game/rules.js";
+import { EXTREME_MAX, GOAL, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, SETS } from "../config.js";
+import { isExtreme, isPvp, isWithoutPowers, powerKinds, withSets } from "../game/rules.js";
 import { $ } from "../utils.js";
 
 // Informativo do modo: regras e poderes
@@ -37,13 +37,13 @@ export function openGuide() {
       : isPvp()
         ? "O Jogador 1 fica na esquerda e usa W e S. O Jogador 2 fica na direita e usa as setas. Em tela de toque, cada um arrasta o dedo no seu lado."
         : "Você é a barra da esquerda. Mova com o mouse, o dedo, W/S ou as setas."
-  } Vence quem fizer ${GOAL} pontos.</p>
+  } ${withSets() ? `Cada set vai até ${GOAL} pontos, e vence a partida quem ganhar ${SETS} sets.` : `Vence quem fizer ${GOAL} pontos.`}</p>
 <p>A bola acelera ${Math.round((S.cfg.acc - 1) * 100)}% a cada rebatida. Quanto mais longe do centro da barra ela bater, mais inclinada ela sai.</p>
 ${c ? "<p>Se perder ou sair no meio de uma partida, a campanha recomeça do primeiro oponente. Entre uma partida e outra, seu progresso fica salvo.</p>" : ""}
 ${
   isWithoutPowers()
     ? `<p>Esta partida é sem poderes. ${S.net ? "Quem criou a sala pode ligar os poderes abaixo da quadra." : "Para jogar com eles, volte ao Menu e entre no PvP de novo."}</p>`
-    : `<h3>Como pegar poderes</h3>
+    : `${withSets() ? "<p>A cada set, os poderes começam do zero. O que vale “até o fim” ou decide a partida, como o Golden point, vale só para o set.</p>" : ""}<h3>Como pegar poderes</h3>
 <p>Uma bolinha aparece no meio da quadra e fica ${ORB_LIFE} segundos. Rebata a bola de modo que ela passe pela bolinha. ${isPvp() ? "Os dois jogadores podem pegar." : x ? "Aqui só você pode pegar." : "O computador também pode pegar!"} ${
         x
           ? `Ela traz sempre um “?”: a roleta gira e sorteia um dos poderes abaixo. São no máximo ${EXTREME_MAX} por partida${isPvp() ? ", somando os dois jogadores" : ""}, sem repetir, e cada um vale até o fim.`

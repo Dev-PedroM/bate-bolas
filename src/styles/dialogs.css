@@ -94,11 +94,15 @@
 #nm-f p {
   margin: 0;
 }
-#nm-p {
+.pick {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-#nm-p button + button {
+.picks {
+  display: grid;
+  gap: 10px;
+}
+.pick button + button {
   border-left: 0;
 }
 .fld {

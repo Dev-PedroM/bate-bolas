@@ -1,6 +1,10 @@
 import { S } from "../state.js";
 import { enterMode } from "../ui/screens.js";
-import { $, cleanName, save } from "../utils.js";
+import { $, cleanName, markPick, onPick, save } from "../utils.js";
+
+// O que está marcado na caixa; só passa a valer ao clicar em Continuar
+let pickNo = false;
+let pickSets = false;
 
 // Caixa de nomes antes da campanha e do PvP
 export function openNamesDialog(m) {
@@ -8,8 +12,9 @@ export function openNamesDialog(m) {
   $("names").dataset.m = m;
   $("nm-t").textContent = two ? "Quem vai jogar?" : "Qual é o seu nome?";
   $("nm-l1").textContent = two ? "Jogador 1 (esquerda, W e S)" : "Seu nome";
-  $("nm-2").hidden = $("nm-p").hidden = !two;
-  setPowerChoice(S.noPowers);
+  $("nm-2").hidden = $("nm-s").hidden = $("nm-p").hidden = !two;
+  markPick($("nm-p"), (pickNo = S.noPowers));
+  markPick($("nm-s"), (pickSets = S.bySets));
   $("nm1").value = two ? S.duoNames[0] : S.heroName;
   $("nm2").value = S.duoNames[1];
   $("names").showModal();
@@ -17,17 +22,9 @@ export function openNamesDialog(m) {
   $("nm1").select();
 }
 
-let pickNo = false;
+onPick($("nm-p"), (v) => (pickNo = v));
 
-export function setPowerChoice(v) {
-  pickNo = v;
-  $("p-on").setAttribute("aria-pressed", !v);
-  $("p-off").setAttribute("aria-pressed", v);
-}
-
-$("p-on").onclick = () => setPowerChoice(false);
-
-$("p-off").onclick = () => setPowerChoice(true);
+onPick($("nm-s"), (v) => (pickSets = v));
 
 $("nm-f").onsubmit = (e) => {
   e.preventDefault();
@@ -37,6 +34,8 @@ $("nm-f").onsubmit = (e) => {
     save("bb-duo", S.duoNames);
     S.noPowers = pickNo;
     save("bb-nopow", S.noPowers);
+    S.bySets = pickSets;
+    save("bb-sets", S.bySets);
   } else {
     S.heroName = cleanName($("nm1").value);
     save("bb-name", S.heroName);

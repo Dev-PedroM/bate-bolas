@@ -110,7 +110,8 @@ export function draw() {
   ctx.fillStyle = ink;
   if (S.decoy) drawBall(S.decoy, S.decoy.trail);
   drawBall(S.ball, S.trail);
-  // Indicador dos poderes ativos
+  // Indicador dos poderes ativos e do golden point
+  const gold = "GOLDEN POINT: quem pontuar vence!";
   const act = Object.keys(S.permanent);
   if (S.power) {
     const name =
@@ -118,7 +119,7 @@ export function draw() {
         ? "roleta: " + POWERS[S.power.o[((S.power.spin * 14) | 0) % S.power.o.length]].n
         : POWERS[S.power.k].n + (S.power.k === "prev" && S.power.w && !isPvp() ? " (erra menos)" : "");
     text(
-      `${playerName(S.power.w)}: ${name}`,
+      `${playerName(S.power.w)}: ${name}${S.golden ? ` + ${gold}` : ""}`,
       H - 40 - Math.max(20, (14 * W) / (canvas.clientWidth || W)) * 0.6,
       20,
       14,
@@ -130,7 +131,7 @@ export function draw() {
     ctx.strokeStyle = ink;
     ctx.lineWidth = 2;
     ctx.strokeRect(W / 2 - 90, H - 28, 180, 6);
-  } else if (act.length)
+  } else if (act.length || S.golden)
     text(
       act
         .map(
@@ -138,6 +139,7 @@ export function draw() {
             (isPvp() && !SHARED_POWERS.includes(k) ? playerName(S.permanent[k].w).slice(0, 8) + ": " : "") +
             POWERS[k].n,
         )
+        .concat(S.golden ? gold : [])
         .join(" + "),
       H - 28,
       20,
@@ -145,12 +147,6 @@ export function draw() {
       bg,
       true,
     );
-  if (S.golden) text("GOLDEN POINT: quem pontuar vence!", 50, 26, 16, bg);
-  else if (S.toast && S.countdown <= 0) {
-    ctx.globalAlpha = Math.min(1, S.toast.life * 2);
-    text(S.toast.t, 70, 24, 16, bg);
-    ctx.globalAlpha = 1;
-  }
   if (S.countdown > 0 && S.phase === "play")
     label(String(Math.ceil(S.countdown / TICK)), W / 2, H * 0.3, 130, bg);
 }

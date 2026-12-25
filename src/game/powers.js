@@ -3,7 +3,7 @@ import { beep, playTune } from "../audio.js";
 import { GOLDEN_CHANCE, H, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
 import { isActive, isExtreme, playerName, powerKinds, powerPool } from "../game/rules.js";
 import { sendBall } from "../online.js";
-import { showToast, updatePowerInfo } from "../ui/hud.js";
+import { announce, updatePowerInfo } from "../ui/hud.js";
 import { applyTheme } from "../ui/theme.js";
 
 export function gainPermanent(k, w) {
@@ -43,7 +43,7 @@ export function collectOrb(w) {
   if (k === "golden") {
     S.golden = true;
     applyTheme();
-    showToast("Golden point! Quem pontuar vence");
+    announce("Golden point! Quem pontuar vence");
     playTune([523, 784, 1047, 1568]);
     return;
   }
@@ -51,10 +51,10 @@ export function collectOrb(w) {
     const o = powerPool();
     S.power = { k: o[(Math.random() * o.length) | 0], t: POWER_TIME, spin: 1, o, w };
     if (isExtreme()) S.drawn.push(S.power.k);
-    showToast(playerName(w) + ": roleta!");
+    announce(playerName(w) + ": roleta!");
   } else {
     S.power = { k, t: POWER_TIME, spin: 0, w };
-    showToast(`${playerName(w)}: ${POWERS[k].n}`);
+    announce(`${playerName(w)}: ${POWERS[k].n}`);
   }
   beep(w ? 520 : 660, 0.08);
   setTimeout(() => beep(w ? 390 : 990, 0.1), 90);
@@ -69,7 +69,6 @@ export function resetPowers() {
   S.power = null;
   S.orb = null;
   S.decoy = null;
-  S.toast = null;
   S.orbTimer = 5 + Math.random() * 5;
   updatePowerInfo();
 }

@@ -55,3 +55,16 @@ export async function copyText(text, parent = document.body) {
 }
 
 export const safeNumber = (v, a, b, d = 0) => (Number.isFinite(v) ? clamp(v, a, b) : d);
+
+// Par de botões "um ou outro" (Com poderes / Sem poderes): o segundo vale true
+export const markPick = (box, on) =>
+  [...box.children].forEach((b, i) => b.setAttribute("aria-pressed", !!i === on));
+
+export function onPick(box, change) {
+  box.onclick = (e) => {
+    const i = [...box.children].indexOf(e.target);
+    if (i < 0) return;
+    markPick(box, !!i);
+    change(!!i);
+  };
+}

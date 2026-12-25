@@ -14,11 +14,13 @@ import {
   PADDLE_W,
   PADDLE_X,
   POWERS,
+  SETS,
   TICK,
   TURBO,
   W,
 } from "../config.js";
 import { aiThink } from "../game/ai.js";
+import { nextSet } from "../game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../game/powers.js";
 import {
   barHeight,
@@ -28,11 +30,12 @@ import {
   isPvp,
   isWithoutPowers,
   playerName,
+  withSets,
 } from "../game/rules.js";
 import { movePaddle } from "../input.js";
 import { netTick, send, sendBall } from "../online.js";
 import { throwConfetti } from "../ui/confetti.js";
-import { renderRecords, showToast } from "../ui/hud.js";
+import { renderRecords, renderSets, announce } from "../ui/hud.js";
 import { draw } from "../ui/render.js";
 import { renderCampaignBar, showMessage, showOpponent, showScreen } from "../ui/screens.js";
 import { applyTheme } from "../ui/theme.js";
@@ -107,19 +110,19 @@ export function scorePoint(i) {
   const n = isActive("triplo") ? 3 : isActive("dobro") ? 2 : 1;
   S.score[i] = Math.min(GOAL, S.score[i] + n);
   beep(i && !isPvp() ? 140 : 720, 0.25);
-  if (n > 1) showToast(`+${n} para ${playerName(i)}`);
+  if (n > 1) announce(`+${n} para ${playerName(i)}`);
   const m = S.permanent.mortal,
     dead = !!m && m.w !== i;
   if (m && !dead) {
     delete S.permanent.mortal;
     gainPermanent("dobro", i);
-    showToast(`${playerName(i)}: sobreviveu! Agora tudo vale x${isActive("triplo") ? 3 : 2}`);
+    announce(`${playerName(i)}: sobreviveu! Agora tudo vale x${isActive("triplo") ? 3 : 2}`);
   }
   if (S.mode === "arcade") {
     const r = (S.records[S.level] = S.records[S.level] || { w: 0, r: 0 });
     r.r = Math.max(r.r, S.rally);
   }
-  if (dead || S.golden || S.score[i] >= GOAL) finishMatch(i, dead);
+  if (dead || S.golden || S.score[i] >= GOAL) finishSet(i, dead);
   else serve(i ? -1 : 1);
   if (S.mode === "arcade") {
     save("pp-recs", S.records);
@@ -127,8 +130,24 @@ export function scorePoint(i) {
   }
 }
 
+// Sem sets, a partida acaba aqui; com sets, só quando alguém ganha SETS deles
+export function finishSet(i, dead) {
+  if (!withSets()) return finishMatch(i, dead);
+  S.sets[i]++;
+  renderSets();
+  if (S.sets[i] >= SETS) return finishMatch(i, dead);
+  const text = `${howItEnded(dead)}${playerName(i)} venceu o set por ${S.score[0]} a ${S.score[1]}`;
+  nextSet();
+  serve(i ? -1 : 1);
+  S.delay = 0;
+  if (S.net) send({ t: "set", sets: S.sets });
+  announce(text);
+}
+
+const howItEnded = (dead) => (S.golden ? "Golden point! " : dead ? "Ponto mortal! " : "");
+
 export function finishMatch(i, dead) {
-  const gold = S.golden;
+  const how = howItEnded(dead);
   S.phase = "end";
   S.power = null;
   S.orb = null;
@@ -136,8 +155,9 @@ export function finishMatch(i, dead) {
   S.permanent = {};
   S.golden = false;
   applyTheme();
-  const placar = (gold ? "Golden point! " : dead ? "Ponto mortal! " : "") + `${S.score[0]} a ${S.score[1]}`;
-  if (S.net) send({ t: "end", w: i, x: placar, sc: S.score });
+  const [a, b] = withSets() ? S.sets : S.score;
+  const placar = `${how}${a} a ${b}${withSets() ? " em sets" : ""}`;
+  if (S.net) send({ t: "end", w: i, x: placar, sc: S.score, sets: S.sets });
   if (isPvp()) {
     showMessage(`${playerName(i)} venceu!`, placar, "Jogar de novo");
     if (!S.net || S.net.my === i) throwConfetti();
@@ -233,14 +253,13 @@ export function step(dt) {
       if (S.power.spin > 0) S.power.spin = Math.max(0.001, S.power.spin - dt);
       else S.power.t = Math.max(0, S.power.t - dt);
     }
-    if (S.toast && (S.toast.life -= dt) <= 0) S.toast = null;
     if (S.orb) S.orb.life = Math.max(0, S.orb.life - dt);
   } else {
     if (S.power) {
       if (S.power.spin > 0) {
         S.power.spin -= dt;
         if (S.power.spin <= 0) {
-          showToast(`${playerName(S.power.w)}: ${POWERS[S.power.k].n}`);
+          announce(`${playerName(S.power.w)}: ${POWERS[S.power.k].n}`);
           beep(880, 0.12);
           if (isExtreme()) {
             const p = S.power;
@@ -250,11 +269,10 @@ export function step(dt) {
         }
       } else if ((S.power.t -= dt) <= 0) {
         S.power = null;
-        showToast("Poder acabou");
+        announce("Poder acabou");
         beep(300, 0.08);
       }
     }
-    if (S.toast && (S.toast.life -= dt) <= 0) S.toast = null;
     if (S.orb && (S.orb.life -= dt) <= 0) {
       S.orb = null;
       S.orbTimer = 4 + Math.random() * 5;

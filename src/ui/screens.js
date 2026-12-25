@@ -18,7 +18,7 @@ export function showScreen(s) {
   if (s !== "game") {
     S.phase = "menu";
     S.golden = false;
-    document.documentElement.classList.remove("ext", "inv");
+    document.documentElement.classList.remove("ext", "gold");
   }
   if (s === "home")
     $("campsub").textContent = S.stage
@@ -40,6 +40,7 @@ export function enterMode(m) {
   showScreen("game");
   $("camp").hidden = $("reset").hidden = m !== "camp";
   $("levels").hidden = m === "camp";
+  $("sets").hidden = m !== "arcade"; // no DUELO e no ONLINE, a escolha vem antes da partida
   $("rec").hidden = m !== "arcade";
   $("rules").hidden = m !== "camp" && !S.net;
   $("help").textContent = S.net
@@ -62,6 +63,8 @@ export function showMessage(b, s, p, act = startMatch) {
   $("area").classList.remove("playing");
   $("court").className = "";
   $("pause").disabled = S.phase !== "pause";
+  // trocar recomeça a partida: no meio dela, só escolhendo a dificuldade de novo
+  $("sets").disabled = S.phase === "pause";
   $("pause").textContent = S.phase === "pause" ? "Continuar" : "Pausar";
 }
 
@@ -77,7 +80,7 @@ export function applyLevel(k, x) {
 }
 
 export function chooseLevel(k) {
-  if (S.net && !S.net.my) send({ t: "cfg", lv: k, noPow: S.net.noPow });
+  if (S.net && !S.net.my) send({ t: "cfg", lv: k, noPow: S.net.noPow, bySets: S.bySets });
   if (S.net) {
     $("powsw").textContent = "Poderes: " + (S.net.noPow ? "desligados" : "ligados");
     $("powsw").hidden = S.net.my === 1;

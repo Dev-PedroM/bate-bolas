@@ -65,6 +65,10 @@ tests/             testes das regras
 
 **Mudar a campanha:** edite `OPPONENTS` em `config.js`. O campo `x` ajusta os números só daquele oponente.
 
+**Partida em sets:** no TREINO, use o botão **Sets**; no DUELO e no ONLINE, escolha antes da partida, junto com os
+poderes. Cada set vai até `GOAL` pontos, e vence quem ganhar `SETS` sets (os dois em `config.js`). Placar e poderes
+zeram a cada set (`nextSet`, em `match.js`). A campanha não tem sets.
+
 **Criar um poder:**
 
 1. Descreva o poder em `POWERS` (`config.js`): `n` nome, `s` símbolo, `d` descrição.

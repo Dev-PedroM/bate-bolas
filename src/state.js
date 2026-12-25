@@ -21,6 +21,7 @@ export const S = {
   rightY: H / 2,
   target: [null, null], // posição pedida pelo mouse ou toque
   score: [0, 0],
+  sets: [0, 0], // sets ganhos na partida
   rally: 0,
   // s: velocidade sem poderes, by: quem rebateu por último, f: super força, c: aceleração vertical (bola curva)
   ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 },
@@ -42,7 +43,6 @@ export const S = {
   drawn: [], // poderes do extremo já sorteados na partida
   powerCount: [0, 0],
   golden: false,
-  toast: null,
 
   // Online. my = meu lado (0 criou a sala, 1 entrou); ballId numera cada mudança da bola
   net: null,
@@ -57,6 +57,7 @@ export const S = {
   heroName: cleanName(load("bb-name", "")),
   duoNames: [0, 1].map((i) => cleanName(load("bb-duo", [])?.[i])),
   noPowers: load("bb-nopow", false) === true,
+  bySets: load("bb-sets", false) === true, // no ONLINE vale a escolha de quem criou a sala (S.net.bySets)
   music: true, // lida em music.js
   rival: null, // música do oponente que está na tela
   musicFrom: Infinity, // instante em que a música pode entrar, definido em ui/intro.js

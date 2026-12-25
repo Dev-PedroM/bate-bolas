@@ -1,14 +1,25 @@
 import { S } from "./state.js";
 import { beep } from "./audio.js";
-import { BALL_R, GOAL, H, LEVELS, NET_VERSION, POWERS, STUN_SERVERS, TURN_SERVERS, W } from "./config.js";
+import {
+  BALL_R,
+  GOAL,
+  H,
+  LEVELS,
+  NET_VERSION,
+  POWERS,
+  SETS,
+  STUN_SERVERS,
+  TURN_SERVERS,
+  W,
+} from "./config.js";
 import { scorePoint } from "./game/engine.js";
-import { resetMatch, resumeMatch, runMatch, togglePause } from "./game/match.js";
+import { nextSet, resetMatch, resumeMatch, runMatch, togglePause } from "./game/match.js";
 import { playerName } from "./game/rules.js";
 import { throwConfetti } from "./ui/confetti.js";
-import { renderPing, showToast, updatePowerInfo } from "./ui/hud.js";
+import { renderPing, renderSets, announce, updatePowerInfo } from "./ui/hud.js";
 import { applyLevel, chooseLevel, enterMode, showMessage, showScreen } from "./ui/screens.js";
 import { applyTheme } from "./ui/theme.js";
-import { $, cleanName, copyText, safeNumber, save } from "./utils.js";
+import { $, cleanName, copyText, markPick, onPick, safeNumber, save } from "./utils.js";
 import { Peer } from "peerjs";
 
 // ===== Modo ONLINE =====
@@ -60,6 +71,8 @@ export function openLobby(code) {
   $("o-b").hidden = true;
   $("o-name").value = S.heroName;
   $("o-in").value = code || "";
+  markPick($("o-p"), S.noPowers);
+  markPick($("o-s"), S.bySets);
   setLobbyStatus("");
   $("online").showModal();
   $(code ? "o-in" : "o-name").focus();
@@ -251,7 +264,8 @@ export function wireConnection(c, my) {
         my,
         conn: c,
         names: my ? [other, S.heroName] : [S.heroName, other],
-        noPow: m.noPow === true,
+        noPow: !my && S.noPowers, // quem entrou recebe as escolhas na mensagem "cfg"
+        bySets: false,
         y: H / 2,
         seen: performance.now(),
         ping: null,
@@ -292,6 +306,8 @@ export function connectionLost() {
   $("levels").hidden = $("powsw").hidden = $("rules").hidden = true;
   showMessage("Conexão perdida", `${other} saiu ou a internet caiu`, "Menu", () => showScreen("home"));
 }
+
+const readSets = (m) => [0, 1].map((i) => safeNumber(m.sets?.[i], 0, SETS));
 
 export function receive(m) {
   const live = S.phase === "play" || S.phase === "pause";
@@ -343,6 +359,7 @@ export function receive(m) {
   } else if (m.t === "cfg" || m.t === "start") {
     if (!LEVELS[m.lv]) return;
     S.net.noPow = m.noPow === true;
+    S.net.bySets = m.bySets === true;
     if (m.t === "cfg") {
       if ($("guide").open) $("guide").close();
       chooseLevel(m.lv);
@@ -353,9 +370,14 @@ export function receive(m) {
     resetMatch();
     S.delay = 0;
     runMatch();
+  } else if (m.t === "set") {
+    if (!live) return;
+    S.sets = readSets(m);
+    S.delay = 0;
+    nextSet();
   } else if (m.t === "run") {
     if (S.phase === "pause") runMatch();
-  } else if (m.t === "note") showToast(String(m.x).slice(0, 80));
+  } else if (m.t === "note") announce(String(m.x).slice(0, 80));
   else if (m.t === "s") {
     const okP = (p) => (p && POWERS[p.k] ? p : null);
     S.score = [safeNumber(m.sc?.[0], 0, GOAL), safeNumber(m.sc?.[1], 0, GOAL)];
@@ -373,6 +395,8 @@ export function receive(m) {
   } else if (m.t === "end") {
     const w = m.w === 1 ? 1 : 0;
     S.score = [safeNumber(m.sc?.[0], 0, GOAL), safeNumber(m.sc?.[1], 0, GOAL)];
+    S.sets = readSets(m);
+    renderSets();
     S.phase = "end";
     S.power = null;
     S.orb = null;
@@ -420,6 +444,10 @@ setInterval(() => {
 addEventListener("pagehide", () => {
   if (S.net) leaveOnline();
 });
+
+onPick($("o-p"), (v) => save("bb-nopow", (S.noPowers = v)));
+
+onPick($("o-s"), (v) => save("bb-sets", (S.bySets = v)));
 
 $("o-host").onclick = () => hostRoom();
 

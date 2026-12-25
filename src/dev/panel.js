@@ -6,7 +6,7 @@ import { collectOrb, gainPermanent, resetPowers } from "../game/powers.js";
 import { isActive, isExtreme, playerName, powerKinds } from "../game/rules.js";
 import { CAMPAIGN_MUSIC } from "../music-campaign.js";
 import { sendBall } from "../online.js";
-import { showToast } from "../ui/hud.js";
+import { announce } from "../ui/hud.js";
 import { $ } from "../utils.js";
 
 // noScore é lido em scorePoint (engine.js); song, em music.js ("" deixa o jogo escolher a música)
@@ -38,7 +38,7 @@ export function givePower(k, w) {
     S.orb = null;
     S.power = { k, t: POWER_TIME, spin: 0, w };
   }
-  showToast(`${playerName(w)}: ${POWERS[k].n}`);
+  announce(`${playerName(w)}: ${POWERS[k].n}`);
 }
 
 export function pickSong(key) {

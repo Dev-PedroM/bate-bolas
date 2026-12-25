@@ -3,9 +3,11 @@ import { beep } from "../audio.js";
 import { H, TICK } from "../config.js";
 import { serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
+import { withSets } from "../game/rules.js";
 import { drags } from "../input.js";
 import { send } from "../online.js";
 import { stopConfetti } from "../ui/confetti.js";
+import { renderSets } from "../ui/hud.js";
 import { showMessage } from "../ui/screens.js";
 import { $, save } from "../utils.js";
 
@@ -29,10 +31,21 @@ export function runMatch() {
 
 export function resetMatch() {
   S.score = [0, 0];
+  S.sets = [0, 0];
+  renderSets();
   S.rightY = S.leftY = H / 2;
   S.target = [null, null];
   drags.clear();
   resetPowers();
+}
+
+// Próximo set: zera placar e poderes. As barras ficam onde estão, para ninguém perder o dedo ou o mouse
+export function nextSet() {
+  S.score = [0, 0];
+  resetPowers();
+  renderSets();
+  if (S.phase === "pause") showPaused();
+  else runMatch();
 }
 
 export function startMatch() {
@@ -44,7 +57,7 @@ export function startMatch() {
   resetMatch();
   serve(Math.random() < 0.5 ? -1 : 1);
   S.delay = 0;
-  if (S.net) send({ t: "start", lv: S.level, noPow: S.net.noPow });
+  if (S.net) send({ t: "start", lv: S.level, noPow: S.net.noPow, bySets: S.bySets });
   runMatch();
 }
 
@@ -59,10 +72,15 @@ export function resumeMatch() {
   runMatch();
 }
 
+function showPaused() {
+  const set = withSets() ? `Set ${S.sets[0] + S.sets[1] + 1}: ` : "";
+  showMessage("Pausado", `${set}${S.score[0]} a ${S.score[1]}`, "Continuar", resumeMatch);
+}
+
 export function togglePause(far) {
   if (S.phase === "play" && S.net && far !== true) send({ t: "pause" });
   if (S.phase === "play") {
     S.phase = "pause";
-    showMessage("Pausado", `${S.score[0]} a ${S.score[1]}`, "Continuar", resumeMatch);
+    showPaused();
   } else if (S.phase === "pause") resumeMatch();
 }

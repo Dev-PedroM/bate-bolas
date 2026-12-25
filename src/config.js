@@ -10,6 +10,8 @@ export const PADDLE_W = 12;
 
 export const GOAL = 7;
 
+export const SETS = 2; // sets para vencer a partida, com a opção Sets ligada
+
 // ball: velocidade inicial, acc: ganho por rebatida, max: teto; ai: velocidade da barra do computador
 // err: erro de previsão, wait: tempo de reação, me/pc: altura das barras, aim: quanto mira longe de você
 // orb: chance de o computador mirar na bolinha de poder
@@ -124,7 +126,7 @@ export const POWERS = {
   golden: {
     n: "Golden point",
     s: "GP",
-    d: "Raríssimo: cada bolinha tem 1% de chance de ser esta. As cores da tela se invertem e quem fizer o próximo ponto vence a partida, seja qual for o placar.",
+    d: "Raríssimo: cada bolinha tem 1% de chance de ser esta. A tela fica dourada e quem fizer o próximo ponto vence a partida, seja qual for o placar.",
   },
   mortal: {
     n: "Ponto mortal",
@@ -163,7 +165,7 @@ export const TICK = 0.8; // duração de cada número da contagem 3, 2, 1
 // Nomes digitados pelos jogadores (até 15 caracteres)
 export const NAME_MAX = 15;
 
-export const NET_VERSION = 3;
+export const NET_VERSION = 4;
 
 // ONLINE: servidores que ajudam os dois aparelhos a se acharem.
 // Os STUN bastam quando a rede permite ligação direta. Em redes que bloqueiam (comum em dados móveis), só um TURN

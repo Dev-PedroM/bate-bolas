@@ -50,5 +50,8 @@ export const powerPool = () =>
 
 export const isWithoutPowers = () => isPvp() && (S.net ? S.net.noPow : S.noPowers);
 
+// A partida é em sets? Na campanha, nunca
+export const withSets = () => S.mode !== "camp" && (S.net?.my ? S.net.bySets : S.bySets);
+
 // No extremo, só pessoas pegam poderes
 export const canCollect = (i) => i === 0 || isPvp() || !isExtreme();
