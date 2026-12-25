@@ -257,6 +257,36 @@ export function createSynth(ac, out) {
     },
     shaker: (e, at) => hiss("highpass", 6000, at, 0.05, 0.022 * vol(e)),
     crash: (e, at) => hiss("highpass", 4500, at, 1.3, 0.06 * vol(e)),
+    // órgão de catedral: a nota com oitavas e quinta acima, sem perder força até soltar
+    organ(e, at, step) {
+      for (const [above, volume] of [
+        [0, 0.045],
+        [12, 0.03],
+        [19, 0.012],
+        [24, 0.014],
+      ])
+        tone("triangle", hertz(e.n + above), at, e.d * step, volume * vol(e), { hold: 0.92, attack: 0.03 });
+      tone("square", hertz(e.n), at, e.d * step, 0.014 * vol(e), { cutoff: 1500, hold: 0.92, attack: 0.03 });
+    },
+    // sino: parciais desafinados de propósito, que somem um depois do outro
+    bell(e, at) {
+      for (const [ratio, volume, length] of [
+        [0.5, 0.05, 3.2],
+        [1, 0.07, 2.6],
+        [1.19, 0.035, 1.8],
+        [2, 0.04, 1.3],
+        [2.74, 0.02, 0.8],
+      ])
+        tone("sine", hertz(e.n) * ratio, at, length, volume * vol(e), { hold: 0.01, attack: 0.003 });
+    },
+    // golpe de cinema: um grave que afunda, com estrondo
+    boom(e, at) {
+      tone("sine", 110, at, 1.4, 0.2 * vol(e), { to: 34, hold: 0.05 });
+      tone("triangle", 165, at, 0.5, 0.09 * vol(e), { to: 55, hold: 0.05 });
+      hiss("lowpass", 700, at, 0.9, 0.16 * vol(e));
+    },
+    // sopro que cresce até o próximo golpe
+    riser: (e, at, step) => hiss("bandpass", 2600, at, e.d * step, 0.07 * vol(e), e.d * step * 0.97),
     crowd: (e, at, step) => hiss("bandpass", 900, at, e.d * step * 1.15, 0.07, e.d * step),
   };
   return (e, at, step) => voices[e.v](e, at, step);
