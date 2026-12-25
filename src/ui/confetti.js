@@ -16,8 +16,9 @@ let cfLast = 0;
 
 export const reducedMotion = matchMedia("(prefers-reduced-motion:reduce)");
 
-export function throwConfetti(big) {
-  playTune(big ? [523, 659, 784, 1047, 784, 1047, 1319] : [523, 659, 784, 1047]);
+// quiet: sem a musiquinha, para não brigar com a trilha
+export function throwConfetti(big, quiet) {
+  if (!quiet) playTune(big ? [523, 659, 784, 1047, 784, 1047, 1319] : [523, 659, 784, 1047]);
   confettiCanvas.width = innerWidth;
   confettiCanvas.height = innerHeight;
   confettiCanvas.hidden = false;

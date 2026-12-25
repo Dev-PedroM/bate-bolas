@@ -176,7 +176,8 @@ export function finishMatch(i, dead) {
     showMessage("Você perdeu", `${placar} contra o computador`, "Jogar de novo");
     return;
   }
-  throwConfetti();
+  // no fim da campanha, os confetes esperam a foto do campeão
+  if (S.mode !== "camp" || S.stage < OPPONENTS.length - 1) throwConfetti();
   if (S.mode === "arcade") {
     S.records[S.level].w++;
     showMessage("Você venceu!", `${placar} no ${S.cfg.n.toLowerCase()}`, "Jogar de novo");

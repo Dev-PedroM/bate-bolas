@@ -250,7 +250,7 @@ html:has(dialog[open]) {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-#sens {
+:is(#sens, #face-zoom) {
   appearance: none;
   flex: 1;
   height: 32px;
@@ -258,28 +258,28 @@ html:has(dialog[open]) {
   background: none;
   cursor: pointer;
 }
-#sens:focus-visible {
+:is(#sens, #face-zoom):focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
-#sens::-webkit-slider-runnable-track {
+:is(#sens, #face-zoom)::-webkit-slider-runnable-track {
   height: 10px;
   border: 3px solid var(--ink);
   background: var(--bg);
 }
-#sens::-moz-range-track {
+:is(#sens, #face-zoom)::-moz-range-track {
   height: 4px;
   border: 3px solid var(--ink);
   background: var(--bg);
 }
-#sens::-webkit-slider-thumb {
+:is(#sens, #face-zoom)::-webkit-slider-thumb {
   appearance: none;
   width: 18px;
   height: 30px;
   margin-top: -13px;
   background: var(--ink);
 }
-#sens::-moz-range-thumb {
+:is(#sens, #face-zoom)::-moz-range-thumb {
   width: 18px;
   height: 30px;
   border: 0;

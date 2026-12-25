@@ -257,6 +257,13 @@ export function createSynth(ac, out) {
     },
     shaker: (e, at) => hiss("highpass", 6000, at, 0.05, 0.022 * vol(e)),
     crash: (e, at) => hiss("highpass", 4500, at, 1.3, 0.06 * vol(e)),
+    // piano: martelo rápido e uma nota que vai sumindo, mais escura que o cravo
+    piano(e, at, step) {
+      const length = Math.max(0.5, e.d * step * 1.4);
+      tone("triangle", hertz(e.n), at, length, 0.13 * vol(e), { side: e.p, hold: 0.03, attack: 0.004 });
+      tone("sawtooth", hertz(e.n), at, length * 0.7, 0.04 * vol(e), { side: e.p, cutoff: 2200, hold: 0.03 });
+      tone("sine", hertz(e.n + 12), at, length * 0.4, 0.03 * vol(e), { side: e.p, hold: 0.03 });
+    },
     // órgão de catedral: a nota com oitavas e quinta acima, sem perder força até soltar
     organ(e, at, step) {
       for (const [above, volume] of [

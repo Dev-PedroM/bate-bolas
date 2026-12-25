@@ -3,7 +3,7 @@ import { LEVELS, OPPONENTS } from "../config.js";
 import { resetMatch, startMatch } from "../game/match.js";
 import { isPvp, playerName } from "../game/rules.js";
 import { leaveOnline, send } from "../online.js";
-import { throwConfetti } from "../ui/confetti.js";
+import { startChampion } from "../ui/champion.js";
 import { renderRecords, updatePowerInfo } from "../ui/hud.js";
 import { applyTheme } from "../ui/theme.js";
 import { $ } from "../utils.js";
@@ -26,10 +26,7 @@ export function showScreen(s) {
       : S.abandoned
         ? "Você saiu no meio da partida: recomece do início"
         : `Vença ${OPPONENTS.length} oponentes seguidos`;
-  if (s === "champ") {
-    $("name").value = S.heroName;
-    throwConfetti(true);
-  }
+  if (s === "champ") startChampion();
   scrollTo(0, 0);
 }
 

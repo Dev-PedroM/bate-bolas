@@ -1,21 +1,54 @@
-/* Tela de campeão */
-.screen {
-  min-height: 100%;
-  width: min(100% - 32px, 760px);
-  margin: auto;
-  padding-block: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(14px, 3vh, 28px);
-  text-align: center;
+/* Final da campanha: a cena ocupa a janela toda; o texto fica à direita ou, em pé (.tall), embaixo da foto */
+#final {
+  position: fixed;
+  top: 0;
+  left: 0;
 }
-.screen h2 {
-  font-size: clamp(44px, 12vw, 92px);
-  font-weight: 600;
-  line-height: 1;
-  margin: 0;
+#final.grab {
+  cursor: grab;
+  touch-action: none;
+}
+#champ-box {
+  position: fixed;
+  right: max(24px, 3vw, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(46vw, 600px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: clamp(10px, 3vh, 28px) 20px;
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 2.4vh, 20px);
+  text-align: center;
+  background: var(--bg);
+  border: 3px solid var(--ink);
+}
+#champ.tall #champ-box {
+  inset: calc(var(--photo) + 8px) 0 0;
+  transform: none;
+  width: auto;
+  max-height: none;
+  border: 0;
+  padding-block: 4px;
+  gap: 9px;
+  align-content: safe center;
+}
+#champ:not([data-step="foto"]) #champ-box {
+  visibility: hidden;
+}
+#face-edit {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+#champ-box .row {
+  gap: 8px 12px;
+}
+#face-zoom {
+  width: 120px;
+}
+#face-msg {
+  font-size: 15px;
 }
 /* Tela inicial: a cena ocupa a janela toda e o menu fica embaixo */
 #title {
@@ -88,12 +121,8 @@
     font-size: 22px;
   }
 }
-#cup {
-  width: min(56vw, 40vh, 320px);
-  aspect-ratio: 24/26;
-}
 #congrats {
-  font-size: clamp(28px, 6vw, 48px);
+  font-size: clamp(24px, 4vw, 44px);
   font-weight: 600;
   line-height: 1.2;
   margin: 0;

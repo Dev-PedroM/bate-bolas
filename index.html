@@ -30,22 +30,32 @@
       </div>
     </section>
 
-    <section id="champ" class="screen" hidden>
+    <section id="champ" data-step="cena" hidden>
       <canvas
-        id="cup"
+        id="final"
         class="px"
-        width="24"
-        height="26"
         role="img"
-        aria-label="Troféu em pixels com duas barrinhas e uma bola"
+        aria-label="O campeão num estádio lotado, com o troféu erguido e uma bola de tênis debaixo do braço"
       ></canvas>
-      <h2 id="congrats">
-        <label for="name">Parabéns,</label
-        ><input id="name" maxlength="15" autocomplete="off" spellcheck="false" placeholder="seu nome" />
-      </h2>
-      <p>Você derrotou o JOSÉLIO e provou que realmente BATE BOLAS!</p>
-      <div class="row">
-        <button id="c-again" class="main">Jogar de novo</button><button id="c-home">Menu</button>
+      <div id="champ-box">
+        <h2 id="congrats">
+          <label for="name">Parabéns,</label
+          ><input id="name" maxlength="15" autocomplete="off" spellcheck="false" placeholder="seu nome" />
+        </h2>
+        <p>Você derrotou o JOSÉLIO e provou que realmente BATE BOLAS!</p>
+        <div class="row">
+          <button id="face-pick">Colocar meu rosto</button
+          ><input id="face-file" type="file" accept="image/*" aria-label="Foto do rosto" hidden />
+          <div id="face-edit" class="row" hidden>
+            <label for="face-zoom">Zoom</label><input id="face-zoom" type="range" /><button id="face-off">
+              Tirar
+            </button>
+          </div>
+        </div>
+        <p id="face-msg" aria-live="polite"></p>
+        <div class="row">
+          <button id="c-again" class="main">Jogar de novo</button><button id="c-home">Menu</button>
+        </div>
       </div>
     </section>
 

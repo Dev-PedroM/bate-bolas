@@ -5,7 +5,15 @@ const html = readFileSync("index.html", "utf8");
 document.body.innerHTML = html.slice(html.indexOf("<body>") + 6, html.indexOf("<script"));
 const fake = new Proxy(
   {},
-  { get: (_, k) => (k === "measureText" ? () => ({ width: 10 }) : () => {}), set: () => true },
+  {
+    get: (_, k) =>
+      k === "measureText"
+        ? () => ({ width: 10 })
+        : k === "createImageData"
+          ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
+          : () => {},
+    set: () => true,
+  },
 );
 HTMLCanvasElement.prototype.getContext = () => fake;
 HTMLDialogElement.prototype.showModal ??= function () {

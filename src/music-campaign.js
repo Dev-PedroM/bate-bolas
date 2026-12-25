@@ -1,6 +1,6 @@
 // Uma música para cada oponente da campanha, todas variações do tema (music-score.js).
 // O motivo que as une é a subida do tema: A, D, E, F. Cada oponente toca essa ideia do seu jeito.
-// A chave de cada música é o campo "m" do oponente, em config.js.
+// A chave de cada música é o campo "m" do oponente, em config.js; "campeao" é a de quem vence a campanha.
 import { BAR, HARMONY, LEAD, midi } from "./music-score.js";
 
 const QUALITY = {
@@ -15,9 +15,9 @@ function chordNotes(name) {
 
 const range = (from, to) => Array.from({ length: to - from }, (_, i) => from + i);
 
-// Folha em branco com n compassos e as ferramentas para escrever nela
-function sheet(bars, options) {
-  const steps = Array.from({ length: bars * BAR }, () => []);
+// Folha em branco com n compassos e as ferramentas para escrever nela. bar é o tamanho do compasso, em passos
+function sheet(bars, { bar: size = BAR, ...options }) {
+  const steps = Array.from({ length: bars * size }, () => []);
   const put = (at, event) => steps[at].push(event);
   return {
     ...options,
@@ -26,25 +26,25 @@ function sheet(bars, options) {
     // melodia: um texto por compasso, "nota:duração"; extra vale para todas as notas (volume, lado, transposição)
     melody(voice, from, lines, { up = 0, ...extra } = {}) {
       lines.forEach((line, i) => {
-        let at = (from + i) * BAR;
+        let at = (from + i) * size;
         for (const token of line.split(" ")) {
           const [name, length] = token.split(":");
           if (name !== "-") put(at, { v: voice, n: midi(name) + up, d: Number(length), ...extra });
           at += Number(length);
         }
-        if (at !== (from + i + 1) * BAR)
-          throw new Error(`Compasso ${from + i + 1} não fecha 16 passos: ${line}`);
+        if (at !== (from + i + 1) * size)
+          throw new Error(`Compasso ${from + i + 1} não fecha ${size} passos: ${line}`);
       });
     },
     // os mesmos passos em vários compassos
     beat(voice, barList, places, event = {}) {
-      for (const bar of barList) for (const s of places) put(bar * BAR + s, { v: voice, ...event });
+      for (const bar of barList) for (const s of places) put(bar * size + s, { v: voice, ...event });
     },
     // acordes inteiros nos passos pedidos
     chords(voice, from, names, places, { d = 1, up = 0, ...extra } = {}) {
       names.forEach((name, i) => {
         for (const s of places)
-          for (const n of chordNotes(name)) put((from + i) * BAR + s, { v: voice, n: n + up, d, ...extra });
+          for (const n of chordNotes(name)) put((from + i) * size + s, { v: voice, n: n + up, d, ...extra });
       });
     },
     // baixo: [passo, semitons acima da fundamental, duração]; as fundamentais ficam entre low e low + 11
@@ -52,17 +52,17 @@ function sheet(bars, options) {
       roots.forEach((root, i) => {
         const n = low + ((((midi(root.replace(/^([A-G][#b]?).*$/, "$1") + "3") + up - low) % 12) + 12) % 12);
         for (const [s, above, d] of places)
-          put((from + i) * BAR + s, { v: voice, n: n + above, d, ...extra });
+          put((from + i) * size + s, { v: voice, n: n + above, d, ...extra });
       });
     },
     // o "pianinho" do final do tema, com o timbre de cada música; order é o desenho das notas do acorde
     arpeggio(voice, from, names, { up = 12, order = [0, 1, 2], grow = false, ...extra } = {}) {
       names.forEach((name, i) => {
         const notes = chordNotes(name);
-        for (let s = 0; s < BAR; s++) {
+        for (let s = 0; s < size; s++) {
           const octave = 12 * (Math.floor(s / order.length) % 2);
-          const g = grow ? 0.45 + (0.55 * (i * BAR + s)) / (names.length * BAR) : 1;
-          put((from + i) * BAR + s, {
+          const g = grow ? 0.45 + (0.55 * (i * size + s)) / (names.length * size) : 1;
+          put((from + i) * size + s, {
             v: voice,
             n: notes[order[s % order.length]] + up + octave,
             d: 1,
@@ -77,8 +77,8 @@ function sheet(bars, options) {
     harmonize(voice, main, from, names, { up = 0, ...extra } = {}) {
       names.forEach((name, i) => {
         const tones = chordNotes(name).map((n) => (n + up) % 12);
-        for (let s = 0; s < BAR; s++) {
-          const at = (from + i) * BAR + s;
+        for (let s = 0; s < size; s++) {
+          const at = (from + i) * size + s;
           const top = steps[at].find((e) => e.v === main);
           if (!top) continue;
           let n = top.n - 3;
@@ -90,14 +90,15 @@ function sheet(bars, options) {
     // rebatidas de tênis, de um lado para o outro, em todos os compassos: a assinatura do jogo
     rally() {
       for (const bar of range(0, bars)) {
-        put(bar * BAR + 2, { v: "hit", n: 900, p: -0.8 });
-        put(bar * BAR + 10, { v: "hit", n: 700, p: 0.8 });
+        put(bar * size + 2, { v: "hit", n: 900, p: -0.8 });
+        put(bar * size + 10, { v: "hit", n: 700, p: 0.8 });
       }
     },
   };
 }
 
-const finish = ({ steps, bpm, swing = 0, gain = 1 }) => ({ steps, bpm, swing, gain });
+// loop: passo para onde a música volta quando termina
+const finish = ({ steps, bpm, swing = 0, gain = 1, loop = 0 }) => ({ steps, bpm, swing, gain, loop });
 
 // RALÉZITO: batida de funk e muita ambição. Na parte B a melodia tenta subir três vezes, cada vez mais alto,
 // alcança o topo por um instante e despenca: vontade ele tem, falta a habilidade.
@@ -588,10 +589,151 @@ function joselio() {
   return finish(m);
 }
 
+// CAMPEÃO: missão cumprida. Uma balada lenta em compasso de seis (12 passos), com piano, coro e guitarras.
+// O motivo do tema, que a campanha inteira subiu em tom menor (A, D, E, F), chega enfim em maior (A, D, E, F#).
+// Os 4 primeiros compassos acompanham o troféu subindo; o refrão explode junto com o flash (ver T, em
+// champion-scene.js). No verso, a melodia do tema volta em menor, como lembrança do caminho, e o último refrão
+// vem um tom acima.
+export const CHAMPION_INTRO = 4; // compassos antes do refrão
+function campeao() {
+  const FIRST = CHAMPION_INTRO;
+  const VERSE = 20;
+  const SECOND = 36;
+  const BACK = 52;
+  const m = sheet(56, { bar: 12, bpm: 105, gain: 0.9, loop: FIRST * 12 });
+  const chorus = "D Bm G A D F#m G A Bm F#m G D Em Bb C D".split(" ");
+  const verse = "Dm Dm Bb C Dm F Gm A Bb C F Dm Bb C B B".split(" ");
+  const tune = [
+    "F#5:8 E5:2 D5:2",
+    "F#5:4 D5:2 B4:6",
+    "B4:2 D5:2 E5:2 G5:6",
+    "E5:6 A4:2 D5:2 E5:2",
+    "F#5:8 E5:2 D5:2",
+    "A5:6 F#5:2 E5:2 C#5:2",
+    "D5:4 B4:2 G5:4 F#5:2",
+    "E5:6 A4:2 D5:2 E5:2",
+    "F#5:4 F#5:2 B5:6",
+    "A5:4 F#5:2 C#5:6",
+    "D5:2 E5:2 F#5:2 G5:4 A5:2",
+    "F#5:6 D5:2 E5:2 F#5:2",
+    "G5:4 F#5:2 E5:4 B4:2",
+    "D5:4 F5:2 Bb5:6",
+    "C6:4 Bb5:2 G5:4 E5:2",
+    "D6:10 -:2",
+  ];
+  // piano: a mão esquerda no baixo e a direita dedilhando o acorde em seis
+  const piano = (from, names, { up = 0, g = 1 } = {}) => {
+    m.bassline("piano", from, names, [[0, 0, 10]], { low: 38, up, g: g * 0.6 });
+    names.forEach((name, i) => {
+      const [low, mid, high] = chordNotes(name).map((n) => n + up);
+      [low, mid, high, low + 12, high, mid].forEach((n, k) =>
+        m.put((from + i) * 12 + k * 2, { v: "piano", n: n + 12, d: 3, g: g * (k ? 0.55 : 0.75), p: 0.25 }),
+      );
+    });
+  };
+  const drums = (from, to) => {
+    const bars = range(from, to);
+    m.beat("kick", bars, [0, 4], { g: 0.75 });
+    m.beat("snare", bars, [6]);
+    m.beat("clap", bars, [6], { g: 0.5 });
+    m.beat("hat", bars, [0, 2, 4, 6, 8, 10], { d: 1 });
+  };
+  const fill = (bar) =>
+    [6, 8, 9, 10, 11].forEach((s) => m.put(bar * 12 + s, { v: "taiko", g: 0.5 + s / 22 }));
+
+  // o troféu sobe
+  const rising = ["Dm", "Bb", "C", "A"];
+  piano(0, rising, { g: 0.9 });
+  m.melody("strings", 0, ["A4:6 D5:6", "F5:12", "E5:6 G5:6", "A5:6 A4:2 D5:2 E5:2"], { g: 0.9 });
+  m.chords("choir", 0, rising, [0], { d: 12, up: 12, g: 0.5 });
+  m.beat("kick", [0, 1], [0, 2], { g: 0.9 }); // coração
+  range(0, 24).forEach((s) =>
+    m.put(24 + s, { v: "taiko", g: 0.15 + (0.75 * s) / 24, p: s % 2 ? 0.3 : -0.3 }),
+  );
+  m.put(24, { v: "riser", d: 24 });
+  m.put(0, { v: "crowd", d: 46 });
+
+  // refrão
+  const sing = (from, up, big) => {
+    m.melody("brass", from, tune, { up, g: big ? 1.05 : 1.1 });
+    m.melody("choir", from, tune, { up, g: 1.6 });
+    m.melody("guitar", from, tune, { up, g: big ? 1.1 : 0.6 });
+    m.harmonize("choir", "brass", from, chorus, { up, g: 0.8 });
+    m.harmonize("guitar", "brass", from, chorus, { up, g: big ? 0.45 : 0.25 });
+    m.chords("choir", from, chorus, [0], { d: 12, up: 12 + up, g: big ? 0.28 : 0.2 });
+    m.bassline("power", from, chorus, [[0, 0, 10]], { low: 45, up, g: big ? 0.38 : 0.25 });
+    m.bassline(
+      "bass",
+      from,
+      chorus,
+      [
+        [0, 0, 5],
+        [6, 0, 4],
+        [10, 0, 2],
+      ],
+      { up, g: 0.55 },
+    );
+    piano(from, chorus, { up, g: 0.6 });
+    drums(from, from + 16);
+    for (const bar of [3, 7, 11, 15]) fill(from + bar);
+    m.beat("crash", [from, from + 8], [0]);
+    m.beat("boom", [from], [0], { g: 0.7 });
+    for (const bar of [from + 6, from + 14]) m.put(bar * 12, { v: "crowd", d: 24 });
+  };
+  sing(FIRST, 0, false);
+
+  // verso: o caminho até aqui
+  piano(VERSE, verse);
+  m.melody(
+    "strings",
+    VERSE,
+    [
+      "A4:2 D5:4 E5:2 F5:4",
+      "E5:2 D5:2 C5:2 D5:2 A4:4",
+      "Bb4:2 D5:4 F5:2 G5:4",
+      "E5:2 G5:4 C5:2 E5:4",
+      "A5:4 G5:2 F5:2 E5:2 D5:2",
+      "C5:2 F5:4 A5:4 G5:2",
+      "Bb5:4 A5:2 G5:4 D5:2",
+      "A4:2 C#5:2 E5:2 A5:6",
+      "D5:4 D5:2 F5:4 D5:2",
+      "E5:4 E5:2 G5:4 E5:2",
+      "F5:4 A5:2 C6:6",
+      "A5:6 F5:6",
+      "D5:4 F5:2 Bb5:4 A5:2",
+      "G5:4 C6:2 E6:6",
+      "D#6:6 B5:6",
+      "F#5:6 B4:2 E5:2 F#5:2",
+    ],
+    { g: 1.3 },
+  );
+  m.chords("choir", VERSE + 8, verse.slice(8), [0], { d: 12, up: 12, g: 0.6 });
+  m.bassline("bass", VERSE + 4, verse.slice(4), [[0, 0, 10]], { g: 0.5 });
+  m.beat("hat", range(VERSE + 4, VERSE + 8), [0, 6], { d: 2 });
+  drums(VERSE + 8, VERSE + 14);
+  range(0, 24).forEach((s) => m.put((SECOND - 2) * 12 + s, { v: "taiko", g: 0.2 + (0.7 * s) / 24 }));
+  m.put((SECOND - 2) * 12, { v: "riser", d: 24 });
+
+  // último refrão, com órgão e as guitarras na frente, e a volta ao primeiro
+  sing(SECOND, 2, true);
+  m.chords("organ", SECOND, chorus, [0], { d: 12, up: 2, g: 0.18 });
+  const back = ["G", "Em", "Bb", "A"];
+  m.melody("guitar", BACK, ["B5:4 A5:2 G5:6", "G5:4 F#5:2 E5:6", "F5:4 G5:2 Bb5:6", "A5:6 A4:2 D5:2 E5:2"], {
+    g: 1.2,
+  });
+  m.chords("choir", BACK, back, [0], { d: 12, up: 12, g: 0.7 });
+  m.bassline("bass", BACK, back, [[0, 0, 10]], { g: 0.55 });
+  piano(BACK, back);
+  drums(BACK, BACK + 3);
+  fill(BACK + 3);
+  return finish(m);
+}
+
 export const CAMPAIGN_MUSIC = {
   ralezito: ralezito(),
   balaruffas: balaruffas(),
   praieiro: praieiro(),
   negao: negao(),
   joselio: joselio(),
+  campeao: campeao(),
 };

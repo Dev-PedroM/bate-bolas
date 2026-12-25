@@ -165,7 +165,7 @@ const COSTURA = Array.from({ length: 72 }, (_, i) => {
     0.866 * Math.sin(2 * a),
   ];
 });
-function drawBall(px, cx, cy, r, giro) {
+export function drawBall(px, cx, cy, r, giro) {
   if (r < 1.6) {
     px(Math.round(cx), Math.round(cy), 1);
     if (r > 0.9) {

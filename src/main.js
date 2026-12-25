@@ -11,13 +11,11 @@ import { frame } from "./game/engine.js";
 import { startMusic } from "./music.js";
 import { openLobby } from "./online.js";
 import { S } from "./state.js";
-import { drawTrophy } from "./ui/art.js";
 import { skipIntro } from "./ui/intro.js";
 import { drawLogo } from "./ui/logo.js";
 import { canvas, draw } from "./ui/render.js";
 import { showScreen } from "./ui/screens.js";
 
-drawTrophy();
 startMusic();
 new ResizeObserver(drawLogo).observe(document.getElementById("area"));
 showScreen("home");

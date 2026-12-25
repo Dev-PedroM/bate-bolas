@@ -1,4 +1,4 @@
-// Toca a música do jogo: o tema (music-score.js) ou, na campanha, a música do oponente (music-campaign.js).
+// Toca a música do jogo: o tema (music-score.js) ou, na campanha, a do oponente e a do campeão (music-campaign.js).
 // Os timbres ficam em music-synth.js.
 import { S } from "./state.js";
 import { audioContext } from "./audio.js";
@@ -19,6 +19,7 @@ let channel; // canal só dela, para sumir suavemente na troca
 let synth;
 let next = 0; // próximo passo da partitura
 let nextTime = 0;
+let startFrom = 0; // passo em que a próxima troca de música começa
 
 // Música escolhida no painel de testes (F2): toca em qualquer tela, até a escolha voltar para "Automática"
 const devSong = () => import.meta.env.DEV && S.dev?.song;
@@ -27,11 +28,13 @@ const wanted = () =>
   S.sound && S.music && !document.hidden && (devSong() || performance.now() >= S.musicFrom);
 // S.rival só muda quando o próximo oponente se apresenta, para a vitória não revelar a música dele
 export const chooseTrack = () =>
-  CAMPAIGN_MUSIC[devSong() || (S.screen === "game" && S.mode === "camp" && S.rival)] || THEME;
+  CAMPAIGN_MUSIC[
+    devSong() || (S.screen === "champ" ? "campeao" : S.screen === "game" && S.mode === "camp" && S.rival)
+  ] || THEME;
 const tempo = () =>
   current.bpm ?? (S.screen !== "game" ? TEMPO.menu : S.level === "extremo" ? TEMPO.extreme : TEMPO.match);
 
-function changeTrack(ac, track) {
+function changeTrack(ac, track, from) {
   if (channel) {
     const old = channel;
     old.gain.setTargetAtTime(0, ac.currentTime, 0.08);
@@ -42,7 +45,7 @@ function changeTrack(ac, track) {
   channel.gain.value = track.gain;
   channel.connect(master);
   synth = createSynth(ac, channel);
-  next = 0;
+  next = from;
   nextTime = ac.currentTime + 0.3;
 }
 
@@ -62,7 +65,8 @@ function tick() {
     master.connect(limiter).connect(ac.destination);
   }
   const track = chooseTrack();
-  if (track !== current) changeTrack(ac, track);
+  if (track !== current) changeTrack(ac, track, startFrom);
+  startFrom = 0;
   const quiet = S.screen === "game" && S.phase === "pause";
   master.gain.setTargetAtTime(VOLUME * (quiet ? QUIET : 1), ac.currentTime, 0.08);
   if (nextTime < ac.currentTime) nextTime = ac.currentTime + 0.06;
@@ -71,9 +75,17 @@ function tick() {
     const step = 60 / tempo() / 4;
     const late = next % 2 ? current.swing * step : 0; // balanço: os passos ímpares atrasam um pouco
     for (const e of current.steps[next]) synth(e, nextTime + late, step);
-    next = (next + 1) % current.steps.length;
+    // cada música pode voltar para depois da introdução dela
+    next = next + 1 < current.steps.length ? next + 1 : (current.loop ?? 0);
     nextTime += step;
   }
+}
+
+// Recomeça a música da tela atual, do passo pedido
+export function restartMusic(from = 0) {
+  current = null;
+  startFrom = from;
+  tick();
 }
 
 export function startMusic() {

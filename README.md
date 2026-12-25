@@ -31,7 +31,7 @@ src/
   main.js          ponto de entrada
   music.js         escolhe e toca a música (volume, velocidade e troca)
   music-score.js   partitura do tema
-  music-campaign.js  uma música para cada oponente da campanha
+  music-campaign.js  uma música para cada oponente da campanha e a do campeão
   music-synth.js   instrumentos
   sensitivity.js   sensibilidade do mouse e do dedo
   input.js         teclado, mouse e toque
@@ -52,6 +52,8 @@ src/
     logo.js        logo pequena no topo da tela de jogo
     stadium.js     torcida e holofotes atrás da quadra (opacidade em game.css)
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
+    champion.js    final da campanha: cena, foto e rosto do jogador
+    champion-scene.js  desenho do final (tempos em T)
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
   dev/
     panel.js       painel de testes de poderes e músicas (só no `npm run dev`)
