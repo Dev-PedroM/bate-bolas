@@ -1,14 +1,23 @@
-// Painel de testes de poderes: só existe no "npm run dev" (main.js não o carrega no site publicado).
+// Painel de testes de poderes e músicas: só existe no "npm run dev" (main.js não o carrega no site publicado).
 // F2 abre e fecha. As opções ligadas continuam valendo com o painel fechado.
 import { S } from "../state.js";
-import { H, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
+import { H, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
 import { collectOrb, gainPermanent, resetPowers } from "../game/powers.js";
 import { isActive, isExtreme, playerName, powerKinds } from "../game/rules.js";
+import { CAMPAIGN_MUSIC } from "../music-campaign.js";
 import { sendBall } from "../online.js";
 import { showToast } from "../ui/hud.js";
+import { $ } from "../utils.js";
 
-// noScore é lido em scorePoint (engine.js)
-S.dev = { side: 0, keep: false, noScore: false };
+// noScore é lido em scorePoint (engine.js); song, em music.js ("" deixa o jogo escolher a música)
+S.dev = { side: 0, keep: false, noScore: false, song: "" };
+
+// Vem da lista do jogo: uma música nova em music-campaign.js aparece aqui sozinha
+const SONGS = [
+  ["", "Automática"],
+  ["tema", "Tema"],
+  ...Object.keys(CAMPAIGN_MUSIC).map((key) => [key, OPPONENTS.find((o) => o.m === key)?.n ?? key]),
+];
 
 const isGuest = () => !!S.net && S.net.my === 1;
 
@@ -32,6 +41,12 @@ export function givePower(k, w) {
   showToast(`${playerName(w)}: ${POWERS[k].n}`);
 }
 
+export function pickSong(key) {
+  S.dev.song = key;
+  // quem escolhe uma música quer ouvi-la: o botão Música do jogo também religa o Som
+  if (key && !(S.music && S.sound)) $("music").click();
+}
+
 export function clearPowers() {
   if (!canUse()) return;
   if (isActive("turbo")) {
@@ -46,7 +61,7 @@ export function clearPowers() {
 const style = document.createElement("style");
 style.textContent = `
 body:has(#dev:not([hidden])) { padding-right: 236px; }
-#dev { position: fixed; top: 8px; right: 8px; width: 220px; max-height: calc(100dvh - 16px); overflow-y: auto;
+#dev { position: fixed; z-index: 10; top: 8px; right: 8px; width: 220px; max-height: calc(100dvh - 16px); overflow-y: auto;
   display: grid; gap: 6px; padding: 10px; border: 3px solid var(--ink); background: var(--bg);
   font-size: 14px; line-height: 1.2; user-select: none; }
 #dev p { margin: 0; }
@@ -71,13 +86,15 @@ const button = (data, text, pressed) =>
 let shown = ""; // o que já está na tela, para só refazer os botões quando algo mudar
 
 export function renderPanel() {
-  const { side, keep, noScore } = S.dev;
+  const { side, keep, noScore, song } = S.dev;
   const html = `<p><b>Testes (F2)</b></p>
 <p>${isGuest() ? "Só quem criou a sala pode usar." : canUse() ? "Quem recebe:" : "Comece uma partida para usar."}</p>
 <div class="side">${button('data-side="0"', "Esquerda", side === 0)}${button('data-side="1"', "Direita", side === 1)}</div>
 <div>${[...powerKinds(), "golden"].map((k) => button(`data-k="${k}"`, `${POWERS[k].s} · ${POWERS[k].n}`)).join("")}</div>
 <div>${button('data-opt="keep"', "Poder não acaba", keep)}${button('data-opt="noScore"', "Sem pontos", noScore)}</div>
-${button("data-clear", "Limpar poderes")}`;
+${button("data-clear", "Limpar poderes")}
+<p><b>Música em loop</b></p>
+<div class="side">${SONGS.map(([key, name]) => button(`data-song="${key}"`, name, song === key)).join("")}</div>`;
   if (shown === html) return;
   panel.innerHTML = shown = html;
 }
@@ -88,11 +105,12 @@ panel.addEventListener("mousedown", (e) => e.preventDefault());
 panel.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  const { side, k, opt, clear } = b.dataset;
+  const { side, k, opt, clear, song } = b.dataset;
   if (side) S.dev.side = +side;
   else if (k) givePower(k, S.dev.side);
   else if (opt) S.dev[opt] = !S.dev[opt];
   else if (clear !== undefined) clearPowers();
+  else if (song !== undefined) pickSong(song);
   renderPanel();
 });
 

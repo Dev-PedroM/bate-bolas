@@ -20,10 +20,14 @@ let synth;
 let next = 0; // próximo passo da partitura
 let nextTime = 0;
 
-const wanted = () => S.sound && S.music && !document.hidden && performance.now() >= S.musicFrom;
+// Música escolhida no painel de testes (F2): toca em qualquer tela, até a escolha voltar para "Automática"
+const devSong = () => import.meta.env.DEV && S.dev?.song;
+
+const wanted = () =>
+  S.sound && S.music && !document.hidden && (devSong() || performance.now() >= S.musicFrom);
 // S.rival só muda quando o próximo oponente se apresenta, para a vitória não revelar a música dele
 export const chooseTrack = () =>
-  (S.screen === "game" && S.mode === "camp" && CAMPAIGN_MUSIC[S.rival]) || THEME;
+  CAMPAIGN_MUSIC[devSong() || (S.screen === "game" && S.mode === "camp" && S.rival)] || THEME;
 const tempo = () =>
   current.bpm ?? (S.screen !== "game" ? TEMPO.menu : S.level === "extremo" ? TEMPO.extreme : TEMPO.match);
 

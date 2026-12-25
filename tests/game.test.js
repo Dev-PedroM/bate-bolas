@@ -18,6 +18,10 @@ import { startMatch } from "../src/game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
 import { barHeight, isHidden, powerKinds, powerPool } from "../src/game/rules.js";
 import { clearPowers, givePower, tickPanel } from "../src/dev/panel.js";
+import { chooseTrack, startMusic } from "../src/music.js";
+import "../src/ui/controls.js";
+import { CAMPAIGN_MUSIC } from "../src/music-campaign.js";
+import { steps } from "../src/music-score.js";
 import { connectionLost, receive } from "../src/online.js";
 import { S } from "../src/state.js";
 import { chooseLevel, enterMode } from "../src/ui/screens.js";
@@ -336,7 +340,7 @@ describe("painel de testes", () => {
   const f2 = () => dispatchEvent(new KeyboardEvent("keydown", { key: "F2", cancelable: true }));
   afterEach(() => {
     S.net = null;
-    S.dev = { side: 0, keep: false, noScore: false };
+    S.dev = { side: 0, keep: false, noScore: false, song: "" };
     if (!panel.hidden) f2();
   });
 
@@ -406,6 +410,26 @@ describe("painel de testes", () => {
     S.dev.noScore = false;
     scorePoint(0);
     expect(S.phase).toBe("end");
+  });
+  it("toca a música escolhida em qualquer tela, e Automática devolve a escolha ao jogo", () => {
+    startMusic();
+    play("camp", "medio");
+    S.rival = "negao";
+    f2();
+    const songs = [...panel.querySelectorAll("[data-song]")].map((b) => b.dataset.song);
+    expect(songs).toEqual(["", "tema", ...Object.keys(CAMPAIGN_MUSIC)]);
+    S.sound = S.music = false;
+    press('[data-song="joselio"]');
+    expect(S.sound && S.music).toBe(true);
+    expect(panel.querySelector('[data-song="joselio"]').getAttribute("aria-pressed")).toBe("true");
+    expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.joselio);
+    S.screen = "home";
+    expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.joselio);
+    S.screen = "game";
+    press('[data-song="tema"]');
+    expect(chooseTrack().steps).toBe(steps);
+    press('[data-song=""]');
+    expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.negao);
   });
   it("não faz nada para quem entrou na sala nem fora da partida", () => {
     play("pvp", "medio");

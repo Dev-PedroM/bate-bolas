@@ -54,7 +54,7 @@ src/
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
   dev/
-    panel.js       painel de testes de poderes (só no `npm run dev`)
+    panel.js       painel de testes de poderes e músicas (só no `npm run dev`)
   styles/          CSS; responsive.css precisa ser o último
 tests/             testes das regras
 ```
@@ -86,7 +86,11 @@ afasta da verdadeira) e `DECOY_GAP` (onde ela some) em `config.js`.
 - **Poder não acaba** segura o tempo dos poderes de 7 segundos.
 - **Sem pontos** saca de novo quando a bola sai, sem mexer no placar.
 - **Limpar poderes** tira tudo da quadra. As duas opções acima continuam ligadas, mesmo com o painel fechado.
-- No ONLINE, só funciona para quem criou a sala.
+- No ONLINE, os poderes só funcionam para quem criou a sala.
+
+**Ouvir as músicas:** na seção **Música em loop** do mesmo painel, escolha o tema ou a música de um oponente. Ela toca sem
+parar em qualquer tela, mesmo sem partida e com o painel fechado. **Automática** devolve a escolha ao jogo. O tema segue a
+velocidade da tela: menu, partida ou extremo.
 
 O painel não vai para o site: `main.js` só o carrega em modo de desenvolvimento, e o build apaga esse trecho.
 
