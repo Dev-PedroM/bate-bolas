@@ -16,8 +16,8 @@ const SOUNDS = [
   [T.encaixe + 0.2, 990, 0.2],
 ];
 
-const BLINK = 2; // o PRESS START pisca a cada 2 segundos: 1 aceso e 1 apagado
-const MUSIC_DELAY = 1.5; // segundos entre a bola bater no nome e a música entrar
+const BLINK = 1.5; // o PRESS START pisca a cada 2 segundos: 1 aceso e 1 apagado
+const MUSIC_DELAY = 0.5; // segundos entre a bola bater no nome e a música entrar
 
 const canvas = $("title");
 const ctx = canvas.getContext("2d");

@@ -1,7 +1,7 @@
 # BATE BOLAS
 
 Jogo de pingue-pongue de barrinhas em pixels, feito em JavaScript puro, sem framework.
-Modos: **TREINO**, **CAMPANHA**, **PvP** (mesmo aparelho) e **ONLINE** (por código de sala).
+Modos: **TREINO**, **CAMPANHA**, **DUELO** (mesmo aparelho) e **ONLINE** (por código de sala).
 
 ## Rodar
 
