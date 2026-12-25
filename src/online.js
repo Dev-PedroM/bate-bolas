@@ -1,6 +1,6 @@
 import { S } from "./state.js";
 import { beep } from "./audio.js";
-import { BALL_R, GOAL, H, LEVELS, NET_VERSION, POWERS, W } from "./config.js";
+import { BALL_R, GOAL, H, LEVELS, NET_VERSION, POWERS, STUN_SERVERS, TURN_SERVERS, W } from "./config.js";
 import { scorePoint } from "./game/engine.js";
 import { resetMatch, resumeMatch, runMatch, togglePause } from "./game/match.js";
 import { playerName } from "./game/rules.js";
@@ -8,7 +8,7 @@ import { throwConfetti } from "./ui/confetti.js";
 import { renderPing, showToast, updatePowerInfo } from "./ui/hud.js";
 import { applyLevel, chooseLevel, enterMode, showMessage, showScreen } from "./ui/screens.js";
 import { applyTheme } from "./ui/theme.js";
-import { $, cleanName, safeNumber, save } from "./utils.js";
+import { $, cleanName, copyText, safeNumber, save } from "./utils.js";
 import { Peer } from "peerjs";
 
 // ===== Modo ONLINE =====
@@ -17,11 +17,30 @@ export const CODE_LETTERS = "ACDEFHJKLMNPRTUVWXY";
 
 export const ROOM_PREFIX = "bate-bolas-";
 
-export const peerOpts = { debug: 0 };
+export const peerOpts = {
+  debug: 0,
+  config: { iceServers: [{ urls: STUN_SERVERS }, ...TURN_SERVERS] },
+};
+
+const RETRY = 4000; // espera por uma resposta da sala antes de chamar de novo
+
+const FIND_LIMIT = 60000; // tempo procurando a sala
+
+const LINK_LIMIT = 20000; // tempo para ligar os aparelhos depois de achar a sala
 
 let peer = null;
 
+let ready = false; // o servidor de salas já aceitou este aparelho
+
 let joinT = 0;
+
+let tryT = 0;
+
+let reconnectT = 0;
+
+const COPY_LABEL = "Copiar Código";
+
+let copiedT = 0;
 
 export const setLobbyStatus = (t) => ($("o-st").textContent = t);
 
@@ -47,9 +66,10 @@ export function openLobby(code) {
 }
 
 export function destroyPeer() {
-  clearTimeout(joinT);
+  for (const t of [joinT, tryT, reconnectT]) clearTimeout(t);
   const p = peer;
   peer = null;
+  ready = false;
   try {
     p?.destroy();
   } catch (e) {}
@@ -75,19 +95,49 @@ export function prepareConnection() {
   return true;
 }
 
-export function watchPeerErrors(p) {
+// Volta ao servidor de salas com o mesmo código
+function reconnect(p) {
+  if (p === peer && !S.net && p.disconnected && !p.destroyed) p.reconnect();
+}
+
+export function watchPeer(p) {
+  p.on("open", () => {
+    if (p === peer) ready = true;
+  });
+  // No celular, sair do navegador para mandar o código derruba esta ligação: a sala precisa sobreviver a isso
+  p.on("disconnected", () => {
+    if (p !== peer || S.net || !ready) return;
+    setLobbyStatus("A ligação com o servidor de salas caiu. Reconectando...");
+    clearTimeout(reconnectT);
+    reconnectT = setTimeout(() => reconnect(p), 1000);
+  });
   p.on("error", (e) => {
     if (p !== peer || S.net) return;
+    if (e.type === "peer-unavailable") {
+      setLobbyStatus(
+        "Procurando a sala... Confira o código. Se o seu amigo saiu do jogo para mandar o código, peça para ele voltar.",
+      );
+      return;
+    }
+    if (ready) return; // quedas depois de entrar são tratadas em "disconnected"
     destroyPeer();
     $("o-a").hidden = false;
     $("o-b").hidden = true;
-    setLobbyStatus(
-      e.type === "peer-unavailable"
-        ? "Sala não encontrada. Confira o código e se o seu amigo ainda está com a sala aberta."
-        : "Não consegui chegar ao servidor de salas. Confira a internet e tente de novo.",
-    );
+    setLobbyStatus("Não consegui chegar ao servidor de salas. Confira a internet e tente de novo.");
   });
 }
+
+// De volta ao navegador depois de um tempo fora: a ligação pode ter morrido sem avisar, então é refeita
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    return;
+  }
+  if (!peer || S.net || !ready) return;
+  if (!peer.disconnected && Date.now() - hiddenAt > 5000) peer.disconnect();
+  reconnect(peer);
+});
 
 export function hostRoom(tries = 0) {
   if (!prepareConnection()) return;
@@ -101,8 +151,8 @@ export function hostRoom(tries = 0) {
     $("o-a").hidden = true;
     $("o-b").hidden = false;
     $("o-code").textContent = code;
-    $("o-copy").textContent = roomLink(code) ? "Copiar link" : "Copiar código";
-    setLobbyStatus("Esperando o seu amigo entrar...");
+    $("o-copy").textContent = COPY_LABEL;
+    setLobbyStatus("Esperando o seu amigo entrar... Depois de mandar o código, volte para esta tela.");
   });
   p.on("connection", (c) => {
     if (S.net) {
@@ -115,9 +165,9 @@ export function hostRoom(tries = 0) {
     wireConnection(c, 0);
   });
   p.on("error", (e) => {
-    if (e.type === "unavailable-id" && p === peer && tries < 3) hostRoom(tries + 1);
+    if (e.type === "unavailable-id" && p === peer && !ready && tries < 3) hostRoom(tries + 1);
   });
-  watchPeerErrors(p);
+  watchPeer(p);
 }
 
 export function joinRoom() {
@@ -132,24 +182,42 @@ export function joinRoom() {
   if (!prepareConnection()) return;
   const p = (peer = new Peer(peerOpts));
   setLobbyStatus("Entrando na sala...");
-  p.on("open", () => {
-    if (p === peer)
-      wireConnection(p.connect(ROOM_PREFIX + code, { reliable: true, serialization: "json" }), 1);
-  });
-  joinT = setTimeout(() => {
-    if (p === peer && !S.net) {
-      destroyPeer();
-      setLobbyStatus(
-        "Não consegui ligar os dois aparelhos. A rede de um de vocês pode bloquear esse tipo de conexão: tente por outro Wi-Fi ou pelos dados do celular.",
+  let c = null;
+  const waiting = () => p === peer && !S.net;
+  const answered = () => !!c?.peerConnection?.remoteDescription;
+  const giveUp = (text) => {
+    if (!waiting()) return;
+    destroyPeer();
+    setLobbyStatus(text);
+  };
+  // Chama a sala de novo até ela responder: quem criou pode estar fora do navegador, mandando o código
+  const call = () => {
+    if (!waiting() || p.disconnected || answered()) return;
+    c?.close();
+    c = p.connect(ROOM_PREFIX + code, { reliable: true, serialization: "json" });
+    wireConnection(c, 1);
+    clearTimeout(tryT);
+    tryT = setTimeout(() => {
+      if (!waiting()) return;
+      if (!answered()) return call();
+      setLobbyStatus("Sala encontrada. Ligando os dois aparelhos...");
+      clearTimeout(joinT);
+      joinT = setTimeout(
+        () =>
+          giveUp(
+            "Achei a sala, mas não consegui ligar os dois aparelhos: a rede de um de vocês bloqueia esse tipo de conexão. Tentem os dois no mesmo Wi-Fi ou troquem de rede.",
+          ),
+        LINK_LIMIT,
       );
-    }
-  }, 20000);
-  watchPeerErrors(p);
+    }, RETRY);
+  };
+  p.on("open", call);
+  joinT = setTimeout(
+    () => giveUp("Sala não encontrada. Confira o código e se o seu amigo ainda está com a sala aberta."),
+    FIND_LIMIT,
+  );
+  watchPeer(p);
 }
-
-// Página publicada num site: dá para mandar um link que já abre com o código
-export const roomLink = (code) =>
-  /^https?:$/.test(location.protocol) ? location.href.split("#")[0] + "#sala=" + code : "";
 
 export function wireConnection(c, my) {
   c.on("open", () => {
@@ -165,14 +233,19 @@ export function wireConnection(c, my) {
       }
       if (m.t !== "hi") return;
       if (m.v !== NET_VERSION) {
-        c.close();
+        // Quem criou a sala responde antes de fechar, para o convidado também saber o motivo
+        if (my) destroyPeer();
+        else {
+          c.send({ t: "hi", v: NET_VERSION });
+          setTimeout(() => c.close(), 500);
+        }
         setLobbyStatus(
           "Vocês estão com versões diferentes do jogo. Recarreguem a página ou usem o mesmo arquivo.",
         );
         return;
       }
       const other = cleanName(m.name);
-      clearTimeout(joinT);
+      for (const t of [joinT, tryT, reconnectT]) clearTimeout(t);
       S.ballId = 0;
       S.net = {
         my,
@@ -362,15 +435,14 @@ $("online").addEventListener("close", () => {
 });
 
 $("o-copy").onclick = async () => {
-  const c = $("o-code").textContent,
-    t = roomLink(c) || c;
-  try {
-    await navigator.clipboard.writeText(t);
+  if (await copyText($("o-code").textContent, $("online"))) {
     $("o-copy").textContent = "Copiado!";
-  } catch (e) {
-    getSelection().selectAllChildren($("o-code"));
-    setLobbyStatus("Selecione o código e copie. Esperando o seu amigo entrar...");
+    clearTimeout(copiedT);
+    copiedT = setTimeout(() => ($("o-copy").textContent = COPY_LABEL), 2000);
+    return;
   }
+  getSelection().selectAllChildren($("o-code"));
+  setLobbyStatus("Não consegui copiar. Selecione o código e copie. Esperando o seu amigo entrar...");
 };
 
 $("powsw").onclick = () => {

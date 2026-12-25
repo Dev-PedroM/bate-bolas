@@ -157,3 +157,11 @@ export const TICK = 0.8; // duração de cada número da contagem 3, 2, 1
 export const NAME_MAX = 15;
 
 export const NET_VERSION = 3;
+
+// ONLINE: servidores que ajudam os dois aparelhos a se acharem.
+// Os STUN bastam quando a rede permite ligação direta. Em redes que bloqueiam (comum em dados móveis), só um TURN
+// resolve: ele repassa as mensagens. Os que vêm com o PeerJS saíram do ar; veja no README como colocar um seu.
+export const STUN_SERVERS = ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"];
+
+// Exemplo: { urls: "turn:endereco:3478", username: "usuario", credential: "senha" }
+export const TURN_SERVERS = [];

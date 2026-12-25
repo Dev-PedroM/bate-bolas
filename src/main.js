@@ -9,6 +9,7 @@ import "./ui/controls.js";
 import "./ui/names.js";
 import { frame } from "./game/engine.js";
 import { openLobby } from "./online.js";
+import { S } from "./state.js";
 import { drawTrophy } from "./ui/art.js";
 import { skipIntro } from "./ui/intro.js";
 import { drawLogo } from "./ui/logo.js";
@@ -20,11 +21,14 @@ new ResizeObserver(drawLogo).observe(document.getElementById("area"));
 showScreen("home");
 
 // Link de convite: pula a abertura e abre direto na sala
-const room = /^#sala=([A-Za-z]{5})$/.exec(location.hash);
-if (room) {
+const openInvite = () => {
+  const room = /^#sala=([A-Za-z]{5})$/.exec(location.hash);
+  if (!room || S.screen !== "home") return;
   skipIntro();
   openLobby(room[1].toUpperCase());
-}
+};
+openInvite();
+addEventListener("hashchange", openInvite); // link colado numa aba em que o jogo já estava aberto
 
 new ResizeObserver(() => {
   const scale = Math.min(2, devicePixelRatio || 1);

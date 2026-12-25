@@ -29,4 +29,29 @@ export const cleanName = (v) =>
     .trim()
     .slice(0, NAME_MAX);
 
+// Copia para a área de transferência; devolve false se o navegador não deixar.
+// O jeito moderno só existe em https e localhost; nos outros endereços, copia de um campo temporário.
+// "parent" é onde o campo entra: com uma caixa aberta, só o que está dentro dela pode ser selecionado
+export async function copyText(text, parent = document.body) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {}
+  const field = document.createElement("textarea"),
+    before = document.activeElement;
+  field.value = text;
+  field.readOnly = true; // não abre o teclado do celular
+  field.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+  parent.append(field);
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (e) {}
+  field.remove();
+  before?.focus({ preventScroll: true });
+  return ok;
+}
+
 export const safeNumber = (v, a, b, d = 0) => (Number.isFinite(v) ? clamp(v, a, b) : d);

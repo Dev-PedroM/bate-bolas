@@ -93,7 +93,16 @@ O painel não vai para o site: `main.js` só o carrega em modo de desenvolviment
 Os navegadores se ligam diretamente com [PeerJS](https://peerjs.com), que usa um servidor público só para achar a sala.
 Quem cria a sala controla placar e poderes. Cada aparelho decide as rebatidas da própria barra,
 com a curva e a bola falsa, e envia o resultado pronto: o outro aparelho nunca sorteia de novo.
-Em algumas redes a ligação direta falha; a solução é configurar um servidor TURN em `peerOpts` (`online.js`).
+Se a ligação com o servidor de salas cair (no celular, basta sair do navegador para mandar o código), a sala volta
+com o mesmo código, e o convidado continua chamando por até 1 minuto.
+
+**Servidor TURN:** algumas redes, principalmente de dados móveis, bloqueiam a ligação direta. Nelas só dá para jogar
+com um servidor TURN, que repassa as mensagens. O jogo vem sem nenhum. Para colocar um:
+
+1. Crie uma conta num serviço de TURN que dê usuário e senha fixos (o site não tem servidor próprio para gerar senhas).
+2. Preencha `TURN_SERVERS` em `config.js` com o endereço, o usuário e a senha.
+
+Esses dados ficam visíveis para quem abrir o código do site: use uma conta só para o jogo, sem cartão cadastrado.
 
 ## Publicar no GitHub Pages
 
