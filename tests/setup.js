@@ -7,11 +7,13 @@ const fake = new Proxy(
   {},
   {
     get: (_, k) =>
-      k === "measureText"
-        ? () => ({ width: 10 })
-        : k === "createImageData"
-          ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
-          : () => {},
+      k === "canvas"
+        ? { width: 800, height: 500 }
+        : k === "measureText"
+          ? () => ({ width: 10 })
+          : k === "createImageData"
+            ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
+            : () => {},
     set: () => true,
   },
 );

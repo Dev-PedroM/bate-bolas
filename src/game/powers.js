@@ -4,6 +4,7 @@ import { GOLDEN_CHANCE, H, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../con
 import { isActive, isExtreme, playerName, powerKinds, powerPool } from "../game/rules.js";
 import { sendBall } from "../online.js";
 import { announce, updatePowerInfo } from "../ui/hud.js";
+import { clearPowerView } from "../ui/power-view.js";
 import { applyTheme } from "../ui/theme.js";
 
 export function gainPermanent(k, w) {
@@ -61,6 +62,7 @@ export function collectOrb(w) {
 }
 
 export function resetPowers() {
+  clearPowerView();
   S.powerCount = [0, 0];
   S.golden = false;
   applyTheme();
