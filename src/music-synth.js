@@ -1,7 +1,7 @@
 // Os instrumentos do jogo, gerados na hora, sem arquivos de áudio
 const hertz = (n) => 440 * 2 ** ((n - 69) / 12);
 
-// Ruído branco, a base da bateria, da torcida e do mar. Um só por canal de áudio
+// Ruído branco, a base da bateria e da torcida. Um só por canal de áudio
 const noises = new WeakMap();
 function noiseBuffer(ac) {
   if (!noises.has(ac)) {
@@ -12,6 +12,24 @@ function noiseBuffer(ac) {
   }
   return noises.get(ac);
 }
+
+// Onda de pulso de 25%, a dos videogames antigos, que o navegador não traz pronta
+const pulses = new WeakMap();
+function pulseWave(ac) {
+  if (!pulses.has(ac)) {
+    const real = new Float32Array(48);
+    const imag = new Float32Array(48);
+    for (let n = 1; n < 48; n++) imag[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * 0.25);
+    pulses.set(ac, ac.createPeriodicWave(real, imag));
+  }
+  return pulses.get(ac);
+}
+
+// Distorção de 16 degraus: satura e "quadricula" o som ao mesmo tempo
+const crunch = Float32Array.from(
+  { length: 1024 },
+  (_, i) => Math.round(Math.tanh((i / 511.5 - 1) * 4) * 8) / 8,
+);
 
 // Monta os canais e devolve play(evento, instante, duração do passo)
 export function createSynth(ac, out) {
@@ -34,7 +52,8 @@ export function createSynth(ac, out) {
   ) {
     const o = ac.createOscillator();
     const g = ac.createGain();
-    o.type = type;
+    if (type === "pulse") o.setPeriodicWave(pulseWave(ac));
+    else o.type = type;
     o.detune.value = detune;
     o.frequency.setValueAtTime(from, at);
     if (to !== from) o.frequency.exponentialRampToValueAtTime(to, at + length);
@@ -151,12 +170,6 @@ export function createSynth(ac, out) {
         });
       tone("sawtooth", hertz(e.n), at, length, 0.014 * vol(e), { cutoff: 1100, hold: 0.8, attack });
     },
-    marimba(e, at, step) {
-      const length = Math.max(0.28, e.d * step);
-      tone("sine", hertz(e.n), at, length, 0.15 * vol(e), { side: e.p, hold: 0.05 });
-      tone("triangle", hertz(e.n + 12), at, length * 0.6, 0.045 * vol(e), { side: e.p, hold: 0.05 });
-      tone("sine", hertz(e.n + 24), at, 0.07, 0.05 * vol(e), { side: e.p, hold: 0.05 });
-    },
     whistle(e, at, step) {
       const f = hertz(e.n);
       const length = e.d * step * 0.9;
@@ -178,12 +191,61 @@ export function createSynth(ac, out) {
       tone("triangle", f, at, e.d * step, 0.11 * vol(e), { hold: 0.6 });
       tone("sawtooth", f, at, e.d * step * 0.8, 0.045 * vol(e), { cutoff: 800, hold: 0.4 });
     },
-    skank: (e, at, step) =>
-      tone("square", hertz(e.n), at, e.d * step * 0.8, 0.024 * vol(e), {
-        side: 0.3,
-        cutoff: 2600,
-        hold: 0.3,
-      }),
+    // guitarra 8-bit: onda de pulso estreita, a nota chega "puxada" de baixo e treme em degraus nas longas
+    guitar(e, at, step) {
+      const f = hertz(e.n);
+      const length = e.d * step * 0.96;
+      for (const detune of [0, 11]) {
+        const o = tone("pulse", f, at, length, (detune ? 0.035 : 0.075) * vol(e), {
+          detune,
+          cutoff: 4200,
+          hold: 0.75,
+        });
+        if (e.d < 3) continue;
+        o.frequency.setValueAtTime(f * 0.944, at);
+        o.frequency.setValueAtTime(f * 0.972, at + 0.03);
+        o.frequency.setValueAtTime(f, at + 0.06);
+        for (let t = 0.3, k = 0; t < length; t += 0.045, k++)
+          o.frequency.setValueAtTime(f * [1, 1.01, 1, 0.99][k % 4], at + t);
+      }
+      tone("pulse", f, at + step * 3, length * 0.6, 0.014 * vol(e), { cutoff: 1800, side: 0.5 }); // eco
+    },
+    // acorde pesado (fundamental, quinta e oitava) com distorção, gravado duas vezes, uma de cada lado;
+    // nota de 1 passo sai abafada, como a palma na corda
+    power(e, at, step) {
+      const muted = e.d === 1;
+      const length = e.d * step * (muted ? 0.8 : 0.95);
+      for (const side of [-0.6, 0.6]) {
+        const drive = ac.createWaveShaper();
+        const cut = ac.createBiquadFilter();
+        const cab = ac.createBiquadFilter();
+        const g = ac.createGain();
+        const volume = 0.05 * vol(e);
+        drive.curve = crunch;
+        cut.type = "highpass"; // tira a sobra de grave que a distorção cria
+        cut.frequency.value = 80;
+        cab.type = "lowpass";
+        cab.frequency.value = muted ? 1300 : 3200;
+        g.gain.value = 0;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(volume, at + 0.005);
+        g.gain.setValueAtTime(volume, at + length * (muted ? 0.15 : 0.7));
+        g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+        for (const above of [0, 7, 12]) {
+          const o = ac.createOscillator();
+          o.setPeriodicWave(pulseWave(ac));
+          o.frequency.setValueAtTime(hertz(e.n + above), at);
+          o.detune.value = side * 10;
+          o.connect(drive);
+          o.start(at);
+          o.stop(at + length + 0.02);
+        }
+        drive.connect(cut).connect(cab).connect(g).connect(pan(side));
+      }
+    },
+    // guitarra limpa, dedilhada
+    pluck: (e, at, step) =>
+      tone("pulse", hertz(e.n), at, step * 2.2, 0.06 * vol(e), { side: e.p, cutoff: 3000, hold: 0.05 }),
     clap(e, at) {
       for (const late of [0, 0.012, 0.026]) hiss("bandpass", 1700, at + late, 0.1, 0.1 * vol(e));
     },
@@ -195,8 +257,6 @@ export function createSynth(ac, out) {
     },
     shaker: (e, at) => hiss("highpass", 6000, at, 0.05, 0.022 * vol(e)),
     crash: (e, at) => hiss("highpass", 4500, at, 1.3, 0.06 * vol(e)),
-    // onda do mar: sobe, quebra e volta
-    wave: (e, at, step) => hiss("lowpass", 1400, at, e.d * step, 0.09 * vol(e), e.d * step * 0.6),
     crowd: (e, at, step) => hiss("bandpass", 900, at, e.d * step * 1.15, 0.07, e.d * step),
   };
   return (e, at, step) => voices[e.v](e, at, step);

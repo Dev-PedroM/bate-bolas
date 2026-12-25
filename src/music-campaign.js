@@ -6,9 +6,6 @@ import { BAR, HARMONY, LEAD, midi } from "./music-score.js";
 const QUALITY = {
   "": [0, 4, 7],
   m: [0, 3, 7],
-  mM7: [0, 3, 7, 11],
-  m7: [0, 3, 7, 10],
-  dim: [0, 3, 6, 9],
 };
 // "Gm" vira as notas G3, Bb3 e D4 (em números MIDI)
 function chordNotes(name) {
@@ -73,6 +70,20 @@ function sheet(bars, options) {
             ...extra,
             g: g * (extra.g ?? 1),
           });
+        }
+      });
+    },
+    // segunda voz: a nota do acorde logo abaixo da melodia que main está tocando
+    harmonize(voice, main, from, names, { up = 0, ...extra } = {}) {
+      names.forEach((name, i) => {
+        const tones = chordNotes(name).map((n) => (n + up) % 12);
+        for (let s = 0; s < BAR; s++) {
+          const at = (from + i) * BAR + s;
+          const top = steps[at].find((e) => e.v === main);
+          if (!top) continue;
+          let n = top.n - 3;
+          while (!tones.includes(n % 12)) n--;
+          put(at, { v: voice, n, d: top.d, ...extra });
         }
       });
     },
@@ -249,77 +260,79 @@ function balaruffas() {
   return finish(m);
 }
 
-// PRAIEIRO: marimba, cavaquinho e percussão de bloco, bem mais lenta que as outras. Na parte B a maré vira:
-// o acorde fica parado e só o baixo desce de meio em meio tom, com batida de coração e ondas quebrando.
+// PRAIEIRO: o tema virado em rock pesado e arrastado, na guitarra 8-bit. A caixa bate uma vez só por compasso,
+// metade das outras músicas, e os passos ímpares atrasam. Abre com um riff próprio, que desce de meio em meio tom;
+// depois a guitarra canta a melodia do tema, e na parte B entra uma segunda guitarra.
 function praieiro() {
-  const m = sheet(20, { bpm: 106, swing: 0.14, gain: 1.08 });
-  const A = "F F Bb C F Dm Gm C".split(" ");
-  const TIDE = ["Dm", "DmM7", "Dm7", "Bdim", "Bb", "Gm", "A", "C"];
-  const D = "F Dm Gm C".split(" ");
-  m.melody("marimba", 0, [
-    "C5:2 F5:2 -:2 G5:2 A5:4 C6:2 A5:2",
-    "G5:2 A5:2 F5:6 -:2 C5:2 D5:2",
-    "D5:2 F5:2 -:2 G5:2 Bb5:4 A5:2 G5:2",
-    "E5:2 G5:2 C6:6 -:2 C5:2 C5:2",
-    "C5:2 F5:2 -:2 G5:2 A5:4 C6:2 D6:2",
-    "C6:2 A5:2 F5:6 -:2 A5:2 G5:2",
-    "Bb5:3 A5:3 G5:2 D5:4 G5:2 A5:2",
-    "G5:2 E5:2 C5:2 E5:2 F5:2 G5:2 E5:4",
-  ]);
+  const m = sheet(24, { bpm: 96, swing: 0.3, gain: 1.35 });
+  const A = HARMONY.slice(0, 8);
+  const B = HARMONY.slice(8, 16);
+  const C = HARMONY.slice(16);
+  const RIFF = "D3:2 D3:1 -:1 A3:3 G#3:1 G3:2 F3:2 Eb3:2 C3:2";
+  const riffs = [RIFF, "D3:2 D3:1 -:1 F3:3 Eb3:1 D3:6 -:2", RIFF, "D3:2 D3:1 -:1 F3:3 G3:1 A3:4 C4:2 A3:2"];
+  m.melody("power", 0, riffs);
+  m.melody("bass", 0, riffs, { up: -12, g: 0.6 });
   m.melody(
-    "whistle",
-    8,
+    "guitar",
+    0,
     [
-      "A5:10 G5:2 F5:2 E5:2",
-      "F5:6 E5:2 C#5:8",
-      "D5:6 E5:2 F5:4 A5:4",
-      "G#5:8 F5:4 D5:4",
-      "Bb5:8 A5:4 F5:4",
-      "G5:6 A5:2 Bb5:8",
-      "A5:4 C#6:4 E6:8",
-      "C6:4 Bb5:4 G5:4 E5:4",
+      // responde ao riff com pedaços do tema
+      "-:16",
+      "-:8 A4:2 D5:2 E5:1 F5:3",
+      "-:16",
+      "-:8 E5:2 G5:2 A5:4",
+      // parte A do tema, com as notas mais largas
+      "A4:4 D5:4 E5:2 F5:6",
+      "E5:2 D5:2 C5:2 D5:2 A4:6 G4:2",
+      "Bb4:4 D5:4 F5:2 G5:6",
+      "F5:2 D5:2 E5:2 G5:2 C5:2 E5:6",
+      "A5:6 G5:2 F5:2 E5:2 F5:2 D5:2",
+      "C5:3 F5:3 A5:6 G5:2 F5:2",
+      "Bb5:6 A5:2 G5:2 D5:2 G5:2 Bb4:2",
+      "A4:2 C#5:2 E5:2 G5:2 A5:8",
+      // parte B do tema, que sobe até o topo
+      "D5:2 -:2 D5:2 F5:4 D5:2 Bb4:4",
+      "E5:2 -:2 E5:2 G5:4 E5:2 C5:4",
+      "F5:3 A5:3 D6:6 C6:2 A5:2",
+      "A5:10 -:2 A4:2 C5:2",
+      "D5:2 -:2 D5:2 F5:4 G5:2 F5:4",
+      "G5:2 -:2 G5:2 C6:4 Bb5:2 G5:4",
+      "A5:3 F5:3 C5:2 F5:4 A5:4",
+      "G5:4 E5:4 C#5:4 A4:4",
     ],
-    { g: 0.85 },
+    { g: 1.5 },
   );
-  m.chords("skank", 0, A, [2, 6, 7, 10, 14, 15], { up: 12 });
-  m.chords("strings", 8, "Dm Dm Dm Dm Bb Gm A C".split(" "), [0], { d: 15, up: 12, g: 0.35 });
-  m.arpeggio("marimba", 8, TIDE, { up: 12, order: [0, 2, 1, 2], g: 0.3 });
-  m.arpeggio("marimba", 16, D, { grow: true, g: 0.75 });
-  m.chords("skank", 16, D, [6, 14], { up: 12 });
-  const bounce = [
-    [0, 0, 3],
-    [3, 0, 1],
-    [6, 7, 2],
-    [8, 0, 3],
-    [11, 7, 1],
-    [14, 12, 2],
+  m.harmonize("guitar", "guitar", 12, B, { g: 0.7 });
+  const chug = [
+    [0, 0, 4],
+    [4, 0, 1],
+    [6, 0, 1],
+    [7, 0, 1],
+    [10, 0, 2],
+    [12, 0, 1],
+    [14, 0, 1],
+    [15, 0, 1],
   ];
-  m.bassline("bass", 0, A, bounce, { low: 41 });
-  m.bassline(
-    "bass",
-    8,
-    ["D", "C#", "C", "B", "Bb", "G", "A", "C"],
-    [
-      [0, 0, 5],
-      [6, 0, 2],
-      [8, 0, 7],
-    ],
-    { low: 41 - 7 },
-  );
-  m.bassline("bass", 16, D, bounce, { low: 41 });
-  // surdos, caixa e repique
-  const party = [...range(0, 8), ...range(16, 20)];
-  m.beat("taiko", party, [8], { g: 0.7 });
-  m.beat("tom", party, [0], { n: 140 });
-  m.beat("snare", party, [6, 12]);
-  m.beat("tom", party, [3, 10], { n: 420, p: 0.5 });
-  m.beat("tom", party, [14, 15], { n: 300, p: -0.5 });
-  m.beat("shaker", range(0, 20), range(0, 16));
-  m.beat("kick", range(8, 16), [0, 2]); // coração
-  m.beat("kick", range(12, 16), [8, 10]);
-  m.beat("snare", [15], [8, 10, 12, 13, 14, 15]);
-  for (const bar of [0, 8, 10, 12, 14, 18]) m.put(bar * BAR, { v: "wave", d: bar === 18 ? 32 : 24 });
-  m.put(18 * BAR, { v: "crowd", d: 32, g: 0.8 });
+  m.bassline("power", 4, [...A, ...B], chug, { low: 45, g: 0.7 });
+  m.bassline("bass", 4, [...A, ...B], chug, { g: 0.6 });
+  // o final do tema: a guitarra limpa dedilha e cresce até o riff voltar
+  m.arpeggio("pluck", 20, C, { grow: true });
+  m.bassline("bass", 20, C, [[0, 0, 12]]);
+  m.bassline("power", 22, C.slice(2), [[0, 0, 14]], { low: 45, g: 0.6 });
+  // bateria arrastada: bumbo no começo, caixa só no meio do compasso
+  const band = range(0, 20);
+  m.beat("kick", band, [0, 3, 10], { g: 0.75 });
+  m.beat("snare", band, [8]);
+  m.beat("clap", band, [8], { g: 0.6 });
+  m.beat("hat", band, [0, 4, 8, 12], { d: 2 });
+  m.beat("hat", band, [2, 3, 6, 7, 10, 11, 14, 15], { d: 1 });
+  m.beat("kick", range(20, 24), [0, 8]);
+  m.beat("hat", range(20, 24), [4, 12], { d: 2 });
+  m.beat("snare", [3, 11, 19], [12, 14, 15]);
+  m.beat("snare", [23], [8, 11, 12, 14, 15]);
+  m.beat("crash", [0, 4, 12], [0]);
+  m.put(10 * BAR, { v: "crowd", d: 32, g: 0.8 });
+  m.put(22 * BAR, { v: "crowd", d: 32, g: 0.8 });
   m.rally();
   return finish(m);
 }
@@ -407,24 +420,10 @@ function joselio() {
   const C = HARMONY.slice(16);
   const RISE = ["Dm", "D#m", "Em", "Gm", "Gm", "A", "A", "A"];
   const climb = "A4:3 D5:3 E5:2 F5:4 E5:2 D5:2";
-  // segunda voz: a nota do acorde logo abaixo da melodia
-  const second = (from, names, up, g) => {
-    names.forEach((name, i) => {
-      const tones = chordNotes(name).map((n) => (n + up) % 12);
-      for (let s = 0; s < BAR; s++) {
-        const at = (from + i) * BAR + s;
-        const main = m.steps[at].find((e) => e.v === "lead");
-        if (!main) continue;
-        let n = main.n - 3;
-        while (!tones.includes(n % 12)) n--;
-        m.put(at, { v: "brass", n, d: main.d, g });
-      }
-    });
-  };
   m.melody("lead", 0, theme);
   m.melody("lead", 20, theme, { up: 2, g: 1.1 });
-  second(8, harmony.slice(8), 0, 0.4);
-  second(20, harmony, 2, 0.45);
+  m.harmonize("brass", "lead", 8, harmony.slice(8), { g: 0.4 });
+  m.harmonize("brass", "lead", 20, harmony, { up: 2, g: 0.45 });
   // falso final: um acorde longo, o coração batendo e o motivo sozinho, ao longe
   m.melody("choir", 36, ["B4:6 E5:6 F#5:4", "G5:16", "B4:6 E5:6 F#5:4", "G5:8 F#5:4 E5:4"], { g: 2 });
   // a subida sem fim
@@ -441,7 +440,7 @@ function joselio() {
     ],
     { g: 1.1 },
   );
-  second(40, RISE, 0, 0.45);
+  m.harmonize("brass", "lead", 40, RISE, { g: 0.45 });
   const sections = [
     [0, harmony, 0],
     [16, C, 0],

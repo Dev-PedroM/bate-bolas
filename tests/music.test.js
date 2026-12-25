@@ -48,6 +48,7 @@ describe("música da campanha", () => {
     });
     const node = () => ({
       connect: (to) => to,
+      setPeriodicWave() {},
       start() {},
       stop() {},
       gain: param(),
@@ -58,7 +59,9 @@ describe("música da campanha", () => {
     const ac = {
       sampleRate: 100,
       createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }),
+      createPeriodicWave: () => ({}),
       createOscillator: node,
+      createWaveShaper: node,
       createGain: node,
       createBiquadFilter: node,
       createBufferSource: node,
