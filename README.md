@@ -54,6 +54,7 @@ src/
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
     champion.js    final da campanha: cena, foto e rosto do jogador
     champion-scene.js  desenho do final (tempos em T)
+    champion-menu.js  título, nome e opções do final, com as letras da logo
     guide.js, names.js, hud.js, theme.js, art.js, confetti.js
   dev/
     panel.js       painel de testes de poderes e músicas (só no `npm run dev`)

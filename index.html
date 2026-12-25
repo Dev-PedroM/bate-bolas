@@ -37,22 +37,15 @@
         role="img"
         aria-label="O campeão num estádio lotado, com o troféu erguido e uma bola de tênis debaixo do braço"
       ></canvas>
-      <div id="champ-box">
-        <h2 id="congrats">THE WINNER IS... <span id="name"></span></h2>
-        <div class="row">
-          <button id="face-pick">Colocar meu rosto</button
-          ><input id="face-file" type="file" accept="image/*" aria-label="Foto do rosto" hidden />
-          <div id="face-edit" class="row" hidden>
-            <label for="face-zoom">Zoom</label><input id="face-zoom" type="range" /><button id="face-off">
-              Tirar
-            </button>
-          </div>
-        </div>
-        <p id="face-msg" aria-live="polite"></p>
-        <div class="row">
-          <button id="c-again" class="main">Jogar de novo</button><button id="c-home">Menu</button>
-        </div>
-      </div>
+      <canvas id="champ-ui" class="px" aria-hidden="true"></canvas>
+      <h2 id="congrats" class="sr">THE WINNER IS... <span id="name"></span></h2>
+      <button id="c-again" class="hit">Jogar de novo</button>
+      <button id="face-pick" class="hit">Colocar meu rosto</button>
+      <input id="face-file" type="file" accept="image/*" aria-label="Foto do rosto" hidden />
+      <input id="face-zoom" class="hit" type="range" aria-label="Zoom" hidden />
+      <button id="face-off" class="hit" hidden>Tirar</button>
+      <p id="face-msg" aria-live="polite"></p>
+      <button id="c-home" class="hit">Menu</button>
     </section>
 
     <main id="area" hidden>

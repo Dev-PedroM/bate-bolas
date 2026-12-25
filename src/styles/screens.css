@@ -1,5 +1,6 @@
-/* Final da campanha: a cena ocupa a janela toda; o texto fica à direita ou, em pé (.tall), embaixo da foto */
-#final {
+/* Final da campanha: tudo é desenhado em dois canvas; os botões ficam transparentes por cima (.hit) */
+#final,
+#champ-ui {
   position: fixed;
   top: 0;
   left: 0;
@@ -8,47 +9,46 @@
   cursor: grab;
   touch-action: none;
 }
-#champ-box {
+#champ-ui {
+  pointer-events: none;
+}
+#champ .hit,
+#champ .hit:is(:hover, :focus-visible) {
   position: fixed;
-  right: max(24px, 3vw, env(safe-area-inset-right));
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(46vw, 600px);
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-  padding: clamp(10px, 3vh, 28px) 20px;
-  display: grid;
-  justify-items: center;
-  gap: clamp(8px, 2.4vh, 20px);
-  text-align: center;
-  background: var(--bg);
-  border: 3px solid var(--ink);
-}
-#champ.tall #champ-box {
-  inset: calc(var(--photo) + 8px) 0 0;
-  transform: none;
-  width: auto;
-  max-height: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
-  padding-block: 4px;
-  gap: 9px;
-  align-content: safe center;
-}
-#champ:not([data-step="foto"]) #champ-box {
-  visibility: hidden;
-}
-#face-edit {
-  align-items: center;
-  flex-wrap: nowrap;
-}
-#champ-box .row {
-  gap: 8px 12px;
+  outline: 0; /* a barra branca e a bola mostram o foco */
+  background: none;
+  color: transparent;
 }
 #face-zoom {
-  width: 120px;
+  appearance: none;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#face-zoom::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 44px;
+  opacity: 0;
+}
+#face-zoom::-moz-range-thumb {
+  width: 30px;
+  height: 44px;
+  opacity: 0;
 }
 #face-msg {
-  font-size: 15px;
+  position: fixed;
+  margin: 0;
+  white-space: nowrap;
+  color: #c4c4c4;
+  transform: skewX(-14deg);
+  transform-origin: 0 100%;
+}
+#champ:not([data-step="foto"]) :is(#champ-ui, .hit, #face-msg) {
+  visibility: hidden;
 }
 /* Tela inicial: a cena ocupa a janela toda e o menu fica embaixo */
 #title {
@@ -120,25 +120,4 @@
   #modes b {
     font-size: 22px;
   }
-}
-#congrats {
-  font-size: clamp(24px, 4vw, 44px);
-  font-weight: 600;
-  line-height: 1.2;
-  margin: 0;
-}
-/* o nome não quebra no meio: se não couber ao lado da frase, desce inteiro */
-#name {
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: center;
-}
-#champ p {
-  margin: 0;
 }
