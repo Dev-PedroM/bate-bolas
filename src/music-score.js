@@ -17,7 +17,7 @@ const CHORDS = {
   A: ["A", "C#", "E"],
 };
 
-const LEAD = [
+export const LEAD = [
   // A: a entrada em quadra
   "A4:3 D5:3 E5:2 F5:4 E5:2 D5:2",
   "C5:3 D5:3 A4:6 -:2 G4:2",
@@ -42,7 +42,7 @@ const LEAD = [
   "-:16",
   "-:16",
 ];
-const HARMONY = "Dm Dm Bb C Dm F Gm A Bb C Dm Dm Bb C F A Dm Dm Gm A".split(" ");
+export const HARMONY = "Dm Dm Bb C Dm F Gm A Bb C Dm Dm Bb C F A Dm Dm Gm A".split(" ");
 
 export const BAR = 16;
 export const LENGTH = LEAD.length * BAR;

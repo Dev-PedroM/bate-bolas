@@ -101,6 +101,7 @@ export function chooseLevel(k) {
 
 export function showOpponent() {
   const o = OPPONENTS[S.stage];
+  S.rival = o.m;
   applyLevel(o.lv, o.x);
   S.phase = "menu";
   resetMatch();

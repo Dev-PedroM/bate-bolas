@@ -29,8 +29,10 @@ src/
   config.js        números e textos: dificuldades, oponentes, poderes
   state.js         tudo o que muda durante a partida (objeto S)
   main.js          ponto de entrada
-  music.js         toca o tema (volume, velocidade e timbres)
+  music.js         escolhe e toca a música (volume, velocidade e troca)
   music-score.js   partitura do tema
+  music-campaign.js  uma música para cada oponente da campanha
+  music-synth.js   instrumentos
   sensitivity.js   sensibilidade do mouse e do dedo
   input.js         teclado, mouse e toque
   online.js        salas, conexão e mensagens entre os aparelhos

@@ -68,18 +68,25 @@ export const LEVELS = {
   },
 };
 
-// Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele
+// Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele e "m" é a música, em music-campaign.js
 export const OPPONENTS = [
-  { n: "RALÉZITO", lv: "medio", d: "Meieiro todo" },
-  { n: "SRTA. BALARUFFAS", lv: "dificil", d: "Manda a bola lá em E MÃ SSACHUSSETS", x: { aim: 0.85 } },
-  { n: "PRAIEIRO", lv: "dificil", d: "Barra pesada, mas devagar", x: { pc: 115, ai: 540 } },
+  { n: "RALÉZITO", m: "ralezito", lv: "medio", d: "Meieiro todo" },
+  {
+    n: "SRTA. BALARUFFAS",
+    m: "balaruffas",
+    lv: "dificil",
+    d: "Manda a bola lá em E MÃ SSACHUSSETS",
+    x: { aim: 0.85 },
+  },
+  { n: "PRAIEIRO", m: "praieiro", lv: "dificil", d: "Barra pesada, mas devagar", x: { pc: 115, ai: 540 } },
   {
     n: "NEGÃO",
+    m: "negao",
     lv: "dificil",
     d: "Barra menor, muito veloz e bom de mira.",
     x: { pc: 78, ai: 800, aim: 0.8 },
   },
-  { n: "JOSÉLIO", lv: "extremo", d: "Boa sorte." },
+  { n: "JOSÉLIO", m: "joselio", lv: "extremo", d: "Boa sorte." },
 ];
 
 // Poderes: duração, raio da bolinha, tempo que a bolinha fica na quadra
