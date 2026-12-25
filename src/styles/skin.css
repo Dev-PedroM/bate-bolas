@@ -595,3 +595,94 @@ header button:not(.hit) {
     min-height: 44px;
   }
 }
+
+/* ----- Celular, em pé e deitado: faixas e bolas menores, com folga entre os botões -----
+   A área de toque continua a mesma: só o desenho encolhe */
+@media (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  button:where(:not(#press, #dev *)):not(.hit)::before {
+    inset: 6px 0;
+  }
+  /* botões curtos: a faixa passa um pouco do texto */
+  :is(header, #sens-box, #home-tools) button:not(.hit)::before {
+    inset-inline: -7px;
+  }
+  :is(#msg, .btns, .net, #g-f) button.sel:not(.hit, .pick *)::before {
+    clip-path: var(--bar-tail-small);
+  }
+  #score #n1 {
+    padding-right: 4px;
+  }
+  #sens::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+  }
+  #sens::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+  #home-tools {
+    gap: 14px;
+  }
+  #home-tools button:not(.hit) {
+    font-size: 15px;
+    padding-inline: 14px;
+  }
+  #levels button:not(.hit) {
+    font-size: 16px;
+  }
+  #sens-box button:not(.hit) {
+    font-size: 15px;
+  }
+  #msg #play:not(.hit) {
+    font-size: 20px;
+    min-height: 48px;
+    padding: 6px 26px 6px 46px;
+  }
+  :is(.btns, .net, #g-f) button:not(.pick *) {
+    font-size: 17px;
+    min-height: 46px;
+    padding-inline: 40px 10px;
+  }
+  .join button:not(.hit) {
+    padding-inline: 34px 12px;
+  }
+  .pick {
+    gap: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .portrait #modes button:not(.hit)::before {
+    inset-block: 12%;
+  }
+  .portrait #modes b {
+    font-size: clamp(24px, 7vw, 34px);
+  }
+  #levels {
+    gap: 4px 16px;
+  }
+  /* largura do texto, no meio, em vez de meia tela cada um */
+  #sens-box:has(#sets:not([hidden])) {
+    justify-content: center;
+    gap: 6px 14px;
+  }
+  #sens-box:has(#sets:not([hidden])) button {
+    flex: 0 0 120px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #levels {
+    gap: 12px;
+  }
+  #sens-box {
+    gap: 8px;
+  }
+  #sens-box label,
+  #sens-v {
+    font-size: 12px;
+  }
+  #sens-box button:not(.hit) {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}

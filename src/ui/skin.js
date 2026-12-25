@@ -6,6 +6,8 @@ import { reducedMotion } from "./confetti.js";
 import { drawBall } from "./title-scene.js";
 
 const root = document.documentElement;
+// As mesmas telas pequenas do fim de styles/skin.css
+const phone = matchMedia("(max-width: 560px), (orientation: landscape) and (max-height: 500px)");
 const hash = (n) => {
   const v = Math.sin(n * 127.1) * 43758.5453;
   return v - Math.floor(v);
@@ -46,6 +48,7 @@ function jagClip(t, depth, bothSides) {
 }
 root.style.setProperty("--bar", barClip(12, 1.5, 0));
 root.style.setProperty("--bar-tail", barClip(12, 1.5, 30));
+root.style.setProperty("--bar-tail-small", barClip(12, 1.2, 12));
 
 // ----- Bola de tênis -----
 const SIZE = 19;
@@ -102,7 +105,7 @@ function frame(now) {
   const place = context();
   if (!lastJag || (place && !reducedMotion.matches && now - lastJag > 90)) {
     lastJag = now;
-    root.style.setProperty("--jag", jagClip(now / 700, innerWidth < 560 ? 22 : 46, true));
+    root.style.setProperty("--jag", jagClip(now / 700, phone.matches ? 12 : 46, true));
     root.style.setProperty("--jag-left", jagClip(now / 700, 90, false));
   }
   if (place && !(active && place.contains(active) && !active.disabled && visible(active))) {
@@ -122,7 +125,7 @@ function frame(now) {
   const jump = ball.parentNode !== parent;
   if (jump) parent.append(ball);
   const r = chosen.getBoundingClientRect();
-  const size = clampSize(r.height * 0.86);
+  const size = phone.matches ? Math.max(24, Math.min(r.height * 0.62, 42)) : clampSize(r.height * 0.86);
   const cx = r.left + parseFloat(getComputedStyle(chosen).paddingLeft) * 0.44;
   const k = jump ? 1 : 0.32;
   x += (cx - size / 2 - x) * k;
