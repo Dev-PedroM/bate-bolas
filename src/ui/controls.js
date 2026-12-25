@@ -6,7 +6,7 @@ import { openLobby } from "../online.js";
 import { openGuide } from "../ui/guide.js";
 import { openNamesDialog } from "../ui/names.js";
 import { chooseLevel, enterMode, showMessage, showOpponent, showScreen } from "../ui/screens.js";
-import { $, cleanName, save } from "../utils.js";
+import { $, save } from "../utils.js";
 
 $("levels").innerHTML = Object.entries(LEVELS)
   .map(([k, v]) => `<button id="lv-${k}" data-k="${k}">${v.n}</button>`)
@@ -87,15 +87,6 @@ $("sets").onclick = () => {
   S.bySets = !S.bySets;
   save("bb-sets", S.bySets);
   chooseLevel(S.level);
-};
-
-$("name").oninput = () => {
-  S.heroName = cleanName($("name").value);
-  save("bb-name", S.heroName);
-};
-
-$("name").onkeydown = (e) => {
-  if (e.key === "Enter") $("name").blur();
 };
 
 $("c-again").onclick = () => enterMode("camp");

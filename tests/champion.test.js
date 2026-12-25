@@ -57,6 +57,15 @@ describe("tela de campeão", () => {
     showScreen("home");
     expect(chooseTrack()).not.toBe(CAMPAIGN_MUSIC.campeao);
   });
+  it("anuncia o nome de quem jogou, sem deixar trocar", () => {
+    S.heroName = "ANA";
+    showScreen("champ");
+    expect(el("congrats").textContent).toBe("THE WINNER IS... ANA");
+    expect(el("champ").querySelector("input:not([type=file], [type=range])")).toBeNull();
+    S.heroName = "";
+    showScreen("champ");
+    expect(el("name").textContent).toBe("VOCÊ");
+  });
   it("sem foto, só oferece colocar o rosto", () => {
     expect(el("face-edit").hidden).toBe(true);
     expect(el("face-pick").textContent).toBe("Colocar meu rosto");

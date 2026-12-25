@@ -120,7 +120,7 @@ function frame() {
 
 export function startChampion() {
   $("champ").dataset.step = "cena";
-  $("name").value = S.heroName;
+  $("name").textContent = S.heroName || "VOCÊ";
   startedAt = performance.now();
   resize();
   restartMusic();
