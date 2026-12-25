@@ -6,6 +6,7 @@ import { restartMusic } from "../music.js";
 import { CHAMPION_INTRO } from "../music-campaign.js";
 import { $, clamp, load, safeNumber, save } from "../utils.js";
 import { championView, faceBox, renderChampion, T } from "./champion-scene.js";
+import { layoutMenu, paintMenu, resetMenu } from "./champion-menu.js";
 import { reducedMotion, throwConfetti } from "./confetti.js";
 
 const FINE = 4; // o rosto usa pixels 4 vezes menores que os da cena, para a pessoa ser reconhecida
@@ -24,6 +25,7 @@ const faceCtx = faceCanvas.getContext("2d", { willReadFrequently: true });
 let view, image;
 let startedAt = 0;
 let lastPaint = 0;
+let lastMenu = 0;
 let running = false;
 let photo = null; // a foto, já carregada
 // x e y: ponto da foto que fica no centro do rosto, de 0 a 1; z: aproximação
@@ -41,8 +43,7 @@ function resize() {
   canvas.style.width = `${view.gw * view.cell}px`;
   canvas.style.height = `${view.gh * view.cell}px`;
   image = smallCtx.createImageData(view.gw, view.gh);
-  $("champ").classList.toggle("tall", view.portrait);
-  $("champ").style.setProperty("--photo", `${view.hero.y * view.cell}px`);
+  layoutMenu(view, !!photo);
   faceReady = false;
   lastPaint = 0;
 }
@@ -113,6 +114,12 @@ function frame() {
     beep(2200, 0.05); // o clique da câmera
     throwConfetti(true, S.music);
   }
+  const pause = (now - lastMenu) / 1000;
+  if (t >= T.menu && pause > 1 / 45) {
+    lastMenu = now;
+    paintMenu(t - T.menu, Math.min(0.1, pause), reducedMotion.matches);
+    $("face-msg").style.opacity = t - T.menu > 0.9 ? 1 : 0;
+  }
   if (now - lastPaint < 33) return;
   lastPaint = now;
   paint(t);
@@ -122,7 +129,9 @@ export function startChampion() {
   $("champ").dataset.step = "cena";
   $("name").value = S.heroName;
   startedAt = performance.now();
-  resize();
+  resetMenu();
+  resize(); // também limpa o desenho da vitória anterior
+
   restartMusic();
   if (!running) {
     running = true;
@@ -147,8 +156,7 @@ addEventListener("resize", () => S.screen === "champ" && resize());
 const say = (text) => ($("face-msg").textContent = text);
 
 function showFace() {
-  $("face-edit").hidden = !photo;
-  $("face-pick").textContent = photo ? "Trocar foto" : "Colocar meu rosto";
+  if (view) layoutMenu(view, !!photo);
   $("face-zoom").value = face.z * 100;
   canvas.classList.toggle("grab", !!photo);
   say(photo ? "Arraste a foto para ajustar o rosto." : "A foto fica só neste aparelho.");
@@ -198,6 +206,7 @@ function moveFace(dx, dy) {
   lastPaint = 0;
 }
 
+$("name").addEventListener("input", () => view && layoutMenu(view, !!photo));
 $("face-pick").onclick = () => $("face-file").click();
 $("face-file").onchange = (e) => {
   pickPhoto(e.target.files[0]);

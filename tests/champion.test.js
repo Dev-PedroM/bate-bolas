@@ -58,7 +58,7 @@ describe("tela de campeão", () => {
     expect(chooseTrack()).not.toBe(CAMPAIGN_MUSIC.campeao);
   });
   it("sem foto, só oferece colocar o rosto", () => {
-    expect(el("face-edit").hidden).toBe(true);
+    expect(el("face-zoom").hidden && el("face-off").hidden).toBe(true);
     expect(el("face-pick").textContent).toBe("Colocar meu rosto");
   });
   it("o recorte do rosto nunca passa da borda da foto", () => {

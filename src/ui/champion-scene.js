@@ -5,7 +5,7 @@ import { clamp } from "../utils.js";
 import { drawBall } from "./title-scene.js";
 
 // Tempos, em segundos. FLASH cai junto com o refrão da música: 4 compassos de 12 passos a 105 bpm
-export const T = { ergue: 1.5, alto: 3.6, flash: 7.18, foto: 7.42, fim: 8.4 };
+export const T = { ergue: 1.5, alto: 3.6, flash: 7.18, foto: 7.42, menu: 7.8, fim: 8.4 };
 
 const phase = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const ease = (k) => k * k * (3 - 2 * k);
