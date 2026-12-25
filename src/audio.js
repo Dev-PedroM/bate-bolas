@@ -2,11 +2,16 @@ import { S } from "./state.js";
 
 let ac;
 
+// Um só canal de áudio para os efeitos e a música
+export function audioContext() {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  return ac;
+}
+
 export function beep(f, d = 0.05) {
   if (!S.sound) return;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    ac.resume();
+    audioContext().resume();
     const o = ac.createOscillator(),
       g = ac.createGain(),
       t = ac.currentTime;

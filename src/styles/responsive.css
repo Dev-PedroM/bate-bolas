@@ -99,6 +99,12 @@
   #sens-v {
     width: auto;
   }
+  #music {
+    order: 2;
+    min-height: 38px;
+    padding: 2px 12px;
+    font-size: 14px;
+  }
   #camp,
   #levels,
   #info {

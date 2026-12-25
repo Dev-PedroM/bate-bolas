@@ -57,5 +57,6 @@ export const S = {
   heroName: cleanName(load("bb-name", "")),
   duoNames: [0, 1].map((i) => cleanName(load("bb-duo", [])?.[i])),
   noPowers: load("bb-nopow", false) === true,
+  music: true, // lida em music.js
   sensitivity: 100, // % do mouse e do dedo, lida em sensitivity.js
 };

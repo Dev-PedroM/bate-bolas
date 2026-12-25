@@ -31,12 +31,14 @@
   transform: translateX(-50%);
   width: min(100% - 32px, 1100px);
 }
-#full-home {
+#home-tools {
+  display: flex;
+  gap: 8px;
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
 }
-#home:not([data-step="menu"]) :is(#modes, #full-home) {
+#home:not([data-step="menu"]) :is(#modes, #home-tools) {
   visibility: hidden;
 }
 #modes {

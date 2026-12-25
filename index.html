@@ -15,7 +15,10 @@
     <section id="home" data-step="play">
       <h1 class="sr">BATE BOLAS</h1>
       <canvas id="title" class="px" aria-hidden="true"></canvas>
-      <button id="full-home" aria-pressed="false" hidden>Tela cheia</button>
+      <div id="home-tools">
+        <button id="full-home" aria-pressed="false" hidden>Tela cheia</button
+        ><button id="music-home" aria-pressed="true">Música</button>
+      </div>
       <div id="modes">
         <button data-m="arcade"><b>TREINO</b><span>Escolha a dificuldade e jogue</span></button>
         <button data-m="camp"><b>CAMPANHA</b><span id="campsub"></span></button>
@@ -66,7 +69,8 @@
         <label for="sens">Sensibilidade</label><input id="sens" type="range" step="10" /><output
           id="sens-v"
           for="sens"
-        ></output>
+        ></output
+        ><button id="music" aria-pressed="true">Música</button>
       </div>
       <div id="info">
         <span id="help"></span><span id="turn">Deite o celular para jogar com a quadra maior.</span
