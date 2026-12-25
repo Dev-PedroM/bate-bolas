@@ -116,7 +116,7 @@ let master;
 let next = 0; // próximo passo da partitura
 let nextTime = 0;
 
-const wanted = () => S.sound && S.music && !document.hidden;
+const wanted = () => S.sound && S.music && !document.hidden && performance.now() >= S.musicFrom;
 const tempo = () => (S.screen !== "game" ? TEMPO.menu : S.level === "extremo" ? TEMPO.extreme : TEMPO.match);
 
 function tick() {

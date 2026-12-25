@@ -31,6 +31,26 @@
   transform: translateX(-50%);
   width: min(100% - 32px, 1100px);
 }
+/* PRESS START: a tela toda é o botão */
+#press,
+#press:hover {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  border: 0;
+  background: #000;
+}
+#press:focus-visible {
+  outline: 0;
+}
+#press-text {
+  width: clamp(261px, 58vw, 696px);
+}
+#home:not([data-step="start"]) #press {
+  display: none;
+}
 #home-tools {
   display: flex;
   gap: 8px;

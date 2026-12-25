@@ -58,5 +58,6 @@ export const S = {
   duoNames: [0, 1].map((i) => cleanName(load("bb-duo", [])?.[i])),
   noPowers: load("bb-nopow", false) === true,
   music: true, // lida em music.js
+  musicFrom: Infinity, // instante em que a música pode entrar, definido em ui/intro.js
   sensitivity: 100, // % do mouse e do dedo, lida em sensitivity.js
 };
