@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { stadiumPixel } from "../src/ui/stadium.js";
 import { ballAt, BALL_SLOT, logoTones, renderTitle, T, titleView } from "../src/ui/title-scene.js";
 
 const at = (view, x, y) => view.buf[(y - view.oy) * view.gw + (x - view.ox)];
@@ -46,15 +45,5 @@ describe("logo pequena", () => {
     expect(Math.max(...tones.map((p) => p[1]))).toBeLessThan(9 + 34);
     expect(Math.max(...tones.map((p) => p[0]))).toBeLessThan(10 + 137);
     expect(tones.some(([x, y]) => x === 73 && y === 36)).toBe(true);
-  });
-});
-
-describe("estádio", () => {
-  it("tem holofote nos dois lados e torcida no meio", () => {
-    expect(stadiumPixel(6, 5, 160, 95)).toBe(true);
-    expect(stadiumPixel(153, 5, 160, 95)).toBe(true);
-    let lit = 0;
-    for (let x = 0; x < 160; x++) if (stadiumPixel(x, 48, 160, 95)) lit++;
-    expect(lit).toBeGreaterThan(60);
   });
 });

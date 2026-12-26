@@ -15,6 +15,7 @@ import { S } from "./state.js";
 import { skipIntro } from "./ui/intro.js";
 import { drawLogo } from "./ui/logo.js";
 import "./ui/skin.js";
+import "./ui/stadium.js";
 import { canvas, draw } from "./ui/render.js";
 import { showScreen } from "./ui/screens.js";
 

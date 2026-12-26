@@ -22,6 +22,7 @@ export const S = {
   target: [null, null], // posição pedida pelo mouse ou toque
   score: [0, 0],
   sets: [0, 0], // sets ganhos na partida
+  winner: 0, // lado que venceu a última partida
   rally: 0,
   // s: velocidade sem poderes, by: quem rebateu por último, f: super força, c: aceleração vertical (bola curva)
   ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 },

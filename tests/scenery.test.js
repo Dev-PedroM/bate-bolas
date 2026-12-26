@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { OPPONENTS } from "../src/config.js";
 import { makeSheet } from "../src/ui/scenery-kit.js";
 import { SCENES } from "../src/ui/scenery.js";
+import { chooseScene } from "../src/ui/stadium.js";
+import { S } from "../src/state.js";
 
 const mood = (o) => ({
   beats: 8.4,
@@ -47,5 +49,19 @@ describe("cenários da campanha", () => {
       if (w > 40) expect(s.buf.reduce((a, v) => a + v, 0) / s.buf.length).toBeLessThan(0.2);
       expect(s.buf.some((v) => v > 0.1)).toBe(true);
     }
+  });
+});
+
+describe("cenário de cada modo", () => {
+  it("treino, duelo e online, campanha e menu", () => {
+    const at = (screen, mode, rival = null) => {
+      Object.assign(S, { screen, mode, rival });
+      return chooseScene();
+    };
+    expect(at("game", "arcade")).toBe("treino");
+    expect(at("game", "pvp")).toBe("arena"); // o ONLINE usa este mesmo modo
+    expect(at("game", "camp", "negao")).toBe("negao");
+    expect(at("home", "pvp")).toBe(null);
+    expect(SCENES.treino && SCENES.arena).toBeTruthy();
   });
 });

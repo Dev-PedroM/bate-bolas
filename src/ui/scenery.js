@@ -3,6 +3,7 @@
 // propósito: a bola precisa ser sempre a coisa mais clara da tela.
 // O meio fica escondido pela quadra, então o que importa mora nos lados, no alto e no chão.
 import { both, hash } from "./scenery-kit.js";
+import { FREE } from "./scenery-free.js";
 import { banda } from "./scenery-band.js";
 import { museu } from "./scenery-museum.js";
 import { guerra } from "./scenery-war.js";
@@ -221,4 +222,4 @@ const joselio = {
   },
 };
 
-export const SCENES = { ralezito, balaruffas: museu, praieiro: banda, negao: guerra, joselio };
+export const SCENES = { ralezito, balaruffas: museu, praieiro: banda, negao: guerra, joselio, ...FREE };

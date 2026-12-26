@@ -50,12 +50,12 @@ src/
     controls.js    botões
     intro.js       PRESS START, abertura, sons e entrada da música
     logo.js        logo pequena no topo da tela de jogo
-    stadium.js     torcida e holofotes atrás da quadra (opacidade em game.css)
+    stadium.js     escolhe e anima o cenário atrás da quadra (opacidade em game.css)
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
     champion.js    final da campanha: cena, foto e rosto do jogador
     champion-scene.js  desenho do final (tempos em T)
     champion-menu.js  título, nome e opções do final, com as letras da logo
-    scenery.js     cenários da campanha; museu, banda e batalha ficam em scenery-museum, -band e -war
+    scenery.js     cenários: campanha em scenery.js, -museum, -band e -war; treino, duelo e online em -free
     scenery-kit.js  ferramentas de desenho dos cenários
     power-art.js   desenhos dos poderes, em 16 por 16 pixels
     power-view.js  ficha na quadra, voo e cartões dos poderes ativos

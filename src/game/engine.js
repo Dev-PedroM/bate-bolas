@@ -149,6 +149,7 @@ const howItEnded = (dead) => (S.golden ? "Golden point! " : dead ? "Ponto mortal
 export function finishMatch(i, dead) {
   const how = howItEnded(dead);
   S.phase = "end";
+  S.winner = i;
   S.power = null;
   S.orb = null;
   S.decoy = null;

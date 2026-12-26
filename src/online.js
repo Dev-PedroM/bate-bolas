@@ -398,6 +398,7 @@ export function receive(m) {
     S.sets = readSets(m);
     renderSets();
     S.phase = "end";
+    S.winner = w;
     S.power = null;
     S.orb = null;
     S.decoy = null;
