@@ -112,12 +112,16 @@ const cached = (t, s) => {
   }
   return cache.get(k);
 };
+// cor do nome do campeão e da sombra dele
+const NAME_COLOR = { ink: "#b8860b", shade: "#5c4305" };
 const canvas = $("champ-ui");
 const c = canvas.getContext("2d");
 let uw, uh, u; // largura, altura e tamanho do pixel da grade
 let view;
 let L = {}; // posição de cada item, na grade
+// tom de cinza, de 0 a 1, ou uma cor pronta
 const tone = (v) => {
+  if (typeof v === "string") return v;
   const n = Math.round(clamp(v, 0, 1) * 255);
   return `rgb(${n},${n},${n})`;
 };
@@ -305,7 +309,7 @@ export function paintMenu(t, dt, calm) {
       w = (n.x - edgeL - 4) * l + 6 + Math.sin(t * 4 + i * 2) * 3;
     if (n.x - edgeL > 14) stripe(e - w, n.y + Math.round(nh * k), w, L.ns > 2 ? 3 : 2);
   });
-  word(L.name, n.x + b, n.y, L.ns);
+  word(L.name, n.x + b, n.y, L.ns, NAME_COLOR);
   // itens
   const items = [
     item("c-again", "JOGAR DE NOVO", L.again, t, 0.45, textWidth("JOGAR DE NOVO", 2) + 44 < uw - L.left, dt),
