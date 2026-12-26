@@ -719,3 +719,41 @@ header button:not(.hit) {
     padding-inline: 8px;
   }
 }
+
+/* volume da música na tela inicial: uma linha só, em qualquer tela */
+#home-tools .slide {
+  flex: none;
+  flex-wrap: nowrap;
+}
+#home-tools .slide input {
+  flex: none;
+  order: 0;
+  width: clamp(80px, 12vw, 150px);
+}
+.slide button {
+  margin-right: 4px;
+}
+/* celular em pé: Sets e Música com a barra dividem a linha */
+@media (orientation: portrait) and (max-width: 560px) {
+  #sens-box:has(#sets:not([hidden])) button {
+    flex: none;
+  }
+  .slide:has(#vol) {
+    flex: 1 1 220px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* o botão em cima da barra, como o nome das outras */
+  #sens-box #music:not(.hit) {
+    order: 0;
+    margin: 0;
+    padding-inline: 4px;
+    min-height: 34px;
+  }
+  /* na tela inicial, embaixo à esquerda: em cima, cobriria a logo */
+  #home-tools .slide {
+    position: fixed;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+  }
+}

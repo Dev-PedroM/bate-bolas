@@ -19,8 +19,18 @@
         <canvas id="press-text" class="px" width="87" height="7"></canvas>
       </button>
       <div id="home-tools">
-        <button id="full-home" aria-pressed="false" hidden>Tela cheia</button
-        ><button id="music-home" aria-pressed="true">Música</button>
+        <button id="full-home" aria-pressed="false" hidden>Tela cheia</button>
+        <div class="slide">
+          <button id="music-home" aria-pressed="true">Música</button
+          ><input
+            id="vol-home"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            aria-label="Volume da música"
+          /><output id="vol-home-v" for="vol-home"></output>
+        </div>
       </div>
       <div id="modes">
         <button data-m="arcade"><b>TREINO</b></button>
@@ -82,8 +92,14 @@
           <label for="opac">Fundo<span class="sr"> (opacidade)</span></label
           ><input id="opac" type="range" min="0" max="100" step="5" /><output id="opac-v" for="opac"></output>
         </div>
-        <button id="sets" aria-pressed="false" title="Vence quem ganhar 2 sets primeiro">Sets</button
-        ><button id="music" aria-pressed="true">Música</button>
+        <button id="sets" aria-pressed="false" title="Vence quem ganhar 2 sets primeiro">Sets</button>
+        <div class="slide">
+          <button id="music" aria-pressed="true">Música</button
+          ><input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume da música" /><output
+            id="vol-v"
+            for="vol"
+          ></output>
+        </div>
       </div>
       <div id="info">
         <span id="help"></span><span id="turn">Deite o celular para jogar com a quadra maior.</span

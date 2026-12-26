@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OPPONENTS } from "../src/config.js";
-import { chooseTrack } from "../src/music.js";
+import { chooseTrack, loudness, startMusic, validVolume, VOLUME } from "../src/music.js";
 import { CAMPAIGN_MUSIC } from "../src/music-campaign.js";
 import { LENGTH, midi, steps } from "../src/music-score.js";
 import { createSynth } from "../src/music-synth.js";
@@ -82,5 +82,35 @@ describe("música da campanha", () => {
     S.mode = "camp";
     S.screen = "home";
     expect(chooseTrack().steps).toBe(steps);
+  });
+});
+
+describe("volume da música", () => {
+  const el = (id) => document.getElementById(id);
+  const move = (id, v) => {
+    el(id).value = v;
+    el(id).oninput();
+  };
+  it("as barras da tela inicial e da partida andam juntas e guardam a escolha", () => {
+    startMusic();
+    expect(el("vol").value).toBe("100");
+    move("vol-home", 40);
+    expect([el("vol").value, el("vol-v").textContent]).toEqual(["40", "40%"]);
+    move("vol", 70);
+    expect([el("vol-home").value, el("vol-home-v").textContent]).toEqual(["70", "70%"]);
+    expect(localStorage.getItem("bb-volume")).toBe("70");
+  });
+  it("mexer na barra com a música desligada liga a música", () => {
+    S.sound = true;
+    S.music = false;
+    move("vol", 0);
+    expect(S.music).toBe(false);
+    move("vol", 50);
+    expect(S.music).toBe(true);
+  });
+  it("vai do silêncio ao volume cheio, e ignora valores inválidos salvos", () => {
+    expect([loudness(0), loudness(100)]).toEqual([0, VOLUME]);
+    expect(loudness(50)).toBeLessThan(VOLUME / 2);
+    expect(["x", undefined, -3, 400].map(validVolume)).toEqual([100, 100, 0, 100]);
   });
 });

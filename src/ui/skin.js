@@ -159,7 +159,7 @@ for (const id of ["n0", "n1", "big"]) {
 
 // Setas e Enter no menu inicial, como num fliperama
 addEventListener("keydown", (e) => {
-  if (context() !== $("modes")) return;
+  if (context() !== $("modes") || e.target.type === "range") return;
   const items = [...$("modes").children];
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
   if (step) {

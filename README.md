@@ -29,7 +29,7 @@ src/
   config.js        números e textos: dificuldades, oponentes, poderes
   state.js         tudo o que muda durante a partida (objeto S)
   main.js          ponto de entrada
-  music.js         escolhe e toca a música (volume, velocidade e troca)
+  music.js         escolhe e toca a música (velocidade, troca e barras de volume; VOLUME é o máximo)
   music-score.js   partitura do tema
   music-campaign.js  uma música para cada oponente da campanha e a do campeão
   music-synth.js   instrumentos

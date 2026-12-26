@@ -86,6 +86,8 @@
 }
 #home-tools {
   display: flex;
+  flex-wrap: wrap;
+  max-width: calc(100% - 24px);
   gap: 8px;
   position: fixed;
   top: max(12px, env(safe-area-inset-top));

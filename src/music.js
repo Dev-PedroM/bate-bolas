@@ -5,14 +5,16 @@ import { audioContext } from "./audio.js";
 import { steps } from "./music-score.js";
 import { CAMPAIGN_MUSIC } from "./music-campaign.js";
 import { createSynth } from "./music-synth.js";
-import { $, load, save } from "./utils.js";
+import { $, clamp, load, save } from "./utils.js";
 
-export const VOLUME = 0.4; // volume da música
+export const VOLUME = 0.4; // volume da música com a barra em 100%
 const QUIET = 0.35; // quanto sobra dela na pausa
 const TEMPO = { menu: 132, match: 144, extreme: 160 }; // batidas por minuto do tema
 
 const THEME = { steps, gain: 1, swing: 0 };
 
+let volume = 100; // % escolhida na barra de volume, guardada em cada aparelho
+let trying = 0; // até este instante a música toca sem o desconto da pausa, para dar para ouvir o ajuste
 let master;
 let current = null; // música tocando
 let channel; // canal só dela, para sumir suavemente na troca
@@ -33,6 +35,10 @@ export const chooseTrack = () =>
   ] || THEME;
 const tempo = () =>
   current.bpm ?? (S.screen !== "game" ? TEMPO.menu : S.level === "extremo" ? TEMPO.extreme : TEMPO.match);
+
+export const validVolume = (v) => (Number.isFinite(v) ? clamp(Math.round(v), 0, 100) : 100);
+// O ouvido não percebe o volume em linha reta: ao quadrado, metade da barra soa perto da metade
+export const loudness = (v) => VOLUME * (v / 100) ** 2;
 
 function changeTrack(ac, track, from) {
   if (channel) {
@@ -67,8 +73,8 @@ function tick() {
   const track = chooseTrack();
   if (track !== current) changeTrack(ac, track, startFrom);
   startFrom = 0;
-  const quiet = S.screen === "game" && S.phase === "pause";
-  master.gain.setTargetAtTime(VOLUME * (quiet ? QUIET : 1), ac.currentTime, 0.08);
+  const quiet = S.screen === "game" && S.phase === "pause" && performance.now() > trying;
+  master.gain.setTargetAtTime(loudness(volume) * (quiet ? QUIET : 1), ac.currentTime, 0.08);
   if (nextTime < ac.currentTime) nextTime = ac.currentTime + 0.06;
   // agenda um pouco à frente, para a música não falhar quando o jogo está ocupado
   while (nextTime < ac.currentTime + 0.25) {
@@ -130,6 +136,26 @@ export function startMusic() {
       show();
     };
   $("snd").addEventListener("click", show);
+
+  // barra de volume: uma na tela inicial e outra na partida, sempre iguais
+  const bars = [$("vol-home"), $("vol")];
+  const showVolume = () => {
+    for (const b of bars) {
+      b.value = volume;
+      $(`${b.id}-v`).textContent = `${volume}%`;
+    }
+  };
+  for (const b of bars)
+    b.oninput = () => {
+      volume = validVolume(Number(b.value));
+      trying = performance.now() + 1500;
+      save("bb-volume", volume);
+      showVolume();
+      // quem mexe no volume quer ouvir a música
+      if (volume && !(S.music && S.sound)) $("music").click();
+    };
+  volume = validVolume(load("bb-volume", 100));
+  showVolume();
   show();
   setInterval(tick, 60);
   document.addEventListener("visibilitychange", tick);
