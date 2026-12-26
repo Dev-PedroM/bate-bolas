@@ -261,79 +261,176 @@ function balaruffas() {
   return finish(m);
 }
 
-// CLASH: o tema virado em rock pesado e arrastado, na guitarra 8-bit. A caixa bate uma vez só por compasso,
-// metade das outras músicas, e os passos ímpares atrasam. Abre com um riff próprio, que desce de meio em meio tom;
-// depois a guitarra canta a melodia do tema, e na parte B entra uma segunda guitarra.
+// CLASH: rock de guitarra e bateria. A bateria abre sozinha; o riff é a subida do tema (A, D, E, F) em acordes
+// pesados; a guitarra canta o tema inteiro; no meio, guitarra e bateria se respondem; e um solo leva a uma virada
+// que cai de novo na abertura.
 function praieiro() {
-  const m = sheet(24, { bpm: 96, swing: 0.3, gain: 1.35 });
+  const DRUMS = 0;
+  const RIFF = 2;
+  const FIRST = 6; // parte A do tema
+  const DUEL = 14; // pergunta da guitarra, resposta da bateria
+  const SECOND = 18; // parte B do tema, com duas guitarras
+  const SOLO = 26;
+  const END = 30;
+  const m = sheet(32, { bpm: 124, gain: 1.08 });
   const A = HARMONY.slice(0, 8);
   const B = HARMONY.slice(8, 16);
-  const C = HARMONY.slice(16);
-  const RIFF = "D3:2 D3:1 -:1 A3:3 G#3:1 G3:2 F3:2 Eb3:2 C3:2";
-  const riffs = [RIFF, "D3:2 D3:1 -:1 F3:3 Eb3:1 D3:6 -:2", RIFF, "D3:2 D3:1 -:1 F3:3 G3:1 A3:4 C4:2 A3:2"];
-  m.melody("power", 0, riffs);
-  m.melody("bass", 0, riffs, { up: -12, g: 0.6 });
-  m.melody(
-    "guitar",
-    0,
-    [
-      // responde ao riff com pedaços do tema
-      "-:16",
-      "-:8 A4:2 D5:2 E5:1 F5:3",
-      "-:16",
-      "-:8 E5:2 G5:2 A5:4",
-      // parte A do tema, com as notas mais largas
-      "A4:4 D5:4 E5:2 F5:6",
-      "E5:2 D5:2 C5:2 D5:2 A4:6 G4:2",
-      "Bb4:4 D5:4 F5:2 G5:6",
-      "F5:2 D5:2 E5:2 G5:2 C5:2 E5:6",
-      "A5:6 G5:2 F5:2 E5:2 F5:2 D5:2",
-      "C5:3 F5:3 A5:6 G5:2 F5:2",
-      "Bb5:6 A5:2 G5:2 D5:2 G5:2 Bb4:2",
-      "A4:2 C#5:2 E5:2 G5:2 A5:8",
-      // parte B do tema, que sobe até o topo
-      "D5:2 -:2 D5:2 F5:4 D5:2 Bb4:4",
-      "E5:2 -:2 E5:2 G5:4 E5:2 C5:4",
-      "F5:3 A5:3 D6:6 C6:2 A5:2",
-      "A5:10 -:2 A4:2 C5:2",
-      "D5:2 -:2 D5:2 F5:4 G5:2 F5:4",
-      "G5:2 -:2 G5:2 C6:4 Bb5:2 G5:4",
-      "A5:3 F5:3 C5:2 F5:4 A5:4",
-      "G5:4 E5:4 C#5:4 A4:4",
-    ],
-    { g: 1.5 },
+  const [HIGH, MID, LOW] = [230, 165, 115]; // tambores, em hertz
+  const drum = (bar, places, n, g = 1) =>
+    m.beat("drum", [bar], places, { n, g: g * 1.35, p: n === HIGH ? -0.4 : n === LOW ? 0.4 : 0 });
+  const kick = (bars, places) => {
+    m.beat("kick", bars, places, { g: 0.7 });
+    m.beat("stomp", bars, places);
+  };
+  const snare = (bars, places, g = 1) => {
+    m.beat("snare", bars, places);
+    m.beat("smack", bars, places, { g: g * 1.35 });
+  };
+  // virada de um compasso, da caixa para o tambor mais grave
+  const fill = (bar) => {
+    snare([bar], [8, 9, 10], 0.8);
+    drum(bar, [11, 12], HIGH);
+    drum(bar, [13, 14], MID);
+    drum(bar, [15], LOW);
+  };
+
+  // abertura: só bateria, com a guitarra marcando os golpes
+  kick([DRUMS], [0, 3, 6, 8, 10]);
+  snare([DRUMS], [4, 12]);
+  drum(DRUMS, [1, 2], HIGH);
+  drum(DRUMS, [5, 7], MID);
+  drum(DRUMS, [13, 14], MID);
+  drum(DRUMS, [15], LOW);
+  snare([DRUMS + 1], [0, 1, 2, 3]);
+  drum(DRUMS + 1, [4, 5, 6, 7], HIGH);
+  drum(DRUMS + 1, [8, 9, 10, 11], MID);
+  drum(DRUMS + 1, [12, 13], LOW);
+  kick([DRUMS + 1], [0, 4, 8, 12, 14, 15]);
+  m.melody("power", DRUMS, ["D3:2 -:4 D3:2 -:4 F3:2 G3:2", "A3:3 -:9 A3:2 C4:2"], { g: 0.9 });
+
+  // riff: a subida do tema entre notas abafadas
+  const riff = [
+    "D3:1 D3:1 A3:2 D3:1 D3:1 D4:2 D3:1 D3:1 E4:2 F4:4",
+    "D3:1 D3:1 F3:2 D3:1 D3:1 G3:2 D3:1 D3:1 G#3:2 G3:2 F3:2",
+    "D3:1 D3:1 A3:2 D3:1 D3:1 D4:2 D3:1 D3:1 E4:2 F4:4",
+    "Bb3:1 Bb3:1 D4:2 C4:1 C4:1 E4:2 A3:2 A3:2 C#4:4",
+  ];
+  m.melody("power", RIFF, riff, { g: 0.95 });
+  m.bassline(
+    "bass",
+    RIFF,
+    ["Dm", "Dm", "Dm", "Bb"],
+    [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, 0, 2]),
+    { g: 0.5 },
   );
-  m.harmonize("guitar", "guitar", 12, B, { g: 0.7 });
+  kick(range(RIFF, FIRST), [0, 3, 8, 10, 11]);
+  snare(range(RIFF, FIRST), [4, 12]);
+  fill(FIRST - 1);
+
+  // tema, parte A: nota por nota, na guitarra solo
   const chug = [
-    [0, 0, 4],
-    [4, 0, 1],
+    [0, 0, 2],
+    [2, 0, 1],
+    [3, 0, 1],
+    [4, 0, 2],
     [6, 0, 1],
     [7, 0, 1],
-    [10, 0, 2],
+    [8, 0, 2],
+    [10, 0, 1],
+    [11, 0, 1],
     [12, 0, 1],
-    [14, 0, 1],
-    [15, 0, 1],
+    [14, 0, 2],
   ];
-  m.bassline("power", 4, [...A, ...B], chug, { low: 45, g: 0.7 });
-  m.bassline("bass", 4, [...A, ...B], chug, { g: 0.6 });
-  // o final do tema: a guitarra limpa dedilha e cresce até o riff voltar
-  m.arpeggio("pluck", 20, C, { grow: true });
-  m.bassline("bass", 20, C, [[0, 0, 12]]);
-  m.bassline("power", 22, C.slice(2), [[0, 0, 14]], { low: 45, g: 0.6 });
-  // bateria arrastada: bumbo no começo, caixa só no meio do compasso
-  const band = range(0, 20);
-  m.beat("kick", band, [0, 3, 10], { g: 0.75 });
-  m.beat("snare", band, [8]);
-  m.beat("clap", band, [8], { g: 0.6 });
-  m.beat("hat", band, [0, 4, 8, 12], { d: 2 });
-  m.beat("hat", band, [2, 3, 6, 7, 10, 11, 14, 15], { d: 1 });
-  m.beat("kick", range(20, 24), [0, 8]);
-  m.beat("hat", range(20, 24), [4, 12], { d: 2 });
-  m.beat("snare", [3, 11, 19], [12, 14, 15]);
-  m.beat("snare", [23], [8, 11, 12, 14, 15]);
-  m.beat("crash", [0, 4, 12], [0]);
-  m.put(10 * BAR, { v: "crowd", d: 32, g: 0.8 });
-  m.put(22 * BAR, { v: "crowd", d: 32, g: 0.8 });
+  const eighths = [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, 0, 2]);
+  m.melody("solo", FIRST, LEAD.slice(0, 8), { g: 1.15 });
+  m.harmonize("solo", "solo", FIRST + 4, A.slice(4), { g: 0.55 });
+  m.bassline("power", FIRST, A, chug, { low: 45, g: 0.55 });
+  m.bassline("bass", FIRST, A, eighths, { g: 0.5 });
+  kick(range(FIRST, FIRST + 4), [0, 6, 8, 10]);
+  kick(range(FIRST + 4, DUEL), [0, 2, 3, 6, 8, 10, 11, 14]);
+  snare(range(FIRST, DUEL), [4, 12]);
+  fill(FIRST + 3);
+  fill(DUEL - 1);
+
+  // duelo: a guitarra provoca em meio compasso e a bateria responde na outra metade
+  m.melody("power", DUEL, [
+    "D3:1 D3:1 F3:2 G3:2 G#3:2 -:8",
+    "D3:1 D3:1 F3:2 G3:2 F3:2 -:8",
+    "D3:1 D3:1 F3:2 G3:2 G#3:2 -:8",
+    "A3:2 C4:2 C#4:4 A3:4 C#4:4",
+  ]);
+  m.melody("solo", DUEL, ["-:8 -:8", "-:14 A5:1 C6:1", "D6:8 -:8", "-:4 E5:1 G5:1 A5:1 C#6:1 E6:8"], {
+    g: 1,
+  });
+  kick(range(DUEL, DUEL + 3), [0, 4]);
+  drum(DUEL, [8, 9], HIGH, 1.15);
+  drum(DUEL, [10, 11], MID, 1.15);
+  snare([DUEL], [12, 14]);
+  kick([DUEL], [13, 15]);
+  snare([DUEL + 1], [8, 9, 11, 12]);
+  kick([DUEL + 1], [10, 13]);
+  drum(DUEL + 1, [14, 15], LOW, 1.15);
+  drum(DUEL + 2, [8, 10, 12], HIGH, 1.15);
+  drum(DUEL + 2, [9, 11, 13], LOW, 1.15);
+  snare([DUEL + 2], [14, 15]);
+  kick([DUEL + 3], [0, 2, 4, 6, 8, 10, 12, 14]);
+  snare([DUEL + 3], [4, 8, 10, 12, 13, 14, 15]);
+
+  // tema, parte B: duas guitarras e bumbo dobrado
+  m.melody("solo", SECOND, LEAD.slice(8, 16), { g: 1.15 });
+  m.harmonize("solo", "solo", SECOND, B, { g: 0.65 });
+  m.bassline("power", SECOND, B, chug, { low: 45, g: 0.6 });
+  m.bassline("bass", SECOND, B, eighths, { g: 0.5 });
+  kick(range(SECOND, SOLO), [0, 2, 3, 6, 7, 8, 10, 11, 14, 15]);
+  snare(range(SECOND, SOLO), [4, 12]);
+  fill(SECOND + 3);
+  fill(SOLO - 1);
+
+  // solo
+  m.melody(
+    "solo",
+    SOLO,
+    [
+      "D5:1 F5:1 A5:1 D6:1 C6:1 A5:1 F5:1 A5:1 G5:1 F5:1 D5:1 F5:1 A5:2 D6:2",
+      "F6:3 E6:1 D6:2 C6:2 A5:1 C6:1 A5:1 G5:1 F5:1 G5:1 F5:1 D5:1",
+      "Bb5:1 D6:1 G6:2 F6:1 D6:1 Bb5:1 D6:1 C6:1 Bb5:1 G5:1 Bb5:1 D6:4",
+      "C#6:1 E6:1 A5:1 C#6:1 E6:1 G6:1 E6:1 C#6:1 A6:4 G6:2 E6:2",
+      "Bb5:2 D6:2 F6:4 C6:2 E6:2 G6:4",
+      "A6:12 -:4",
+    ],
+    { g: 1.2 },
+  );
+  m.bassline("power", SOLO, ["Dm", "Dm", "Gm", "A"], chug, { low: 45, g: 0.55 });
+  m.bassline("bass", SOLO, ["Dm", "Dm", "Gm", "A"], eighths, { g: 0.5 });
+  kick(range(SOLO, END), [0, 2, 3, 6, 8, 10, 11, 14]);
+  snare(range(SOLO, END), [4, 12]);
+  fill(SOLO + 1);
+
+  // subida e virada final, que cai na abertura
+  m.melody("power", END, ["Bb3:4 Bb3:4 C4:4 C4:4", "A3:4 A3:4 A3:2 A3:2 C#4:2 -:2"]);
+  m.melody("bass", END, ["Bb2:8 C3:8", "A2:12 -:4"], { g: 0.5 });
+  kick([END], [0, 4, 8, 12]);
+  snare([END], [2, 6, 10, 14, 15]);
+  kick([END + 1], [0, 2, 4, 6, 8, 10, 12, 14]);
+  snare([END + 1], [0, 1, 2, 3, 4, 5], 0.9);
+  drum(END + 1, [6, 7, 8], HIGH, 1.2);
+  drum(END + 1, [9, 10, 11], MID, 1.2);
+  drum(END + 1, [12, 13, 14, 15], LOW, 1.2);
+
+  // pratos
+  const hats = [...range(RIFF, SECOND - 1), ...range(SOLO, END)].filter((bar) => bar < DUEL || bar >= SOLO);
+  m.beat("hat", hats, [0, 2, 4, 6, 8, 10, 12, 14], { d: 1 });
+  m.beat("shaker", hats, [0, 4, 8, 12], { g: 1.4 });
+  m.beat("ride", range(SECOND, SOLO), [0, 2, 4, 6, 8, 10, 12, 14], { g: 1.6 });
+  m.beat(
+    "crash",
+    [DRUMS, RIFF, RIFF + 2, FIRST, FIRST + 4, DUEL, SECOND, SECOND + 2, SECOND + 4, SECOND + 6],
+    [0],
+  );
+  m.beat("crash", [SOLO, SOLO + 2, END, END + 1], [0], { g: 1.5 });
+  m.beat("crash", [DUEL + 3], [0, 8], { g: 1.5 });
+  m.put((DUEL - 2) * BAR, { v: "crowd", d: 32 });
+  m.put(END * BAR, { v: "crowd", d: 32 });
   m.rally();
   return finish(m);
 }

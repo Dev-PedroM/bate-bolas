@@ -92,6 +92,33 @@ export function createSynth(ac, out) {
   }
 
   const vol = (e) => e.g ?? 1; // volume da nota: 1 é o normal
+  // Notas somadas passando pela distorção e por uma caixa de guitarra. Devolve os osciladores
+  function amp(intervals, n, at, length, volume, { side, cutoff, hold }) {
+    const drive = ac.createWaveShaper();
+    const cut = ac.createBiquadFilter();
+    const cab = ac.createBiquadFilter();
+    const g = ac.createGain();
+    drive.curve = crunch;
+    cut.type = "highpass"; // tira a sobra de grave que a distorção cria
+    cut.frequency.value = 80;
+    cab.type = "lowpass";
+    cab.frequency.value = cutoff;
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(volume, at + 0.005);
+    g.gain.setValueAtTime(volume, at + length * hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    drive.connect(cut).connect(cab).connect(g).connect(pan(side));
+    return intervals.map((above) => {
+      const o = ac.createOscillator();
+      o.setPeriodicWave(pulseWave(ac));
+      o.frequency.setValueAtTime(hertz(n + above), at);
+      o.connect(drive);
+      o.start(at);
+      o.stop(at + length + 0.02);
+      return o;
+    });
+  }
   const voices = {
     lead(e, at, step) {
       const f = hertz(e.n);
@@ -215,40 +242,52 @@ export function createSynth(ac, out) {
     power(e, at, step) {
       const muted = e.d === 1;
       const length = e.d * step * (muted ? 0.8 : 0.95);
-      for (const side of [-0.6, 0.6]) {
-        const drive = ac.createWaveShaper();
-        const cut = ac.createBiquadFilter();
-        const cab = ac.createBiquadFilter();
-        const g = ac.createGain();
-        const volume = 0.05 * vol(e);
-        drive.curve = crunch;
-        cut.type = "highpass"; // tira a sobra de grave que a distorção cria
-        cut.frequency.value = 80;
-        cab.type = "lowpass";
-        cab.frequency.value = muted ? 1300 : 3200;
-        g.gain.value = 0;
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.linearRampToValueAtTime(volume, at + 0.005);
-        g.gain.setValueAtTime(volume, at + length * (muted ? 0.15 : 0.7));
-        g.gain.exponentialRampToValueAtTime(0.0001, at + length);
-        for (const above of [0, 7, 12]) {
-          const o = ac.createOscillator();
-          o.setPeriodicWave(pulseWave(ac));
-          o.frequency.setValueAtTime(hertz(e.n + above), at);
+      for (const side of [-0.6, 0.6])
+        for (const o of amp([0, 7, 12], e.n, at, length, 0.05 * vol(e), {
+          side,
+          cutoff: muted ? 1300 : 3200,
+          hold: muted ? 0.15 : 0.7,
+        }))
           o.detune.value = side * 10;
-          o.connect(drive);
-          o.start(at);
-          o.stop(at + length + 0.02);
-        }
-        drive.connect(cut).connect(cab).connect(g).connect(pan(side));
-      }
     },
-    // guitarra limpa, dedilhada
-    pluck: (e, at, step) =>
-      tone("pulse", hertz(e.n), at, step * 2.2, 0.06 * vol(e), { side: e.p, cutoff: 3000, hold: 0.05 }),
+    // guitarra solo com distorção: sustenta mais, chega puxada de baixo e treme nas notas longas
+    solo(e, at, step) {
+      const f = hertz(e.n);
+      const length = e.d * step * 0.97;
+      for (const [side, late, k] of [
+        [-0.12, 0, 1],
+        [0.5, step * 3, 0.2], // eco
+      ])
+        for (const o of amp([0], e.n, at + late, length, 0.085 * k * vol(e), {
+          side,
+          cutoff: 4300,
+          hold: 0.85,
+        })) {
+          if (e.d < 3) continue;
+          for (const [i, bend] of [0.944, 0.972, 1].entries())
+            o.frequency.setValueAtTime(f * bend, at + late + i * 0.03);
+          for (let t = 0.28, i = 0; t < length; t += 0.04, i++)
+            o.frequency.setValueAtTime(f * [1, 1.012, 1, 0.988][i % 4], at + late + t);
+        }
+    },
     clap(e, at) {
       for (const late of [0, 0.012, 0.026]) hiss("bandpass", 1700, at + late, 0.1, 0.1 * vol(e));
     },
+    // reforços da bateria de rock, tocados junto com kick e snare: o estalo do bumbo e o corpo da caixa
+    stomp(e, at) {
+      tone("triangle", 190, at, 0.09, 0.12 * vol(e), { to: 60, hold: 0.1 });
+      hiss("bandpass", 3200, at, 0.025, 0.09 * vol(e));
+    },
+    smack(e, at) {
+      hiss("bandpass", 2100, at, 0.2, 0.15 * vol(e));
+      tone("triangle", 330, at, 0.07, 0.09 * vol(e), { to: 180, hold: 0.1 });
+    },
+    // tambor de rock, afinado em n
+    drum(e, at) {
+      tone("triangle", e.n * 1.5, at, 0.22, 0.13 * vol(e), { to: e.n * 0.75, side: e.p, hold: 0.12 });
+      hiss("bandpass", 900, at, 0.06, 0.08 * vol(e));
+    },
+    ride: (e, at) => hiss("bandpass", 8200, at, 0.16, 0.05 * vol(e)),
     tom: (e, at) => tone("sine", e.n, at, 0.16, 0.1 * vol(e), { to: e.n * 0.6, side: e.p, hold: 0.1 }),
     taiko(e, at) {
       tone("sine", 130, at, 0.32, 0.17 * vol(e), { to: 52, side: e.p, hold: 0.1 });
