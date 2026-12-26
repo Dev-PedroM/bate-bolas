@@ -10,9 +10,6 @@
   display: none;
 }
 @media (orientation: portrait) and (max-width: 560px) {
-  #stadium {
-    opacity: 0.1;
-  }
   #area {
     width: calc(100% - 12px);
   }

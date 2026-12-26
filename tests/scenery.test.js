@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { OPPONENTS } from "../src/config.js";
+import { makeSheet } from "../src/ui/scenery-kit.js";
+import { SCENES } from "../src/ui/scenery.js";
+
+const mood = (o) => ({
+  beats: 8.4,
+  beat: 0.5,
+  heard: () => ({ age: 0.1, n: 60 }),
+  hype: 0,
+  scorer: 0,
+  still: false,
+  calm: false,
+  score: [3, 2],
+  damage: 0,
+  since: () => -1,
+  won: -1,
+  winner: undefined,
+  up: false,
+  jump: () => 0,
+  ...o,
+});
+
+describe("cenários da campanha", () => {
+  it("cada oponente tem o seu", () => {
+    for (const o of OPPONENTS) expect([o.m, !!SCENES[o.m]]).toEqual([o.m, true]);
+  });
+  it.each(Object.keys(SCENES))("%s desenha em qualquer tela, sem ofuscar a bola", (k) => {
+    for (const [w, h] of [
+      [256, 122],
+      [110, 238],
+      [264, 122],
+      [40, 40],
+    ]) {
+      const s = makeSheet(w, h);
+      SCENES[k].still(s);
+      for (const m of [
+        mood(),
+        mood({ still: true, score: [6, 6] }),
+        mood({ hype: 0.6, up: true, damage: 1, jump: () => 2, since: (p) => 3 - p / 2 }),
+        mood({ won: 1.4, winner: 0, score: [7, 1], since: () => 2 }),
+        mood({ winner: 1, score: [1, 7] }),
+      ])
+        for (let t = 0; t < 12; t += 1.7) SCENES[k].live(s, t, { ...m, beats: t * 2.3 });
+      expect(s.buf.every((v) => v >= 0 && v <= 0.85)).toBe(true);
+      // média baixa: fundo discreto (a de 40 por 40 só confere que nada quebra)
+      if (w > 40) expect(s.buf.reduce((a, v) => a + v, 0) / s.buf.length).toBeLessThan(0.2);
+      expect(s.buf.some((v) => v > 0.1)).toBe(true);
+    }
+  });
+});

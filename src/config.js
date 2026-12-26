@@ -80,9 +80,9 @@ export const OPPONENTS = [
     d: "Manda a bola lá em E MÃ SSACHUSSETS",
     x: { aim: 0.85 },
   },
-  { n: "PRAIEIRO", m: "praieiro", lv: "dificil", d: "Barra pesada, mas devagar", x: { pc: 115, ai: 540 } },
+  { n: "CLASH", m: "praieiro", lv: "dificil", d: "Barra pesada, mas devagar", x: { pc: 115, ai: 540 } },
   {
-    n: "NEGÃO",
+    n: "KAISER",
     m: "negao",
     lv: "dificil",
     d: "Barra menor, muito veloz e bom de mira.",

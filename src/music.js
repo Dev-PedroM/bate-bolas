@@ -81,6 +81,30 @@ function tick() {
   }
 }
 
+// Em que ponto da música estamos, em passos da partitura: para os cenários acompanharem as notas.
+// Sem som, a partitura anda pelo relógio.
+function position(seconds) {
+  const track = chooseTrack();
+  const step = 15 / (track.bpm ?? (S.level === "extremo" ? TEMPO.extreme : TEMPO.match)); // segundos por passo
+  const length = track.steps.length;
+  const on = current === track && nextTime && wanted();
+  const pos = on ? next - (nextTime - audioContext().currentTime) / step : seconds / step;
+  return { track, step, pos: ((pos % length) + length) % length };
+}
+// Tempos (batidas) desde o começo da música
+export const beatsAt = (seconds) => position(seconds).pos / 4;
+// Última nota tocada por um dos instrumentos: { age: segundos atrás, n: nota }
+export function heard(seconds, ...voices) {
+  const { track, step, pos } = position(seconds);
+  const length = track.steps.length;
+  for (let back = 0; back < 24; back++) {
+    const i = Math.floor(pos) - back;
+    const e = track.steps[(i + length) % length].find((v) => voices.includes(v.v));
+    if (e) return { age: (pos - i) * step, n: e.n };
+  }
+  return { age: 99 };
+}
+
 // Recomeça a música da tela atual, do passo pedido
 export function restartMusic(from = 0) {
   current = null;

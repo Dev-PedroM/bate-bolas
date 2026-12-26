@@ -261,7 +261,7 @@ function balaruffas() {
   return finish(m);
 }
 
-// PRAIEIRO: o tema virado em rock pesado e arrastado, na guitarra 8-bit. A caixa bate uma vez só por compasso,
+// CLASH: o tema virado em rock pesado e arrastado, na guitarra 8-bit. A caixa bate uma vez só por compasso,
 // metade das outras músicas, e os passos ímpares atrasam. Abre com um riff próprio, que desce de meio em meio tom;
 // depois a guitarra canta a melodia do tema, e na parte B entra uma segunda guitarra.
 function praieiro() {
@@ -338,7 +338,7 @@ function praieiro() {
   return finish(m);
 }
 
-// NEGÃO: orquestra de cinema. O motivo chega devagar nos metais, sobre cordas que não param; na parte B ele toma
+// KAISER: orquestra de cinema. O motivo chega devagar nos metais, sobre cordas que não param; na parte B ele toma
 // a quadra inteira, e na C vira golpes curtos e exatos, de quem não erra.
 function negao() {
   const m = sheet(24, { bpm: 152, gain: 0.88 });
