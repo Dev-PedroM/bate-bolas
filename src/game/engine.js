@@ -35,9 +35,10 @@ import {
 import { movePaddle } from "../input.js";
 import { netTick, send, sendBall } from "../online.js";
 import { throwConfetti } from "../ui/confetti.js";
+import { startFinale } from "../ui/finale.js";
 import { renderRecords, renderSets, announce } from "../ui/hud.js";
 import { draw } from "../ui/render.js";
-import { renderCampaignBar, showMessage, showOpponent, showScreen } from "../ui/screens.js";
+import { renderCampaignBar, showMessage, showOpponent } from "../ui/screens.js";
 import { applyTheme } from "../ui/theme.js";
 import { clamp, save } from "../utils.js";
 
@@ -176,7 +177,7 @@ export function finishMatch(i, dead) {
     showMessage("Você perdeu", `${placar} contra o computador`, "Jogar de novo");
     return;
   }
-  // no fim da campanha, os confetes esperam a foto do campeão
+  // no fim da campanha não há confetes aqui: a barra do último oponente explode, e a cena do campeão entra
   if (S.mode !== "camp" || S.stage < OPPONENTS.length - 1) throwConfetti();
   if (S.mode === "arcade") {
     S.records[S.level].w++;
@@ -188,7 +189,8 @@ export function finishMatch(i, dead) {
   if (S.stage >= OPPONENTS.length) {
     S.stage = 0;
     save("bb-camp2", 0);
-    showScreen("champ");
+    announce(`Você venceu ${beat}!`);
+    startFinale();
     return;
   }
   save("bb-camp2", S.stage);

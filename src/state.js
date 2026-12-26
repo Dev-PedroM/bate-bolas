@@ -23,6 +23,7 @@ export const S = {
   score: [0, 0],
   sets: [0, 0], // sets ganhos na partida
   rally: 0,
+  blown: false, // a barra do último oponente explodiu (ui/finale.js)
   // s: velocidade sem poderes, by: quem rebateu por último, f: super força, c: aceleração vertical (bola curva)
   ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 },
   trail: [],

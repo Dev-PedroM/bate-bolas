@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CURVE_MAX_SLOPE,
   DECOY_GAP,
@@ -17,7 +17,7 @@ import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
 import { barHeight, isHidden, powerKinds, powerPool } from "../src/game/rules.js";
-import { clearPowers, givePower, tickPanel } from "../src/dev/panel.js";
+import { beatLast, clearPowers, givePower, skipOpponent, tickPanel } from "../src/dev/panel.js";
 import { chooseTrack, startMusic } from "../src/music.js";
 import "../src/ui/controls.js";
 import { CAMPAIGN_MUSIC } from "../src/music-campaign.js";
@@ -25,7 +25,8 @@ import { steps } from "../src/music-score.js";
 import { connectionLost, receive } from "../src/online.js";
 import { S } from "../src/state.js";
 import { openNamesDialog } from "../src/ui/names.js";
-import { chooseLevel, enterMode } from "../src/ui/screens.js";
+import { cascade, T as FINALE } from "../src/ui/finale.js";
+import { chooseLevel, enterMode, showScreen } from "../src/ui/screens.js";
 
 const play = (mode, level) => {
   enterMode(mode);
@@ -457,12 +458,85 @@ describe("campanha", () => {
     scorePoint(1);
     expect(S.stage).toBe(0);
   });
-  it("o último oponente leva à tela de campeão", () => {
-    S.stage = OPPONENTS.length - 1;
-    play("camp");
-    S.score = [6, 0];
-    scorePoint(0);
-    expect(S.screen).toBe("champ");
+  describe("vitória sobre o último oponente", () => {
+    const shown = (id) => !document.getElementById(id).hidden;
+    const later = (s) => {
+      const at = performance.now() + s * 1000;
+      vi.spyOn(performance, "now").mockReturnValue(at);
+    };
+    const beat = () => {
+      S.stage = OPPONENTS.length - 1;
+      S.musicFrom = 5;
+      document.getElementById("conf").hidden = true; // sobra dos testes anteriores
+      play("camp");
+      S.score = [6, 0];
+      scorePoint(0);
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it("a barra explode, sem confetes, e depois entra a tela de campeão", async () => {
+      beat();
+      expect(S).toMatchObject({ screen: "game", phase: "end", blown: true, stage: 0 });
+      expect([shown("blast"), shown("conf"), shown("msg")]).toEqual([true, false, false]);
+      S.playAction(); // o espaço não começa outra partida
+      expect(S.phase).toBe("end");
+      later(FINALE.fim + 0.1);
+      await vi.waitFor(() => expect(S.screen).toBe("champ"));
+      expect(S).toMatchObject({ blown: false, musicFrom: 5 });
+      expect(shown("blast")).toBe(false);
+    });
+    it("sair pelo Menu no meio cancela a cena", async () => {
+      beat();
+      showScreen("home");
+      await vi.waitFor(() => expect(shown("blast")).toBe(false));
+      later(FINALE.fim + 0.1);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(S).toMatchObject({ screen: "home", blown: false, musicFrom: 5 });
+    });
+    it("a cascata começa na barra e termina com a tela toda preta", () => {
+      const at = (t) => Array.from({ length: 40 }, (_, x) => cascade(x, t, 40, 36));
+      expect(Math.max(...at(FINALE.cascata))).toBe(0);
+      const half = at((FINALE.cascata + FINALE.preto) / 2);
+      expect(half[36]).toBeGreaterThan(half[0]);
+      expect(Math.min(...at(FINALE.preto))).toBe(1);
+      expect(FINALE.fim).toBeGreaterThan(FINALE.preto);
+    });
+    it("pular no painel avança um oponente por vez, até a explosão do último", () => {
+      const saved = () => localStorage.getItem("bb-camp2");
+      enterMode("arcade");
+      skipOpponent(); // fora da campanha não faz nada
+      expect(S).toMatchObject({ mode: "arcade", stage: 0 });
+      play("camp");
+      S.score = [2, 5];
+      skipOpponent(); // no meio da partida
+      expect(S).toMatchObject({ stage: 1, rival: OPPONENTS[1].m, phase: "menu", score: [0, 0] });
+      expect(saved()).toBe("1");
+      startMatch();
+      S.score = [6, 0];
+      scorePoint(0);
+      skipOpponent(); // depois da vitória, só apresenta o próximo
+      expect(S).toMatchObject({ stage: 2, rival: OPPONENTS[2].m });
+      startMatch();
+      S.score = [0, 6];
+      scorePoint(1);
+      skipOpponent(); // depois da derrota, segue em frente
+      expect(S.stage).toBe(3);
+      skipOpponent();
+      expect(S).toMatchObject({ stage: 4, blown: false });
+      skipOpponent();
+      expect(S).toMatchObject({ stage: 0, blown: true, phase: "end" });
+      skipOpponent(); // durante a explosão, nada muda
+      expect(S).toMatchObject({ stage: 0, blown: true });
+      expect(saved()).toBe("0");
+      showScreen("home");
+    });
+    it("o botão do painel mostra a cena sem mexer no progresso", () => {
+      S.stage = 2;
+      beatLast();
+      expect(S).toMatchObject({ blown: true, stage: 2 });
+      expect(localStorage.getItem("bb-camp2")).toBe("2");
+      showScreen("home");
+    });
   });
 });
 

@@ -8,6 +8,20 @@
   opacity: 0.15; /* todos os fundos: estádio e cenários da campanha */
   pointer-events: none;
 }
+/* Vitória sobre o último oponente (ui/finale.js): a cena por cima e o tremor da tela */
+#blast {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+#area.blast {
+  overflow-y: clip; /* o tremor não cria barra de rolagem */
+}
+#area.blast > * {
+  translate: var(--shake, 0 0);
+}
 /* Jogo */
 #area {
   min-height: 100%;
