@@ -110,7 +110,7 @@ requestAnimationFrame(frame);
 addEventListener("resize", openScene);
 
 // ----- Opacidade do fundo -----
-export const OPACITY = 15; // % de fábrica
+export const OPACITY = 25; // % de fábrica
 export const validOpacity = (v) => (Number.isFinite(v) ? clamp(Math.round(v), 0, 100) : OPACITY);
 
 function showOpacity(v) {
