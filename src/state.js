@@ -59,6 +59,10 @@ export const S = {
   heroName: cleanName(load("bb-name", "")),
   duoNames: [0, 1].map((i) => cleanName(load("bb-duo", [])?.[i])),
   noPowers: load("bb-nopow", false) === true,
+  // Mapa do DUELO e do ONLINE, em game/maps.js: o que está valendo, a escolha (pode ser o sorteio) e se já se jogou nele
+  map: "arena",
+  mapPick: "arena",
+  mapUsed: false,
   bySets: load("bb-sets", false) === true, // no ONLINE vale a escolha de quem criou a sala (S.net.bySets)
   music: true, // lida em music.js
   rival: null, // música do oponente que está na tela

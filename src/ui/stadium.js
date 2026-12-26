@@ -6,6 +6,7 @@ import { beatsAt, heard } from "../music.js";
 import { reducedMotion } from "./confetti.js";
 import { makeSheet } from "./scenery-kit.js";
 import { SCENES } from "./scenery.js";
+import { currentMap } from "../game/maps.js";
 import { $, clamp, load, save } from "../utils.js";
 
 const FPS = 20;
@@ -25,7 +26,7 @@ let ended = -1; // quando a partida acabou
 export function chooseScene() {
   if (S.screen !== "game") return null;
   if (S.mode === "camp") return SCENES[S.rival] ? S.rival : null;
-  return S.mode === "pvp" ? "arena" : "treino"; // o ONLINE também é pvp
+  return S.mode === "pvp" ? currentMap() : "treino"; // o ONLINE também é pvp
 }
 
 function forget() {
@@ -93,6 +94,55 @@ function mood(t) {
   };
 }
 
+// Pinta os tons da folha num contexto do mesmo tamanho
+function paint(ctx, from, image) {
+  const d = image.data;
+  for (let i = 0; i < from.buf.length; i++) {
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255;
+    d[i * 4 + 3] = Math.min(BRIGHTEST, from.buf[i] * STRENGTH) * 255;
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+// Miniatura de um cenário, parada no começo da partida, com a quadra no meio
+const CALM = {
+  beats: 0,
+  beat: 0.7,
+  heard: () => ({ age: 99, n: 60 }),
+  hype: 0,
+  scorer: 0,
+  still: false,
+  calm: true,
+  score: [0, 0],
+  damage: 0,
+  since: () => -1,
+  won: -1,
+  winner: undefined,
+  up: false,
+  jump: () => 0,
+};
+export function drawPreview(name, canvas) {
+  const s = makeSheet(192, 108);
+  SCENES[name].still(s);
+  SCENES[name].live(s, performance.now() / 1000, CALM);
+  canvas.width = s.w;
+  canvas.height = s.h;
+  const ctx = canvas.getContext("2d");
+  paint(ctx, s, ctx.createImageData(s.w, s.h));
+  const [w, h] = [80, 50];
+  const [x, y] = [(s.w - w) / 2, 26];
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = "#fff";
+  for (let j = 2; j < h; j += 5) ctx.fillRect(s.w / 2, y + j, 1, 3);
+  ctx.fillRect(x + 3, y + 18, 1, 11);
+  ctx.fillRect(x + w - 4, y + 24, 1, 11);
+  ctx.fillRect(x + 52, y + 15, 2, 2);
+  openScene(); // os cenários guardam peças entre os quadros: refaz as do que está na tela
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const wanted = chooseScene();
@@ -106,15 +156,10 @@ function frame(now) {
   const t = now / 1000;
   sheet.buf.set(still);
   SCENES[scene].live(sheet, t, mood(t));
-  const d = image.data;
-  for (let i = 0; i < sheet.buf.length; i++) {
-    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255;
-    d[i * 4 + 3] = Math.min(BRIGHTEST, sheet.buf[i] * STRENGTH) * 255;
-  }
   const canvas = $("stadium");
   const ctx = canvas.getContext("2d");
-  if (!small) return ctx.putImageData(image, 0, 0);
-  small.getContext("2d").putImageData(image, 0, 0);
+  if (!small) return paint(ctx, sheet, image);
+  paint(small.getContext("2d"), sheet, image);
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(small, 0, 0, canvas.width, canvas.height);

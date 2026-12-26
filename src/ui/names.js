@@ -1,4 +1,5 @@
 import { S } from "../state.js";
+import { openMaps } from "../ui/maps.js";
 import { enterMode } from "../ui/screens.js";
 import { $, cleanName, markPick, onPick, save } from "../utils.js";
 
@@ -28,6 +29,12 @@ onPick($("nm-s"), (v) => (pickSets = v));
 
 $("nm-f").onsubmit = (e) => {
   e.preventDefault();
+  // no DUELO, falta o mapa: Voltar cai de novo nesta caixa
+  if ($("names").dataset.m === "pvp") openMaps("Jogar", start);
+  else start();
+};
+
+function start() {
   const m = $("names").dataset.m;
   if (m === "pvp") {
     S.duoNames = [cleanName($("nm1").value), cleanName($("nm2").value)];
@@ -42,6 +49,6 @@ $("nm-f").onsubmit = (e) => {
   }
   $("names").close();
   enterMode(m);
-};
+}
 
 $("nm-x").onclick = () => $("names").close();

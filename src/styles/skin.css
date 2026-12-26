@@ -433,6 +433,7 @@ header button:not(.hit) {
 }
 #nm-f h2,
 .net h2,
+#maps h2,
 #guide h2 {
   display: flex;
   align-items: center;
@@ -441,7 +442,7 @@ header button:not(.hit) {
   text-shadow: var(--shadow);
   border: 0;
 }
-:is(#nm-f, .net, #guide) h2::after {
+:is(#nm-f, .net, #maps, #guide) h2::after {
   content: "";
   flex: 1;
   min-width: 30px;
@@ -607,7 +608,8 @@ header button:not(.hit) {
     padding-block: 8px;
   }
   #nm-f h2,
-  .net h2 {
+  .net h2,
+  #maps h2 {
     font-size: 22px;
   }
   .fld input {

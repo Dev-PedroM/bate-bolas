@@ -4,7 +4,7 @@ import { togglePause } from "./game/match.js";
 import { barHeight, isActive, isExtreme, isPvp } from "./game/rules.js";
 import { mouseTarget, TOUCH_GAIN } from "./sensitivity.js";
 import { canvas } from "./ui/render.js";
-import { $, clamp } from "./utils.js";
+import { clamp } from "./utils.js";
 
 // Barra controlada por uma pessoa: teclado, mouse ou toque
 export const keys = {};
@@ -31,7 +31,7 @@ matchMedia("(orientation:landscape)").addEventListener("change", () => {
 export const MOVE_KEYS = ["w", "s", "arrowup", "arrowdown"];
 
 addEventListener("keydown", (e) => {
-  if (S.screen !== "game" || $("guide").open || e.target.type === "range") return;
+  if (S.screen !== "game" || document.querySelector("dialog[open]") || e.target.type === "range") return;
   const k = e.key.toLowerCase();
   if (MOVE_KEYS.includes(k)) {
     keys[k] = true;

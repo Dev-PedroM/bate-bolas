@@ -2,12 +2,14 @@ import { S } from "../state.js";
 import { beep } from "../audio.js";
 import { H, TICK } from "../config.js";
 import { serve } from "../game/engine.js";
+import { mapForMatch } from "../game/maps.js";
 import { resetPowers } from "../game/powers.js";
 import { withSets } from "../game/rules.js";
 import { drags } from "../input.js";
 import { send } from "../online.js";
 import { stopConfetti } from "../ui/confetti.js";
 import { renderSets } from "../ui/hud.js";
+import { showMapButton } from "../ui/maps.js";
 import { showMessage } from "../ui/screens.js";
 import { $, save } from "../utils.js";
 
@@ -54,10 +56,12 @@ export function startMatch() {
     save("bb-camp2", S.stage ? -1 : 0);
     S.abandoned = false;
   }
+  mapForMatch();
+  showMapButton();
   resetMatch();
   serve(Math.random() < 0.5 ? -1 : 1);
   S.delay = 0;
-  if (S.net) send({ t: "start", lv: S.level, noPow: S.net.noPow, bySets: S.bySets });
+  if (S.net) send({ t: "start", lv: S.level, noPow: S.net.noPow, bySets: S.bySets, map: S.map });
   runMatch();
 }
 

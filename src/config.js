@@ -91,6 +91,17 @@ export const OPPONENTS = [
   { n: "JOSÉLIO", m: "joselio", lv: "extremo", d: "Boa sorte." },
 ];
 
+// Mapas do DUELO e do ONLINE: cada chave é um cenário de ui/scenery.js
+export const MAPS = {
+  arena: "Arena",
+  treino: "Quadra",
+  ralezito: "Rua",
+  balaruffas: "Museu",
+  praieiro: "Show",
+  negao: "Batalha",
+  joselio: "Tempestade",
+};
+
 // Poderes: duração, raio da bolinha, tempo que a bolinha fica na quadra
 export const POWER_TIME = 7;
 

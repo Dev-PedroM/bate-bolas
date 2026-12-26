@@ -105,11 +105,19 @@
       </div>
       <div id="info">
         <span id="help"></span><span id="turn">Deite o celular para jogar com a quadra maior.</span
-        ><span id="pw"></span><span id="rec"></span><button id="powsw" hidden></button
-        ><button id="rules">Regras e poderes</button><button id="reset">Recomeçar campanha</button>
+        ><span id="pw"></span><span id="rec"></span><button id="mapsw" hidden></button
+        ><button id="powsw" hidden></button><button id="rules">Regras e poderes</button
+        ><button id="reset">Recomeçar campanha</button>
       </div>
     </main>
 
+    <!-- antes das outras caixas: abre por cima delas, e skin.js marca a primeira caixa aberta -->
+    <dialog id="maps" aria-labelledby="mp-t">
+      <h2 id="mp-t">Escolha o mapa</h2>
+      <div id="mp-list" role="group" aria-label="Mapas"></div>
+      <p id="mp-say" class="sr" role="status"></p>
+      <div class="btns"><button id="mp-ok" class="main">Jogar</button><button id="mp-x">Voltar</button></div>
+    </dialog>
     <dialog id="guide" aria-labelledby="g-t">
       <h2 id="g-t"></h2>
       <div id="g-b" tabindex="0"></div>

@@ -5,6 +5,7 @@ import { isPvp, playerName } from "../game/rules.js";
 import { leaveOnline, send } from "../online.js";
 import { startChampion } from "../ui/champion.js";
 import { renderRecords, updatePowerInfo } from "../ui/hud.js";
+import { showMapButton } from "../ui/maps.js";
 import { applyTheme } from "../ui/theme.js";
 import { $ } from "../utils.js";
 
@@ -34,6 +35,7 @@ export function enterMode(m) {
   $("powsw").hidden = true;
   for (const b of $("levels").children) b.disabled = !!S.net && S.net.my === 1;
   S.mode = m;
+  showMapButton();
   showScreen("game");
   $("camp").hidden = $("reset").hidden = m !== "camp";
   $("levels").hidden = m === "camp";
@@ -61,7 +63,7 @@ export function showMessage(b, s, p, act = startMatch) {
   $("court").className = "";
   $("pause").disabled = S.phase !== "pause";
   // trocar recomeça a partida: no meio dela, só escolhendo a dificuldade de novo
-  $("sets").disabled = S.phase === "pause";
+  $("sets").disabled = $("mapsw").disabled = S.phase === "pause";
   $("pause").textContent = S.phase === "pause" ? "Continuar" : "Pausar";
 }
 
@@ -77,7 +79,7 @@ export function applyLevel(k, x) {
 }
 
 export function chooseLevel(k) {
-  if (S.net && !S.net.my) send({ t: "cfg", lv: k, noPow: S.net.noPow, bySets: S.bySets });
+  if (S.net && !S.net.my) send({ t: "cfg", lv: k, noPow: S.net.noPow, bySets: S.bySets, map: S.map });
   if (S.net) {
     $("powsw").textContent = "Poderes: " + (S.net.noPow ? "desligados" : "ligados");
     $("powsw").hidden = S.net.my === 1;

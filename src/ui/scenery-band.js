@@ -135,8 +135,8 @@ export const banda = {
       s.beam(x, 15, Math.sin(t * 0.8 + i * 1.3) * 0.5, 0.12, g - 16, 0.12 + 0.1 * m.beat * (i % 2 ? 1 : 0.5));
       s.rect(x - 1, 16, 3, 1, 0.75);
     }
-    const solo = m.heard("solo");
-    const chord = m.heard("power");
+    const solo = m.heard("solo", "lead"); // "lead" e "stab" são do tema, quando o show é o mapa do DUELO
+    const chord = m.heard("power", "stab");
     const bass = m.heard("bass");
     const base = g - 2;
     const jump = m.up ? m.jump(3, 6) : 0;

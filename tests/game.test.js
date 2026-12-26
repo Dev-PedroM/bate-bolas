@@ -622,6 +622,8 @@ describe("sets", () => {
     pick("nm-s", 1);
     pick("nm-p", 1);
     el("nm-f").requestSubmit();
+    expect(el("maps").open).toBe(true); // falta o mapa
+    el("mp-ok").click();
     expect(S.bySets && S.noPowers).toBe(true);
     expect(el("sets").hidden).toBe(true);
     expect(el("s0").hidden).toBe(false);

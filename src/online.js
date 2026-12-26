@@ -14,10 +14,12 @@ import {
 } from "./config.js";
 import { scorePoint } from "./game/engine.js";
 import { nextSet, resetMatch, resumeMatch, runMatch, togglePause } from "./game/match.js";
+import { validMap } from "./game/maps.js";
 import { playerName } from "./game/rules.js";
 import { throwConfetti } from "./ui/confetti.js";
 import { renderPing, renderSets, announce, updatePowerInfo } from "./ui/hud.js";
 import { applyLevel, chooseLevel, enterMode, showMessage, showScreen } from "./ui/screens.js";
+import { openMaps } from "./ui/maps.js";
 import { applyTheme } from "./ui/theme.js";
 import { $, cleanName, copyText, markPick, onPick, safeNumber, save } from "./utils.js";
 import { Peer } from "peerjs";
@@ -266,6 +268,7 @@ export function wireConnection(c, my) {
         names: my ? [other, S.heroName] : [S.heroName, other],
         noPow: !my && S.noPowers, // quem entrou recebe as escolhas na mensagem "cfg"
         bySets: false,
+        map: validMap(),
         y: H / 2,
         seen: performance.now(),
         ping: null,
@@ -295,7 +298,7 @@ export function wireConnection(c, my) {
 export function connectionLost() {
   const other = playerName(1 - S.net.my);
   leaveOnline();
-  if ($("guide").open) $("guide").close();
+  for (const d of ["guide", "maps"]) if ($(d).open) $(d).close();
   S.phase = "end";
   S.power = null;
   S.orb = null;
@@ -303,7 +306,7 @@ export function connectionLost() {
   S.permanent = {};
   S.golden = false;
   applyTheme();
-  $("levels").hidden = $("powsw").hidden = $("rules").hidden = true;
+  $("levels").hidden = $("powsw").hidden = $("mapsw").hidden = $("rules").hidden = true;
   showMessage("Conexão perdida", `${other} saiu ou a internet caiu`, "Menu", () => showScreen("home"));
 }
 
@@ -360,6 +363,7 @@ export function receive(m) {
     if (!LEVELS[m.lv]) return;
     S.net.noPow = m.noPow === true;
     S.net.bySets = m.bySets === true;
+    S.net.map = validMap(m.map);
     if (m.t === "cfg") {
       if ($("guide").open) $("guide").close();
       chooseLevel(m.lv);
@@ -370,7 +374,8 @@ export function receive(m) {
     resetMatch();
     S.delay = 0;
     runMatch();
-  } else if (m.t === "set") {
+  } else if (m.t === "map") S.net.map = validMap(m.map);
+  else if (m.t === "set") {
     if (!live) return;
     S.sets = readSets(m);
     S.delay = 0;
@@ -450,7 +455,8 @@ onPick($("o-p"), (v) => save("bb-nopow", (S.noPowers = v)));
 
 onPick($("o-s"), (v) => save("bb-sets", (S.bySets = v)));
 
-$("o-host").onclick = () => hostRoom();
+// quem cria a sala escolhe o mapa antes
+$("o-host").onclick = () => openMaps("Criar sala", () => hostRoom());
 
 $("o-f").onsubmit = (e) => {
   e.preventDefault();

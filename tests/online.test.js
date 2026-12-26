@@ -232,4 +232,18 @@ describe("escolhas antes da sala", () => {
     expect(c.sent).toContainEqual(expect.objectContaining({ t: "cfg", noPow: true, bySets: true }));
     S.noPowers = S.bySets = false;
   });
+  it("quem cria escolhe o mapa antes da sala, e o convidado recebe", () => {
+    openLobby();
+    el("o-host").click();
+    expect(peers).toHaveLength(0); // Voltar ainda é possível
+    document.querySelector('[data-map="negao"]').click();
+    el("mp-ok").click();
+    expect(peers).toHaveLength(1);
+    last().fire("open");
+    const c = last().connect("x");
+    last().fire("connection", c);
+    c.open = true;
+    c.fire("data", { t: "hi", v: NET_VERSION, name: "ANA" });
+    expect(c.sent).toContainEqual(expect.objectContaining({ t: "cfg", map: "negao" }));
+  });
 });
