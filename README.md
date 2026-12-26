@@ -56,7 +56,7 @@ src/
     champion.js    final da campanha: cena, foto e rosto do jogador
     champion-scene.js  desenho do final (tempos em T)
     champion-menu.js  título, nome e opções do final, com as letras da logo
-    scenery.js     cenários: campanha em scenery.js, -museum, -band e -war; treino, duelo e online em -free
+    scenery.js     cenários: campanha em scenery.js, -museum, -band, -war e -storm; treino, duelo e online em -free
     scenery-kit.js  ferramentas de desenho dos cenários
     power-art.js   desenhos dos poderes, em 16 por 16 pixels
     power-view.js  ficha na quadra, voo e cartões dos poderes ativos

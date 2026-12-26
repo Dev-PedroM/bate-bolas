@@ -52,6 +52,39 @@ describe("cenários da campanha", () => {
   });
 });
 
+describe("ruínas do JOSÉLIO", () => {
+  // o que muda no desenho, em cada lado da tela, bem depois de o jogador chegar a n pontos
+  const changed = (n) => {
+    const draw = (points) => {
+      const s = makeSheet(205, 122);
+      SCENES.joselio.still(s);
+      const heard = () => ({ age: 99 });
+      SCENES.joselio.live(s, 20, mood({ heard, since: (p) => (p <= points ? 9 : -1) }));
+      return s.buf;
+    };
+    const [before, after] = [draw(n - 1), draw(n)];
+    const sides = [0, 0];
+    before.forEach((v, i) => {
+      if (Math.abs(v - after[i]) > 0.01) sides[i % 205 < 102 ? 0 : 1]++;
+    });
+    return sides;
+  };
+  it("cada ponto derruba um pedaço, só do lado certo", () => {
+    for (const [n, side] of [
+      [1, 0],
+      [2, 1],
+      [3, 0],
+      [4, 1],
+      [5, 0],
+      [6, 1],
+    ]) {
+      const sides = changed(n);
+      expect([n, sides[side] > 100, sides[1 - side]]).toEqual([n, true, 0]);
+    }
+    expect(Math.min(...changed(7))).toBeGreaterThan(50); // o último, dos dois lados
+  });
+});
+
 describe("cenário de cada modo", () => {
   it("treino, duelo e online, campanha e menu", () => {
     const at = (screen, mode, rival = null) => {

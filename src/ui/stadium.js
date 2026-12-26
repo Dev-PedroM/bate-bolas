@@ -13,6 +13,7 @@ const STRENGTH = 1.6; // força dos cenários: aumente para o fundo aparecer mai
 const BRIGHTEST = 0.82; // teto dos tons, para a bola continuar a coisa mais clara da tela
 let scene = null; // nome do cenário na tela, ou null fora das partidas
 let sheet, still, image;
+let small; // desenho em pixels grandes, para os cenários que põem uma camada fina por cima
 let last = 0;
 let seen = [0, 0]; // placar do quadro anterior
 let scored = -9; // quando saiu o último ponto
@@ -40,8 +41,15 @@ function openScene() {
   const portrait = innerWidth < innerHeight;
   const cell = Math.max(2, portrait ? innerWidth / 110 : innerHeight / 122);
   sheet = makeSheet(Math.ceil(innerWidth / cell), Math.ceil(innerHeight / cell));
-  canvas.width = sheet.w;
-  canvas.height = sheet.h;
+  const { fine = 1 } = SCENES[scene];
+  canvas.width = sheet.w * fine;
+  canvas.height = sheet.h * fine;
+  small = null;
+  if (fine > 1) {
+    small = document.createElement("canvas");
+    small.width = sheet.w;
+    small.height = sheet.h;
+  }
   SCENES[scene].still(sheet);
   still = sheet.buf.slice();
   image = canvas.getContext("2d").createImageData(sheet.w, sheet.h);
@@ -103,7 +111,14 @@ function frame(now) {
     d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255;
     d[i * 4 + 3] = Math.min(BRIGHTEST, sheet.buf[i] * STRENGTH) * 255;
   }
-  $("stadium").getContext("2d").putImageData(image, 0, 0);
+  const canvas = $("stadium");
+  const ctx = canvas.getContext("2d");
+  if (!small) return ctx.putImageData(image, 0, 0);
+  small.getContext("2d").putImageData(image, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
+  SCENES[scene].over(ctx, canvas.width, canvas.height, t);
 }
 
 requestAnimationFrame(frame);
