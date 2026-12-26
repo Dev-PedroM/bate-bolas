@@ -1,12 +1,12 @@
 // Fundo das partidas, atrás da quadra: escolhe o cenário (scenery.js) e conta a ele como vai o jogo.
-// A opacidade fica em #stadium, no game.css.
+// A opacidade é escolhida na barra Fundo da tela de jogo e guardada em cada aparelho.
 import { GOAL } from "../config.js";
 import { S } from "../state.js";
 import { beatsAt, heard } from "../music.js";
 import { reducedMotion } from "./confetti.js";
 import { makeSheet } from "./scenery-kit.js";
 import { SCENES } from "./scenery.js";
-import { $ } from "../utils.js";
+import { $, clamp, load, save } from "../utils.js";
 
 const FPS = 20;
 const STRENGTH = 1.6; // força dos cenários: aumente para o fundo aparecer mais
@@ -108,3 +108,19 @@ function frame(now) {
 
 requestAnimationFrame(frame);
 addEventListener("resize", openScene);
+
+// ----- Opacidade do fundo -----
+export const OPACITY = 15; // % de fábrica
+export const validOpacity = (v) => (Number.isFinite(v) ? clamp(Math.round(v), 0, 100) : OPACITY);
+
+function showOpacity(v) {
+  $("opac").value = v;
+  $("opac-v").textContent = `${v}%`;
+  $("stadium").style.opacity = v / 100;
+}
+$("opac").oninput = () => {
+  const v = validOpacity(Number($("opac").value));
+  save("bb-opac", v);
+  showOpacity(v);
+};
+showOpacity(validOpacity(load("bb-opac", OPACITY)));

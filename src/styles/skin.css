@@ -312,23 +312,27 @@ header button:not(.hit) {
   padding-inline: 8px;
 }
 #sens-box label,
-#sens-v,
+.slide output,
 #camp b,
 #camp i {
   font: 400 17px/1.1 var(--logo);
   text-shadow: var(--shadow);
 }
-#sens-v {
-  width: 3.8em;
+.slide output {
+  width: 3.3em;
 }
 #sens-box {
-  gap: 14px;
+  gap: 0 16px;
 }
-#sens-box > :not(#sens) {
+.slide {
+  gap: 10px;
+}
+#sens-box button,
+.slide > :not(input) {
   flex: none;
 }
 #sens-box label,
-#sens-v {
+.slide output {
   font-size: 14px;
 }
 #sens-box button:not(.hit) {
@@ -338,32 +342,33 @@ header button:not(.hit) {
 #camp {
   container-type: inline-size;
 }
-#sens {
+.slide input {
+  width: 80px;
   min-width: 80px;
   height: 40px;
 }
-#sens::-webkit-slider-runnable-track {
+.slide input::-webkit-slider-runnable-track {
   height: 9px;
   border: 0;
   background:
     linear-gradient(var(--ink) 0 0) 0 0 / 100% 4px no-repeat,
     linear-gradient(var(--gray) 0 0) 4px 4px / 100% 4px no-repeat;
 }
-#sens::-moz-range-track {
+.slide input::-moz-range-track {
   height: 9px;
   border: 0;
   background:
     linear-gradient(var(--ink) 0 0) 0 0 / 100% 4px no-repeat,
     linear-gradient(var(--gray) 0 0) 4px 4px / 100% 4px no-repeat;
 }
-#sens::-webkit-slider-thumb {
+.slide input::-webkit-slider-thumb {
   width: 38px;
   height: 38px;
   margin-top: -16px;
   background: var(--ball) center / 100% no-repeat;
   image-rendering: pixelated;
 }
-#sens::-moz-range-thumb {
+.slide input::-moz-range-thumb {
   width: 38px;
   height: 38px;
   background: var(--ball) center / 100% no-repeat;
@@ -636,12 +641,12 @@ header button:not(.hit) {
   #score #n1 {
     padding-right: 4px;
   }
-  #sens::-webkit-slider-thumb {
+  .slide input::-webkit-slider-thumb {
     width: 26px;
     height: 26px;
     margin-top: -10px;
   }
-  #sens::-moz-range-thumb {
+  .slide input::-moz-range-thumb {
     width: 26px;
     height: 26px;
   }
@@ -698,11 +703,15 @@ header button:not(.hit) {
   #levels {
     gap: 12px;
   }
-  #sens-box {
-    gap: 8px;
+  #sens-box,
+  .slide {
+    gap: 2px 8px;
+  }
+  .slide input {
+    height: 30px;
   }
   #sens-box label,
-  #sens-v {
+  .slide output {
     font-size: 12px;
   }
   #sens-box button:not(.hit) {

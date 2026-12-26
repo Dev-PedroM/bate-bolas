@@ -50,7 +50,7 @@ src/
     controls.js    botões
     intro.js       PRESS START, abertura, sons e entrada da música
     logo.js        logo pequena no topo da tela de jogo
-    stadium.js     escolhe e anima o cenário atrás da quadra (opacidade em game.css)
+    stadium.js     escolhe e anima o cenário atrás da quadra; barra Fundo (opacidade, OPACITY de fábrica)
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
     finale.js      derrota do último oponente: clarão, explosão da barra e cascata preta (tempos em T)
     champion.js    final da campanha: cena, foto e rosto do jogador

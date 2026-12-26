@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OPPONENTS } from "../src/config.js";
 import { makeSheet } from "../src/ui/scenery-kit.js";
 import { SCENES } from "../src/ui/scenery.js";
-import { chooseScene } from "../src/ui/stadium.js";
+import { chooseScene, OPACITY, validOpacity } from "../src/ui/stadium.js";
 import { S } from "../src/state.js";
 
 const mood = (o) => ({
@@ -63,5 +63,20 @@ describe("cenário de cada modo", () => {
     expect(at("game", "camp", "negao")).toBe("negao");
     expect(at("home", "pvp")).toBe(null);
     expect(SCENES.treino && SCENES.arena).toBeTruthy();
+  });
+});
+
+describe("opacidade do fundo", () => {
+  const el = (id) => document.getElementById(id);
+  it("a barra muda o fundo na hora e guarda a escolha", () => {
+    expect(el("opac-v").textContent).toBe(`${OPACITY}%`);
+    el("opac").value = 60;
+    el("opac").oninput();
+    expect(el("stadium").style.opacity).toBe("0.6");
+    expect(el("opac-v").textContent).toBe("60%");
+    expect(localStorage.getItem("bb-opac")).toBe("60");
+  });
+  it("ignora valores inválidos salvos", () => {
+    expect([undefined, "x", -5, 300, 0].map(validOpacity)).toEqual([OPACITY, OPACITY, 0, 100, 0]);
   });
 });

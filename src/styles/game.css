@@ -5,7 +5,7 @@
   z-index: -1;
   width: 100%;
   height: 100%;
-  opacity: 0.15; /* todos os fundos: estádio e cenários da campanha */
+  opacity: 0.15; /* valor de fábrica; a barra Fundo muda (stadium.js) */
   pointer-events: none;
 }
 /* Vitória sobre o último oponente (ui/finale.js): a cena por cima e o tremor da tela */
@@ -253,18 +253,24 @@ html:has(dialog[open]) {
 #logo.short {
   width: clamp(110px, 30vw, 176px);
 }
-/* Barra de sensibilidade do mouse e do dedo */
+/* Barras de sensibilidade e de opacidade do fundo, com os botões ao lado; sem espaço, descem de linha */
 #sens-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
 }
-#sens-v {
+.slide {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+}
+.slide output {
   width: 3em;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-#sens {
+.slide input {
   appearance: none;
   flex: 1;
   height: 32px;
@@ -272,28 +278,28 @@ html:has(dialog[open]) {
   background: none;
   cursor: pointer;
 }
-#sens:focus-visible {
+.slide input:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
-#sens::-webkit-slider-runnable-track {
+.slide input::-webkit-slider-runnable-track {
   height: 10px;
   border: 3px solid var(--ink);
   background: var(--bg);
 }
-#sens::-moz-range-track {
+.slide input::-moz-range-track {
   height: 4px;
   border: 3px solid var(--ink);
   background: var(--bg);
 }
-#sens::-webkit-slider-thumb {
+.slide input::-webkit-slider-thumb {
   appearance: none;
   width: 18px;
   height: 30px;
   margin-top: -13px;
   background: var(--ink);
 }
-#sens::-moz-range-thumb {
+.slide input::-moz-range-thumb {
   width: 18px;
   height: 30px;
   border: 0;

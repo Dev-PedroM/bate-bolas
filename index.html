@@ -72,11 +72,17 @@
       <ol id="camp" aria-label="Progresso da campanha" hidden></ol>
       <div id="levels" role="group" aria-label="Dificuldade"></div>
       <div id="sens-box">
-        <label for="sens">Sensibilidade</label><input id="sens" type="range" step="10" /><output
-          id="sens-v"
-          for="sens"
-        ></output
-        ><button id="sets" aria-pressed="false" title="Vence quem ganhar 2 sets primeiro">Sets</button
+        <div class="slide">
+          <label for="sens">Sensibilidade</label><input id="sens" type="range" step="10" /><output
+            id="sens-v"
+            for="sens"
+          ></output>
+        </div>
+        <div class="slide" title="Opacidade do cenário atrás da quadra">
+          <label for="opac">Fundo<span class="sr"> (opacidade)</span></label
+          ><input id="opac" type="range" min="0" max="100" step="5" /><output id="opac-v" for="opac"></output>
+        </div>
+        <button id="sets" aria-pressed="false" title="Vence quem ganhar 2 sets primeiro">Sets</button
         ><button id="music" aria-pressed="true">Música</button>
       </div>
       <div id="info">

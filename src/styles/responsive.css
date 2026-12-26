@@ -20,8 +20,8 @@
   #sens-box:has(#sets:not([hidden])) {
     flex-wrap: wrap;
   }
-  #sens-box:has(#sets:not([hidden])) #sens {
-    flex-basis: 140px;
+  .slide {
+    flex-basis: 100%;
   }
   #sens-box:has(#sets:not([hidden])) button {
     flex: 1 0 40%;
@@ -113,11 +113,16 @@
     gap: 4px;
     font-size: 14px;
   }
-  #sens {
+  .slide input {
     flex: 1 0 100%;
     order: 1;
   }
-  #sens-v {
+  .slide {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .slide output {
     width: auto;
   }
   #sets,
