@@ -5,7 +5,7 @@
   z-index: -1;
   width: 100%;
   height: 100%;
-  opacity: 0.15; /* todos os fundos: estádio e cenários da campanha */
+  opacity: 0.30; /* todos os fundos: estádio e cenários da campanha */
   pointer-events: none;
 }
 /* Vitória sobre o último oponente (ui/finale.js): a cena por cima e o tremor da tela */
