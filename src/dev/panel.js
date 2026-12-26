@@ -1,14 +1,16 @@
 // Painel de testes de poderes e músicas: só existe no "npm run dev" (main.js não o carrega no site publicado).
 // F2 abre e fecha. As opções ligadas continuam valendo com o painel fechado.
 import { S } from "../state.js";
-import { H, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
+import { GOAL, H, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
+import { finishMatch } from "../game/engine.js";
+import { startMatch } from "../game/match.js";
 import { collectOrb, gainPermanent, resetPowers } from "../game/powers.js";
 import { isActive, isExtreme, playerName, powerKinds } from "../game/rules.js";
 import { CAMPAIGN_MUSIC } from "../music-campaign.js";
 import { sendBall } from "../online.js";
 import { announce } from "../ui/hud.js";
-import { showScreen } from "../ui/screens.js";
-import { $ } from "../utils.js";
+import { enterMode, showOpponent, showScreen } from "../ui/screens.js";
+import { $, save } from "../utils.js";
 
 // noScore é lido em scorePoint (engine.js); song, em music.js ("" deixa o jogo escolher a música)
 S.dev = { side: 0, keep: false, noScore: false, song: "" };
@@ -58,6 +60,43 @@ export function clearPowers() {
   if (S.net) sendBall();
 }
 
+// Pular oponente: só na campanha, e não durante a explosão do último
+const canSkip = () => S.mode === "camp" && S.screen === "game" && !S.blown;
+const onScreen = () => OPPONENTS.findIndex((o) => o.m === S.rival);
+
+function winNow() {
+  startMatch();
+  S.score = [GOAL, 0];
+  finishMatch(0);
+}
+
+// Vale como vitória sobre o oponente que está na tela, mesmo no meio da partida ou depois de uma derrota
+export function skipOpponent() {
+  if (!canSkip()) return;
+  S.leaving = false;
+  const next = onScreen() + 1;
+  if (next >= OPPONENTS.length) {
+    S.stage = next - 1;
+    winNow();
+    return;
+  }
+  S.stage = next;
+  S.abandoned = false;
+  save("bb-camp2", next);
+  showOpponent();
+}
+
+// Pula para o instante em que o último oponente perde, sem mexer no progresso da campanha
+export function beatLast() {
+  const { stage } = S;
+  showScreen("home"); // sai do ONLINE, se for o caso
+  S.stage = OPPONENTS.length - 1;
+  enterMode("camp");
+  winNow();
+  S.stage = stage;
+  save("bb-camp2", stage);
+}
+
 // O espaço da direita fica reservado: a quadra encolhe em vez de ficar embaixo do painel
 const style = document.createElement("style");
 style.textContent = `
@@ -96,6 +135,9 @@ export function renderPanel() {
 ${button("data-clear", "Limpar poderes")}
 <p><b>Música em loop</b></p>
 <div class="side">${SONGS.map(([key, name]) => button(`data-song="${key}"`, name, song === key)).join("")}</div>
+<p><b>Campanha</b></p>
+<button type="button" tabindex="-1" data-skip${canSkip() ? "" : " disabled"}>Pular ${canSkip() ? OPPONENTS[onScreen()].n : "oponente"}</button>
+${button("data-last", `Vencer ${OPPONENTS.at(-1).n}`, false)}
 ${button("data-final", "Ver o final da campanha", false)}`;
   if (shown === html) return;
   panel.innerHTML = shown = html;
@@ -107,12 +149,14 @@ panel.addEventListener("mousedown", (e) => e.preventDefault());
 panel.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  const { side, k, opt, clear, song, final } = b.dataset;
+  const { side, k, opt, clear, song, final, last, skip } = b.dataset;
   if (side) S.dev.side = +side;
   else if (k) givePower(k, S.dev.side);
   else if (opt) S.dev[opt] = !S.dev[opt];
   else if (clear !== undefined) clearPowers();
   else if (song !== undefined) pickSong(song);
+  else if (skip !== undefined) skipOpponent();
+  else if (last !== undefined) beatLast();
   else if (final !== undefined) showScreen("champ");
   renderPanel();
 });

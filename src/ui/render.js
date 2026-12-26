@@ -48,7 +48,7 @@ export function draw() {
   const h0 = barHeight(0),
     h1 = barHeight(1);
   if (!isHidden(0)) ctx.fillRect(PADDLE_X, S.leftY - h0 / 2, PADDLE_W, h0);
-  if (!isHidden(1)) ctx.fillRect(W - PADDLE_X - PADDLE_W, S.rightY - h1 / 2, PADDLE_W, h1);
+  if (!isHidden(1) && !S.blown) ctx.fillRect(W - PADDLE_X - PADDLE_W, S.rightY - h1 / 2, PADDLE_W, h1);
   if (S.phase !== "play" && S.phase !== "pause") return;
   // Previsão: a linha aparece assim que uma pessoa pega o poder, nos dois sentidos da bola
   if (

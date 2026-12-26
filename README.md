@@ -52,6 +52,7 @@ src/
     logo.js        logo pequena no topo da tela de jogo
     stadium.js     escolhe e anima o cenário atrás da quadra (opacidade em game.css)
     title-scene.js desenho da abertura (tempos em T, poses do tenista em POSES)
+    finale.js      derrota do último oponente: clarão, explosão da barra e cascata preta (tempos em T)
     champion.js    final da campanha: cena, foto e rosto do jogador
     champion-scene.js  desenho do final (tempos em T)
     champion-menu.js  título, nome e opções do final, com as letras da logo
@@ -104,6 +105,12 @@ afasta da verdadeira) e `DECOY_GAP` (onde ela some) em `config.js`.
 **Ouvir as músicas:** na seção **Música em loop** do mesmo painel, escolha o tema ou a música de um oponente. Ela toca sem
 parar em qualquer tela, mesmo sem partida e com o painel fechado. **Automática** devolve a escolha ao jogo. O tema segue a
 velocidade da tela: menu, partida ou extremo.
+
+**Pular oponentes:** na campanha, o botão **Pular** do painel vale como vitória sobre o oponente que está na tela, a
+qualquer momento, e avança o seu progresso. No último, mostra a explosão e a cena do campeão.
+
+**Ver o fim da campanha:** no painel, **Vencer JOSÉLIO** mostra a explosão da barra e a cena do campeão, e **Ver o final
+da campanha** vai direto para a cena. Nenhum dos dois muda o seu progresso.
 
 O painel não vai para o site: `main.js` só o carrega em modo de desenvolvimento, e o build apaga esse trecho.
 
