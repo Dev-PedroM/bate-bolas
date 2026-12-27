@@ -361,7 +361,7 @@ export const whiteOut = () => veil("#fff", 1, 1500);
 export function flashPage() {
   if (S.thunderAt !== lastThunder) {
     lastThunder = S.thunderAt;
-    const normal = $("stadium").style.opacity || 0.25;
+    const normal = $("stadium").style.opacity || 0.3;
     $("stadium").animate?.([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: normal }], 1900);
     veil("#fff", 0.85, 650);
   }
@@ -375,7 +375,7 @@ export function flashPage() {
     lastWound = S.woundAt;
     veil("#ff1e1e", 0.6, 750);
     // o cenário aparece mais enquanto desaba
-    const normal = Number($("stadium").style.opacity || 0.25);
+    const normal = Number($("stadium").style.opacity || 0.3);
     const strong = Math.max(normal, 0.6);
     $("stadium").animate?.(
       [{ opacity: strong }, { opacity: strong, offset: 0.5 }, { opacity: normal }],
