@@ -469,7 +469,8 @@ export const tempestade = {
     const age = t - strike.at;
     const far = fade(age, strike.big ? 0.9 : 0.6);
     // com menos movimento, o raio aparece, mas o céu não acende inteiro
-    const huge = fade(m.thunder, 1.7); // o raio que muda de fase acende tudo
+    // o raio que muda de fase e o do Apagão acendem tudo
+    const huge = Math.max(fade(m.thunder, 1.7), fade(m.strike, 0.9));
     reach = huge > 0 ? 6 : 1;
     const light = Math.max(Math.max(far, hit) * (m.calm ? 0.45 : 1), huge);
     const lx = huge > 0 ? w / 2 : hit > far ? target[0] : strike.x;

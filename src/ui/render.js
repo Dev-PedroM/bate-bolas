@@ -1,8 +1,17 @@
 import { S } from "../state.js";
 import { BALL_R, H, TICK, W } from "../config.js";
 import { ballPath } from "../game/engine.js";
-import { isActive, isHidden, isPvp } from "../game/rules.js";
-import { drawLastWord, drawLeftBar, drawReveal, drawRightBar, drawWall, flashPage } from "../ui/acts-view.js";
+import { isActive, isDark, isHidden, isPvp } from "../game/rules.js";
+import {
+  drawLastWord,
+  drawLeftBar,
+  drawReveal,
+  drawRightBar,
+  drawWall,
+  drawWind,
+  drawZap,
+  flashPage,
+} from "../ui/acts-view.js";
 import { drawAura, drawCards, drawOrb } from "../ui/power-view.js";
 import { colors } from "../ui/theme.js";
 import { $ } from "../utils.js";
@@ -37,23 +46,35 @@ export function drawBall(b, trail) {
 }
 
 export function draw() {
+  // Apagão: a página some (game.css), e na quadra ficam só a barra do jogador e a bola
+  const dark = isDark();
+  document.documentElement.classList.toggle("blackout", dark);
   if (S.screen !== "game" || !canvas.width) return;
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
   const [ink, bg] = colors();
-  ctx.fillStyle = bg;
+  ctx.fillStyle = dark ? "#000" : bg;
   ctx.fillRect(0, 0, W, H);
+  if (dark) {
+    if (!isHidden(0)) drawLeftBar(ctx, ink);
+    drawZap(ctx, ink); // a luz do raio aparece até no escuro, para dar para desviar
+    ctx.fillStyle = ink;
+    return drawBall(S.ball, S.trail);
+  }
   ctx.fillStyle = ink;
   for (let y = 10; y < H; y += 30) ctx.fillRect(W / 2 - 3, y, 6, 16);
   const pts = S.score[0] + " x " + S.score[1];
   if ($("pts").textContent !== pts) $("pts").textContent = pts;
   flashPage();
   drawWall(ctx, ink);
+  drawWind(ctx, ink);
+  ctx.fillStyle = ink;
   if (!isHidden(0)) drawLeftBar(ctx, ink);
   if (!isHidden(1) && !S.blown) drawRightBar(ctx, [ink, bg]);
   ctx.fillStyle = ink;
   if (S.phase !== "play" && S.phase !== "pause") return;
   if (S.cut) return drawReveal(ctx, label, [ink, bg]); // entre as fases não há bola na quadra
   drawLastWord(ctx, [ink, bg]);
+  drawZap(ctx, ink);
   ctx.fillStyle = ink;
   // Previsão: a linha aparece assim que uma pessoa pega o poder, nos dois sentidos da bola
   if (

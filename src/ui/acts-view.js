@@ -1,10 +1,11 @@
 // O que aparece na luta em fases (game/acts.js): barras que tremem, racham e
 // se dissolvem, a parede da última fase, o clarão do raio e a tela piscando em vermelho.
-import { ACTS, H, PADDLE_W, PADDLE_X, W } from "../config.js";
+import { ACTS, BLACKOUT, CRACK, H, PADDLE_W, PADDLE_X, W, ZAP } from "../config.js";
 import { S } from "../state.js";
 import { LINES, T, isFalling } from "../game/acts.js";
-import { barHeight } from "../game/rules.js";
+import { barHeight, crackStage, inWind, windDir } from "../game/rules.js";
 import { $, clamp } from "../utils.js";
+import { fill } from "./power-art.js";
 
 const GRAIN = 4; // lado de cada grão da barra, em pixels da quadra
 const hash = (n) => {
@@ -89,12 +90,109 @@ function drawChips(ctx, x, y) {
   ctx.globalAlpha = 1;
 }
 
+// Barra inteira ou, com o poder Barra rachada, com a rachadura que atravessa o meio e, depois, em dois pedaços
+// com as pontas quebradas em volta do buraco
+function drawBar(ctx, i, x, y, h) {
+  const stage = crackStage(i);
+  if (stage < 0) return ctx.fillRect(x, y - h / 2, PADDLE_W, h);
+  if (stage < 2) {
+    // cresce de fora para dentro, coluna por coluna, e se alarga no fim
+    const gap = stage > 0.75 ? 6 : 4;
+    [-3, 0, -2, 2].forEach((at, c) => {
+      const top = h / 2 + at - gap / 2;
+      if (stage * 5 < c) return fill(ctx, x + c * 3, y - h / 2, 3, h);
+      fill(ctx, x + c * 3, y - h / 2, 3, top);
+      fill(ctx, x + c * 3, y - h / 2 + top + gap, 3, h - top - gap);
+    });
+    return;
+  }
+  const piece = h / 2 - CRACK / 2;
+  [0, 2, 1, 2].forEach((up, c) => {
+    const down = [2, 0, 2, 1][c];
+    fill(ctx, x + c * 3, y - h / 2, 3, piece - up);
+    fill(ctx, x + c * 3, y + CRACK / 2 + down, 3, piece - down);
+  });
+}
+
+// Barra paralisada: treme e solta faíscas
+function drawStunned(ctx, ink, h) {
+  const tick = Math.floor(performance.now() / 45);
+  ctx.fillStyle = ink;
+  drawBar(ctx, 0, PADDLE_X + Math.round((hash(tick) - 0.5) * 5), S.leftY, h);
+  for (let i = 0; i < 7; i++) {
+    const id = tick * 7 + i;
+    const x = PADDLE_X + PADDLE_W / 2 + (hash(id) - 0.5) * 46;
+    const y = S.leftY + (hash(id + 3) - 0.5) * (h + 24);
+    ctx.fillRect(x, y, 9, 3);
+    ctx.fillRect(x + (hash(id + 5) > 0.5 ? 6 : 0), y + 3, 3, 6);
+  }
+}
+
+// Raio do JOSÉLIO: sai da barra dele e vai até o alvo. wide: grossura; seed muda o caminho
+function drawBoltTo(ctx, y, wide, seed) {
+  const from = RIGHT - 4;
+  const to = PADDLE_X + PADDLE_W / 2;
+  const turns = 13;
+  const point = (i) => {
+    const u = i / turns;
+    const off = i === 0 || i === turns ? 0 : (i % 2 ? 1 : -1) * (7 + hash(seed + i) * 17);
+    return [
+      from + (to - from) * (u + (off ? (hash(seed + i + 40) - 0.5) * 0.04 : 0)),
+      S.rightY + (y - S.rightY) * u + off,
+    ];
+  };
+  // trecho inclinado em degraus de 4 pixels, como o resto do desenho
+  const run = ([x0, y0], [x1, y1], size) => {
+    const n = Math.max(1, Math.round(Math.abs(x1 - x0) / 4));
+    for (let k = 0; k < n; k++) {
+      const a = y0 + ((y1 - y0) * k) / n;
+      const b = y0 + ((y1 - y0) * (k + 1)) / n;
+      const x = x0 + ((x1 - x0) * (k + 1)) / n;
+      fill(ctx, x, Math.min(a, b) - size / 2, Math.abs(x1 - x0) / n, Math.abs(b - a) + size);
+    }
+  };
+  for (let i = 0; i < turns; i++) {
+    const p = point(i);
+    run(p, point(i + 1), wide);
+    // galhos que saem das pontas
+    if (i > 1 && i < turns - 1 && hash(seed + i + 80) > 0.45) {
+      const side = i % 2 ? 1 : -1;
+      const tip = [p[0] - 26 - hash(seed + i) * 20, p[1] + side * (16 + hash(seed + i + 9) * 18)];
+      run(p, tip, Math.max(2, wide * 0.5));
+    }
+  }
+}
+export function drawZap(ctx, ink) {
+  ctx.fillStyle = ink;
+  if (S.zapY !== null) {
+    // aviso: a linha fina pisca cada vez mais depressa, com a mira onde o raio vai cair
+    const u = clamp(1 - (ZAP.every - S.zapTime) / ZAP.warn, 0, 1);
+    const on = (u * 4 + u * u * 4) % 1 < 0.6;
+    ctx.globalAlpha = on ? 0.8 : 0.15;
+    drawBoltTo(ctx, S.zapY, 3, Math.round(S.zapY));
+    for (const side of [-1, 1]) fill(ctx, PADDLE_X - 8, S.zapY + side * 16 - 1.5, PADDLE_W + 16, 3);
+    ctx.globalAlpha = 1;
+  }
+  const age = (performance.now() - S.zapped.at) / 350;
+  if (age >= 1) return;
+  ctx.globalAlpha = 1 - age * age;
+  drawBoltTo(ctx, S.zapped.y, 9 - age * 5, Math.round(S.zapped.y));
+  // estouro onde ele caiu
+  for (let i = 0; i < 12; i++) {
+    const a = hash(i + 7) * Math.PI * 2;
+    const d = 12 + age * (30 + hash(i) * 40);
+    fill(ctx, PADDLE_X + 6 + Math.cos(a) * d, S.zapped.y + Math.sin(a) * d, 5, 5);
+  }
+  ctx.globalAlpha = 1;
+}
+
 export function drawLeftBar(ctx, ink) {
   const h = barHeight(0);
+  if (S.stun > 0) return drawStunned(ctx, ink, h);
   if (enraged() && S.cut.t >= T[S.cut.kind].dissolve && S.act === 1)
     return drawDissolving(ctx, S.leftY, h, S.cut.t);
   ctx.fillStyle = ink;
-  ctx.fillRect(PADDLE_X, S.leftY - h / 2, PADDLE_W, h);
+  drawBar(ctx, 0, PADDLE_X, S.leftY, h);
 }
 
 // Depois da vitória falsa: os cacos da explosão voltam e remontam a barra dele
@@ -126,7 +224,7 @@ export function drawRightBar(ctx, [ink, bg]) {
   const x = RIGHT + Math.round((hash(tick) - 0.5) * 2 * force);
   const y = S.rightY + Math.round((hash(tick + 400) - 0.5) * 2 * force);
   ctx.fillStyle = ink;
-  ctx.fillRect(x, y - h / 2, PADDLE_W, h);
+  drawBar(ctx, 1, x, y, h);
   if (isFalling() || (S.cut?.kind === "queda" && S.cut.t > T.queda.tremor)) drawCracks(ctx, x, y, h, bg);
   ctx.fillStyle = ink;
   drawChips(ctx, x, y);
@@ -154,6 +252,40 @@ export function drawWall(ctx, ink) {
     const near = age < 1 ? (1 - age) * clamp(1 - Math.abs(y + 6 - S.wall.y) / 110, 0, 1) : 0;
     ctx.globalAlpha = 0.35 + 0.65 * near;
     ctx.fillRect(0, y, 4 + Math.round(near * 5), 12);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Ventania: riscos que correm para o lado do vento, no campo de quem pegou, e ficam mais fortes com a bola vindo
+let blow = 0; // vento na tela: vai aos poucos de um lado para o outro
+let drift = 0; // quanto os riscos já andaram
+let windSeen = 0;
+export function drawWind(ctx, ink) {
+  const p = S.permanent.ventania;
+  const now = performance.now() / 1000;
+  const dt = S.phase === "play" ? Math.min(0.05, now - windSeen) : 0;
+  windSeen = now;
+  if (!p) {
+    blow = 0;
+    return;
+  }
+  blow += clamp(windDir() - blow, -dt * 4, dt * 4); // na calmaria, os riscos param e somem
+  drift += blow * dt * 420;
+  const span = H + 80;
+  ctx.fillStyle = ink;
+  ctx.globalAlpha = (inWind() ? 0.38 : 0.18) * Math.abs(blow);
+  for (let i = 0; i < 18; i++) {
+    const x = 58 + hash(i + 11) * (W / 2 - 80);
+    const long = 22 + hash(i + 31) * 44;
+    const y = (((hash(i + 51) * span + drift * (0.7 + hash(i + 71) * 0.6)) % span) + span) % span;
+    // em degraus, como uma rajada que faz a curva
+    for (let k = 0; k < 3; k++)
+      ctx.fillRect(
+        Math.round((p.w ? W - x : x) + Math.sin(now * 2 + i + k * 0.7) * 5),
+        y - 40 + (k * long) / 3,
+        3,
+        Math.ceil(long / 3),
+      );
   }
   ctx.globalAlpha = 1;
 }
@@ -197,6 +329,7 @@ export function drawLastWord(ctx, colors) {
 // Clarões na página inteira: o cenário acende por trás da quadra no raio, e um véu vermelho cobre tudo no ponto
 let lastThunder = S.thunderAt;
 let lastWound = S.woundAt;
+let lastStrike = S.strikeAt;
 const veil = (color, from, duration) => {
   $("veil").style.background = color;
   $("veil").animate?.([{ opacity: from }, { opacity: 0 }], { duration, easing: "ease-out" });
@@ -209,6 +342,12 @@ export function flashPage() {
     const normal = $("stadium").style.opacity || 0.25;
     $("stadium").animate?.([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: normal }], 1900);
     veil("#fff", 0.85, 650);
+  }
+  // Apagão: o raio aparece forte no cenário um instante antes de tudo escurecer (render.js)
+  if (S.strikeAt !== lastStrike) {
+    lastStrike = S.strikeAt;
+    $("stadium").animate?.([{ opacity: 1 }, { opacity: 1 }], BLACKOUT.flash * 1000);
+    veil("#fff", 0.3, BLACKOUT.flash * 1000);
   }
   if (S.woundAt !== lastWound) {
     lastWound = S.woundAt;

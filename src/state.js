@@ -43,6 +43,13 @@ export const S = {
   thunderAt: -1e9,
   woundAt: -1e9,
   lastWordAt: -1e9,
+  strikeAt: -1e9, // último raio do Apagão
+  // Raio do JOSÉLIO: tempo desde o último, onde o próximo vai cair (null fora do aviso), quanto falta de
+  // paralisia, e onde e quando caiu o último
+  zapTime: 0,
+  zapY: null,
+  stun: 0,
+  zapped: { y: 0, at: -1e9 },
   wall: null, // última batida na parede do jogador: { y, at }
 
   // Computador

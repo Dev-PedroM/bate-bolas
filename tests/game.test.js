@@ -3,6 +3,7 @@ import {
   ACTS,
   CURVE_MAX_SLOPE,
   DECOY_GAP,
+  EXTREME_MAX,
   GOLDEN_CHANCE,
   H,
   LEVELS,
@@ -18,7 +19,7 @@ import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
 import { T as CUT, jumpToAct, weakSpeed } from "../src/game/acts.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
-import { barHeight, isHidden, powerKinds, powerPool } from "../src/game/rules.js";
+import { barHeight, isDark, isHidden, powerKinds, powerPool, windDir, windPush } from "../src/game/rules.js";
 import { beatLast, clearPowers, givePower, skipOpponent, tickPanel } from "../src/dev/panel.js";
 import { chooseTrack, startMusic } from "../src/music.js";
 import "../src/ui/controls.js";
@@ -94,6 +95,16 @@ describe("poderes", () => {
     play("arcade", "extremo");
     S.drawn = ["turbo"];
     expect(powerPool()).not.toContain("turbo");
+  });
+  it("o Ponto x2 saiu do extremo, e o Ponto mortal ficou", () => {
+    for (const mode of ["arcade", "pvp"]) {
+      play(mode, "extremo");
+      expect(powerKinds()).not.toContain("dobro");
+      expect(powerKinds()).toContain("mortal");
+      for (const k of ["apagao", "ventania", "rachada"]) expect(powerKinds()).not.toContain(k);
+    }
+    play("arcade", "medio");
+    expect(powerKinds()).toContain("dobro");
   });
   it("barra fantasma some 2 segundos a cada 10", () => {
     play("arcade", "extremo");
@@ -522,6 +533,141 @@ describe("campanha", () => {
       // da próxima vez ele já sabe
       play("camp");
       expect([S.act, pips()]).toEqual([1, 3]);
+    });
+    it("tem poderes próprios, sem x2 nem mortal, e no máximo 3", () => {
+      expect(powerKinds()).toEqual(["miragem", "some", "apagao", "ventania", "rachada"]);
+      S.countdown = 0;
+      for (let i = 0; i < EXTREME_MAX; i++) {
+        S.orb = { x: 0, y: 0, k: "roleta", life: 1 };
+        collectOrb(0);
+        for (let n = 0; n < 480 && S.power; n++) {
+          S.ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 };
+          step(1 / 240);
+        }
+      }
+      expect(Object.keys(S.permanent)).toHaveLength(EXTREME_MAX);
+      S.orbTimer = 0;
+      S.delay = 0;
+      step(1 / 240);
+      expect(S.orb).toBeNull();
+    });
+    it("Apagão: um raio na hora e a cada 10 s, com 1,5 s de escuro depois de cada um", () => {
+      S.countdown = 0;
+      gainPermanent("apagao", 0);
+      const strikes = new Set();
+      let dark = 0;
+      for (let i = 0; i < 240 * 25; i++) {
+        S.ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 };
+        S.orbTimer = 9;
+        const before = S.strikeAt;
+        S.strikeAt = -i;
+        step(1 / 240);
+        if (S.strikeAt !== -i) strikes.add(Math.round(i / 240));
+        else S.strikeAt = before;
+        if (isDark()) dark++;
+      }
+      expect([...strikes]).toEqual([0, 10, 20]);
+      expect(dark / 240).toBeCloseTo(4.5, 1);
+      S.permanent.apagao.t = 1;
+      expect(isDark()).toBe(true);
+      togglePause(); // na pausa, dá para ver tudo
+      expect(isDark()).toBe(false);
+    });
+    it("raio: a cada 15 s mira onde o jogador estava, e quem não sai fica 1 s parado", () => {
+      const wait = (seconds) => {
+        for (let i = 0; i < seconds * 60; i++) {
+          S.ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 };
+          S.orbTimer = 9;
+          step(1 / 60);
+        }
+      };
+      S.countdown = 0;
+      S.leftY = 200;
+      wait(13.5);
+      expect(S.zapY).toBeNull();
+      wait(0.5);
+      expect(S.zapY).toBe(200);
+      wait(1.1);
+      expect([S.zapY, S.stun > 0.8]).toEqual([null, true]);
+      S.target[0] = 400; // tenta fugir, mas a barra não obedece
+      wait(0.5);
+      expect(S.leftY).toBe(200);
+      wait(1);
+      expect(S.leftY).toBeGreaterThan(300);
+      S.target[0] = null;
+      // na volta seguinte, sai da mira a tempo
+      wait(12.4);
+      expect(S.zapY).toBe(S.leftY);
+      S.leftY = 100;
+      wait(1.2);
+      expect([S.zapY, S.stun]).toEqual([null, 0]);
+    });
+    it("raio: não cai na última fase", () => {
+      jumpToAct(3);
+      S.zapTime = 14.9;
+      run(1);
+      expect([S.zapY, S.stun]).toEqual([null, 0]);
+    });
+    it("Barra rachada: só sai na primeira fase, e volta numa luta nova", () => {
+      S.known = true;
+      winSet();
+      run(9);
+      expect(S.act).toBe(2);
+      expect(powerPool()).toEqual(["miragem", "some", "apagao", "ventania"]);
+      play("camp");
+      expect(powerPool()).toContain("rachada");
+    });
+    it("Ventania: empurra só a bola que vem, igual em qualquer velocidade", () => {
+      gainPermanent("ventania", 0);
+      const wind = S.permanent.ventania;
+      const cross = (vx, dir) => {
+        S.delay = S.countdown = 0;
+        S.orbTimer = 99;
+        Object.assign(wind, { dir, t: 0 });
+        S.ball = { x: vx < 0 ? 700 : 100, y: H / 2, vx, vy: 0, s: 600, by: null, f: false, c: 0 };
+        while (vx < 0 ? S.ball.x > 100 : S.ball.x < 700) step(1 / 480);
+        return S.ball.y - H / 2;
+      };
+      expect(cross(-600, 1)).toBeGreaterThan(60);
+      expect(cross(-600, -1)).toBeCloseTo(-cross(-600, 1), 0);
+      expect(Math.abs(cross(-1200, 1) - cross(-600, 1))).toBeLessThan(3);
+      expect(cross(600, 1)).toBe(0);
+      // 5 s para um lado, 5 s parado, 5 s para o outro, 5 s parado, e recomeça
+      wind.dir = 1;
+      const at = [0, 4.9, 5.1, 9.9, 10.1, 14.9, 15.1, 19.9, 20.1].map((t) => ((wind.t = t), windDir()));
+      expect(at).toEqual([1, 1, 0, 0, -1, -1, 0, 0, 1]);
+      wind.t = 6;
+      S.ball.vx = -600;
+      expect(windPush()).toBe(0);
+    });
+    it("Barra rachada: a bola passa pelo meio, mas bate nos dois pedaços", () => {
+      const arrives = (offset) => {
+        S.leftY = H / 2;
+        S.delay = S.countdown = 0;
+        const x = PADDLE_X + PADDLE_W + 8;
+        S.ball = { x, y: H / 2 + offset, vx: -600, vy: 0, s: 600, by: 1, f: false, c: 0 };
+        step(1 / 240);
+        return S.ball.vx > 0;
+      };
+      expect(arrives(0)).toBe(true);
+      gainPermanent("rachada", 0);
+      const at = (t) => ((S.permanent.rachada.t = t), arrives(0));
+      // 1 s de aviso, 4 s aberta e inteira até completar 10 s
+      expect([0, 0.9, 1.1, 4.9, 5.1, 9.9, 10.5, 11.1, 14.9, 15.1].map(at)).toEqual([
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+      ]);
+      S.permanent.rachada.t = 2;
+      expect([arrives(-3), arrives(3)]).toEqual([false, false]);
+      expect([arrives(-5), arrives(5)]).toEqual([true, true]);
     });
     it("perder em qualquer uma das duas primeiras acaba a campanha", () => {
       for (const n of [1, 2]) {

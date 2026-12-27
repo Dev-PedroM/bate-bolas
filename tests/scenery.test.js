@@ -18,6 +18,7 @@ const mood = (o) => ({
   since: () => -1,
   struck: () => -1,
   thunder: 99,
+  strike: 99,
   won: -1,
   winner: undefined,
   up: false,

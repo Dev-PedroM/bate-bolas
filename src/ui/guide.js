@@ -1,5 +1,5 @@
 import { S } from "../state.js";
-import { EXTREME_MAX, GOAL, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, SETS } from "../config.js";
+import { EXTREME_MAX, GOAL, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, SETS, ZAP } from "../config.js";
 import { isExtreme, isPvp, isWithoutPowers, powerKinds, withSets } from "../game/rules.js";
 import { $ } from "../utils.js";
 import { iconUrl } from "./power-art.js";
@@ -40,6 +40,7 @@ export function openGuide() {
         : "Você é a barra da esquerda. Mova com o mouse, o dedo, W/S ou as setas."
   } ${withSets() ? `Cada set vai até ${GOAL} pontos, e vence a partida quem ganhar ${SETS} sets.` : `Vence quem fizer ${GOAL} pontos.`}</p>
 <p>A bola acelera ${Math.round((S.cfg.acc - 1) * 100)}% a cada rebatida. Quanto mais longe do centro da barra ela bater, mais inclinada ela sai.</p>
+${c?.acts ? `<p>A cada ${ZAP.every} segundos, ele lança um raio no lugar onde você estava. A linha que pisca avisa: saia dali, ou a sua barra fica ${ZAP.stun} segundo parada.</p>` : ""}
 ${c ? "<p>Se perder ou sair no meio de uma partida, a campanha recomeça do primeiro oponente. Entre uma partida e outra, seu progresso fica salvo.</p>" : ""}
 ${
   isWithoutPowers()
@@ -50,7 +51,7 @@ ${
           ? `Ela traz sempre uma interrogação: a roleta gira e sorteia um dos poderes abaixo. São no máximo ${EXTREME_MAX} por partida${isPvp() ? ", somando os dois jogadores" : ""}, sem repetir, e cada um vale até o fim.`
           : `O desenho mostra qual é o poder, e os pontos em volta, quanto tempo a ficha ainda fica. Cada um dura ${POWER_TIME} segundos e não há limite por partida.`
       }</p>
-<h3>Poderes</h3><ul>${li}</ul>${x ? "<p>Fora o Golden point, todos têm a mesma chance de sair. Se o Ponto x2 estiver ativo e alguém também vencer o Ponto mortal, os pontos passam a valer 3 para os dois lados.</p>" : ""}`
+<h3>Poderes</h3><ul>${li}</ul>${x ? "<p>Fora o Golden point, todos têm a mesma chance de sair.</p>" : ""}`
 }`;
   $("g-play").hidden = !!S.net && S.net.my === 1;
   $("guide").showModal();

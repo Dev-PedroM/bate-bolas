@@ -85,6 +85,8 @@ JOSÉLIO.
 1. Descreva o poder em `POWERS` (`config.js`): `n` nome, `s` símbolo, `d` descrição.
 2. Coloque a chave em `BASE_POWERS` (7 segundos) ou `EXTREME_POWERS` (vale até o fim).
    Se ele só faz sentido entre duas pessoas, como a Isca, coloque em `powerKinds` (`rules.js`).
+   Se é só de um oponente da campanha, como o Apagão e a Ventania, coloque em `powers`, em `OPPONENTS`:
+   essa lista fica no lugar da lista da dificuldade. Os de `FIRST_ACT_ONLY` só saem na primeira fase do JOSÉLIO.
 3. Aplique o efeito onde ele age, perguntando `isActive("chave", lado)`. Exemplos: tamanho da barra em
    `barHeight` (`rules.js`), velocidade e curva em `hit` (`engine.js`), comandos em `movePaddle` (`input.js`).
 4. Escreva um teste em `tests/game.test.js`.
@@ -94,10 +96,13 @@ O sorteio, a roleta, as regras na tela e o ONLINE passam a incluir o poder sozin
 **Mudar a Bola curva ou a Isca:** edite `CURVE` (intensidade da curva), `DECOY_SLOPE` (quanto a bola falsa se
 afasta da verdadeira) e `DECOY_GAP` (onde ela some) em `config.js`.
 
+**Mudar o Apagão, a Barra rachada ou a Ventania:** edite, em `config.js`, `BLACKOUT` (intervalo, clarão e escuro, em
+segundos), `CRACK` e `SLIP` (tamanho do buraco e folga para a bola passar), `SPLIT` (de quanto em quanto tempo a barra racha, aviso e duração) e `WIND` (força do vento quanto ele sopra e quanto fica parado). O CSS que esconde a página fica em `.blackout`, no `game.css`.
+
 **Testar poderes:** com `npm run dev`, comece uma partida e aperte **F2** para abrir ou fechar o painel de testes.
 
 - Escolha quem recebe (esquerda ou direita) e clique no poder: ele começa na hora. A lista muda com o modo e já inclui
-  os poderes novos. No extremo, clicar duas vezes em Ponto x2 dá o Ponto x3.
+  os poderes novos. O Apagão e a Ventania aparecem na luta do JOSÉLIO, e a Barra rachada, só na fase 1.
 - **Poder não acaba** segura o tempo dos poderes de 7 segundos.
 - **Sem pontos** saca de novo quando a bola sai, sem mexer no placar.
 - **Limpar poderes** tira tudo da quadra. As duas opções acima continuam ligadas, mesmo com o painel fechado.
@@ -112,6 +117,9 @@ velocidade da tela: menu, partida ou extremo.
 que na primeira vez termina numa vitória falsa (`bb-boss`, no
 navegador). Na última, `pace` é o tempo médio de cada ponto: mudou a duração da música da queda, mude ele também. No
 painel, **Fase 1**, **2** e **3** começam direto em cada uma, e **Vencer fase** mostra a passagem.
+
+**Raio do JOSÉLIO:** nas duas primeiras fases, edite `ZAP` em `config.js` (intervalo, aviso e paralisia, em segundos).
+A regra está em `tickZap` (`game/acts.js`) e o desenho em `drawZap` (`ui/acts-view.js`).
 
 **Pular oponentes:** na campanha, o botão **Pular** do painel vale como vitória sobre o oponente que está na tela, a
 qualquer momento, e avança o seu progresso. No último, mostra a explosão e a cena do campeão.

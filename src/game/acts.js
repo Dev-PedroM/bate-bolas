@@ -3,8 +3,8 @@
 // Na primeira vez, ninguém avisa que há mais de uma fase: vencer a primeira parece o fim da campanha, com explosão e
 // cena do campeão, até o flash da foto trazer o jogador de volta. Os sets só aparecem depois do raio.
 import { S } from "../state.js";
-import { beep, boom, crumble, growl, thunder } from "../audio.js";
-import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK } from "../config.js";
+import { beep, boom, crumble, growl, strike, thunder } from "../audio.js";
+import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK, ZAP } from "../config.js";
 import { serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
 import { playerName } from "../game/rules.js";
@@ -26,11 +26,17 @@ export const T = {
 
 const bossActs = () => (S.mode === "camp" && OPPONENTS[S.stage]?.acts ? ACTS : null);
 
+function clearZap() {
+  S.zapTime = S.stun = 0;
+  S.zapY = null;
+}
+
 // Troca os números, zera o placar e guarda os sets já vencidos
 function setAct(n) {
   const o = OPPONENTS[S.stage];
   S.act = n;
   S.actTime = 0;
+  clearZap();
   S.cfg = { ...LEVELS[o.lv], ...o.x, ...ACTS[n - 1].x };
   S.score = [0, 0];
   S.sets = [n - 1, 0];
@@ -42,6 +48,7 @@ export function firstAct() {
   S.cut = null;
   S.fake = false;
   S.act = 0;
+  clearZap();
   if (bossActs()) setAct(1);
   renderSets();
 }
@@ -52,6 +59,8 @@ export function endAct() {
   S.ball.vx = S.ball.vy = 0;
   S.trail = [];
   S.orb = S.power = S.decoy = null;
+  clearZap();
+  S.permanent = {}; // a barra rachada se fecha antes de se desfazer
   if (S.act === 1 && !S.known) fakeVictory();
   else S.cut = { kind: S.act === 1 ? "raiva" : "queda", t: 0 };
   return true;
@@ -139,6 +148,23 @@ export function weakSpeed() {
   const { pace, slow, tired, fresh } = ACTS.at(-1);
   const late = S.actTime - (S.score[0] + 0.5) * pace;
   return clamp(slow - late * 22, tired, fresh);
+}
+
+// Raio do JOSÉLIO: mira onde o jogador está quando a linha começa a piscar e cai ali mesmo. Quem ficou no lugar
+// para por um instante. Vale o tamanho normal da barra, para a Barra miragem não virar um alvo impossível
+export function tickZap(dt) {
+  if (!S.act || isFalling()) return;
+  S.zapTime += dt;
+  if (S.zapY === null && S.zapTime >= ZAP.every - ZAP.warn) {
+    S.zapY = S.leftY;
+    beep(180, 0.12);
+  }
+  if (S.zapTime < ZAP.every) return;
+  if (Math.abs(S.leftY - S.zapY) <= S.cfg.me / 2) S.stun = ZAP.stun;
+  S.zapped = { y: S.zapY, at: performance.now() };
+  S.zapY = null;
+  S.zapTime -= ZAP.every;
+  strike();
 }
 
 // O que o JOSÉLIO diz ao cair para a última fase, e quando falta um ponto para ele perder

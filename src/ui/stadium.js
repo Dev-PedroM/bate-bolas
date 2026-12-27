@@ -91,6 +91,7 @@ function mood(t) {
     rain: S.act === 1 ? 0 : clamp((t - S.thunderAt / 1000) / 1.6, 0.15, 1),
     hush: isMuted() || S.cut?.kind === "queda", // nas passagens, nenhum raio além do que muda de fase
     thunder: t - S.thunderAt / 1000, // segundos desde o raio que muda de fase
+    strike: t - S.strikeAt / 1000, // e desde o último raio do Apagão
     won: won ? t - ended : -1, // segundos desde a vitória do jogador, ou -1
     winner: ended < 0 ? undefined : S.winner,
     up: hype > 0,
@@ -125,6 +126,7 @@ const CALM = {
   since: () => -1,
   struck: () => -1,
   thunder: 99,
+  strike: 99,
   won: -1,
   winner: undefined,
   up: false,

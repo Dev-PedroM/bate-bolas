@@ -19,10 +19,10 @@ import {
   TURBO,
   W,
 } from "../config.js";
-import { endAct, isFalling, lastWord, tickCut, weakSpeed, wound } from "../game/acts.js";
+import { endAct, isFalling, lastWord, tickCut, tickZap, weakSpeed, wound } from "../game/acts.js";
 import { aiThink } from "../game/ai.js";
 import { nextSet } from "../game/match.js";
-import { collectOrb, gainPermanent, spawnOrb } from "../game/powers.js";
+import { collectOrb, gainPermanent, spawnOrb, tickPermanent } from "../game/powers.js";
 import {
   barHeight,
   canCollect,
@@ -31,6 +31,8 @@ import {
   isPvp,
   isWithoutPowers,
   playerName,
+  touchesBar,
+  windPush,
   withSets,
 } from "../game/rules.js";
 import { movePaddle } from "../input.js";
@@ -109,7 +111,7 @@ export function hit(i) {
 export function scorePoint(i) {
   // "Sem pontos" do painel de testes; o build apaga esta linha
   if (import.meta.env.DEV && S.dev?.noScore) return serve(i ? -1 : 1);
-  const n = isActive("triplo") ? 3 : isActive("dobro") ? 2 : 1;
+  const n = isActive("dobro") ? 2 : 1;
   S.score[i] = Math.min(GOAL, S.score[i] + n);
   beep(i && !isPvp() ? 140 : 720, 0.25);
   if (i === 0) wound();
@@ -119,7 +121,7 @@ export function scorePoint(i) {
   if (m && !dead) {
     delete S.permanent.mortal;
     gainPermanent("dobro", i);
-    announce(`${playerName(i)}: sobreviveu! Agora tudo vale x${isActive("triplo") ? 3 : 2}`);
+    announce(`${playerName(i)}: sobreviveu! Agora tudo vale x2`);
   }
   if (S.mode === "arcade") {
     const r = (S.records[S.level] = S.records[S.level] || { w: 0, r: 0 });
@@ -206,14 +208,15 @@ export function finishMatch(i, dead) {
 }
 
 // Anda com a bola (ou a isca), com a curva e os quiques; devolve true se bateu na parede
-export function moveBall(b, dt) {
+// c: aceleração vertical, da curva ou do vento
+export function moveBall(b, dt, c = b.c) {
   let bounced = false;
   b.x += b.vx * dt;
   b.y += b.vy * dt;
-  if (b.c) {
+  if (c) {
     const max = Math.abs(b.vx) * CURVE_MAX_SLOPE;
-    b.y += (b.c * dt * dt) / 2;
-    b.vy = clamp(b.vy + b.c * dt, -max, max);
+    b.y += (c * dt * dt) / 2;
+    b.vy = clamp(b.vy + c * dt, -max, max);
   }
   if (b.y < BALL_R) {
     b.y = 2 * BALL_R - b.y;
@@ -238,7 +241,9 @@ export function moveDecoy(dt) {
 export function step(dt) {
   const my = S.net ? S.net.my : -1,
     ease = 1 - Math.exp(-dt * 25);
-  S.leftY = my === 1 ? S.leftY + (S.net.y - S.leftY) * ease : movePaddle(0, S.leftY, dt);
+  if (S.stun > 0)
+    S.stun = Math.max(0, S.stun - dt); // atingido pelo raio do JOSÉLIO: a barra não obedece
+  else S.leftY = my === 1 ? S.leftY + (S.net.y - S.leftY) * ease : movePaddle(0, S.leftY, dt);
   if (S.cut) return tickCut(dt);
   if (isPvp()) S.rightY = my === 0 ? S.rightY + (S.net.y - S.rightY) * ease : movePaddle(1, S.rightY, dt);
   else if (S.aiReact > 0) S.aiReact -= dt;
@@ -257,8 +262,9 @@ export function step(dt) {
     return;
   }
   S.actTime += dt;
+  tickZap(dt);
   // Poderes ativos e bolinhas de poder
-  for (const k in S.permanent) S.permanent[k].t += dt;
+  tickPermanent(dt);
   if (my === 1) {
     // quem entrou na sala só anima; as decisões chegam de quem criou
     if (S.power) {
@@ -312,25 +318,15 @@ export function step(dt) {
   )
     return;
   const ox = S.ball.x;
-  if (moveBall(S.ball, dt)) beep(240, 0.03);
+  if (moveBall(S.ball, dt, S.ball.c + windPush())) beep(240, 0.03);
   const lx = PADDLE_X + PADDLE_W + BALL_R,
     rx = W - lx;
   if (my === 0 && S.ball.vx > 0 && S.ball.x > rx) S.ball.x = rx;
   else if (my === 1 && S.ball.vx < 0 && S.ball.x < lx) S.ball.x = lx;
-  else if (
-    S.ball.vx < 0 &&
-    ox >= lx &&
-    S.ball.x < lx &&
-    Math.abs(S.ball.y - S.leftY) <= barHeight(0) / 2 + BALL_R
-  ) {
+  else if (S.ball.vx < 0 && ox >= lx && S.ball.x < lx && touchesBar(0)) {
     S.ball.x = lx;
     hit(0);
-  } else if (
-    S.ball.vx > 0 &&
-    ox <= rx &&
-    S.ball.x > rx &&
-    Math.abs(S.ball.y - S.rightY) <= barHeight(1) / 2 + BALL_R
-  ) {
+  } else if (S.ball.vx > 0 && ox <= rx && S.ball.x > rx && touchesBar(1)) {
     S.ball.x = rx;
     hit(1);
   }

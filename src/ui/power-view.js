@@ -1,8 +1,18 @@
 // Poderes na quadra: a ficha que aparece no meio, o voo até quem pegou e os cartões dos poderes ativos.
 // Só desenha: quem decide tudo é o jogo (game/powers.js e game/engine.js). No ONLINE, cada aparelho desenha o seu.
 import { S } from "../state.js";
-import { H, ORB_LIFE, ORB_RADIUS, PADDLE_X, POWERS, POWER_TIME, SHARED_POWERS, W } from "../config.js";
-import { barHeight, isExtreme, isHidden, isPvp } from "../game/rules.js";
+import {
+  BLACKOUT,
+  H,
+  ORB_LIFE,
+  ORB_RADIUS,
+  PADDLE_X,
+  POWERS,
+  POWER_TIME,
+  SHARED_POWERS,
+  W,
+} from "../config.js";
+import { barHeight, crackStage, isExtreme, isHidden, isPvp } from "../game/rules.js";
 import { clamp } from "../utils.js";
 import { drawIcon, fill } from "./power-art.js";
 
@@ -112,7 +122,12 @@ function drawCard(c, x, y, s, named, width) {
   const h = 34 * s;
   const age = now - (born[c.id] ?? 0);
   const ending = c.main && !(c.spin > 0) && c.t < 2 && ((c.t * 6) | 0) % 2;
-  const flash = (age < NEW && ((age * 12) | 0) % 2) || (c.k === "some" && !c.main && c.t % 10 < 2);
+  const acting = {
+    some: c.t % 10 < 2,
+    apagao: c.t % BLACKOUT.every < BLACKOUT.flash,
+    rachada: crackStage(c.w) === 2,
+  }[c.k];
+  const flash = (age < NEW && ((age * 12) | 0) % 2) || (acting && !c.main);
   slab(x - 3 * s, y - 3 * s, width + 6 * s, h + 6 * s, bg);
   slab(x, y, 46 * s, h, flash || ending ? bg : ink);
   if (flash || ending) {

@@ -70,7 +70,8 @@ export const LEVELS = {
   },
 };
 
-// Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele e "m" é a música, em music-campaign.js
+// Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele e "m" é a música, em music-campaign.js.
+// "powers", se houver, é a lista de poderes só daquele oponente, no lugar da lista da dificuldade
 export const OPPONENTS = [
   { n: "RALÉZITO", m: "ralezito", lv: "medio", d: "Meieiro todo" },
   {
@@ -88,7 +89,14 @@ export const OPPONENTS = [
     d: "Barra menor, muito veloz e bom de mira.",
     x: { pc: 78, ai: 800, aim: 0.8 },
   },
-  { n: "JOSÉLIO", m: "joselio", lv: "extremo", d: "Boa sorte.", acts: true },
+  {
+    n: "JOSÉLIO",
+    m: "joselio",
+    lv: "extremo",
+    d: "Boa sorte.",
+    acts: true,
+    powers: ["miragem", "some", "apagao", "ventania", "rachada"],
+  },
 ];
 
 // As três fases do JOSÉLIO (game/acts.js). "m" é a música e "x", o que muda na dificuldade dele.
@@ -107,6 +115,10 @@ export const ACTS = [
     fresh: 260,
   },
 ];
+
+// Raio do JOSÉLIO, em segundos: nas duas primeiras fases, de quanto em quanto tempo ele cai, quanto a linha pisca antes
+// (mirando onde o jogador estava) e quanto a barra atingida fica parada
+export const ZAP = { every: 15, warn: 1.2, stun: 1 };
 
 // Mapas do DUELO e do ONLINE: cada chave é um cenário de ui/scenery.js
 export const MAPS = {
@@ -140,7 +152,21 @@ export const POWERS = {
   },
   turbo: { n: "Bola turbo", s: "T", d: "A bola fica 15% mais rápida para os dois lados." },
   some: { n: "Barra fantasma", s: "BF", d: "A barra do adversário some por 2 segundos a cada 10." },
-  triplo: { n: "Ponto x3", s: "x3", d: "" },
+  apagao: {
+    n: "Apagão",
+    s: "AP",
+    d: "Atrapalha quem pegou: a cada 10 segundos cai um raio, e tudo se apaga por 1,5 segundo. Só dá para ver a bola e a sua barra.",
+  },
+  ventania: {
+    n: "Ventania",
+    s: "V",
+    d: "Atrapalha quem pegou: o vento empurra a bola para cima ou para baixo quando ela vem na sua direção. Ele sopra por 5 segundos, para por 5 e volta para o outro lado.",
+  },
+  rachada: {
+    n: "Barra rachada",
+    s: "BR",
+    d: "Atrapalha quem pegou: a cada 10 segundos, a barra racha e fica 4 segundos com um buraco no meio, por onde a bola passa.",
+  },
   invert: {
     n: "Inverter rival",
     s: "IR",
@@ -168,11 +194,29 @@ export const BASE_POWERS = ["forca", "barra", "prev", "dobro", "curva"];
 // Modo extremo: poderes próprios, sorteados na roleta, valem até o fim da partida
 export const GOLDEN_CHANCE = 0.01; // chance de uma bolinha ser o golden point
 
-export const EXTREME_POWERS = ["dobro", "miragem", "turbo", "some", "mortal"];
+export const EXTREME_POWERS = ["miragem", "turbo", "some", "mortal"];
 
 export const EXTREME_MAX = 3;
 
 export const TURBO = 1.15;
+
+// Apagão, em segundos: de quanto em quanto tempo cai o raio, quanto ele brilha e quanto dura o escuro que vem depois
+export const BLACKOUT = { every: 10, flash: 0.45, dark: 1.5 };
+
+// Barra rachada: tamanho do buraco, o mínimo para a bola (14 de lado) caber.
+// SLIP: quanto o centro dela pode estar fora do meio e ainda passar, raspando nas pontas
+export const CRACK = 16;
+export const SLIP = 4;
+
+// E o ritmo dela, em segundos: de quanto em quanto tempo racha, quanto dura a rachadura de aviso e quanto fica aberta
+export const SPLIT = { every: 10, warn: 1, open: 4 };
+
+// Poderes que só saem na primeira fase da luta em fases: na segunda, a barra já está pela metade
+export const FIRST_ACT_ONLY = ["rachada"];
+
+// Ventania. push: força do vento, na mesma medida de CURVE (0.35 desvia uns 110 px ao cruzar a quadra).
+// blow e calm, em segundos: quanto ele sopra para um lado e quanto fica parado antes de soprar para o outro
+export const WIND = { push: 0.35, blow: 5, calm: 5 };
 
 // Bola curva: intensidade. O desvio é o mesmo em qualquer velocidade: com 0.5, até uns 160 px ao cruzar a quadra
 export const CURVE = 0.5;
@@ -185,7 +229,7 @@ export const DECOY_SLOPE = 1;
 
 export const DECOY_GAP = 120;
 
-export const SHARED_POWERS = ["dobro", "triplo", "turbo"];
+export const SHARED_POWERS = ["dobro", "turbo"];
 
 // power: poder temporário (w = quem pegou, 0 esquerda e 1 direita); perm: poderes permanentes do extremo {t,w}
 export const TICK = 0.8; // duração de cada número da contagem 3, 2, 1
@@ -193,7 +237,7 @@ export const TICK = 0.8; // duração de cada número da contagem 3, 2, 1
 // Nomes digitados pelos jogadores (até 15 caracteres)
 export const NAME_MAX = 15;
 
-export const NET_VERSION = 4;
+export const NET_VERSION = 5;
 
 // ONLINE: servidores que ajudam os dois aparelhos a se acharem.
 // Os STUN bastam quando a rede permite ligação direta. Em redes que bloqueiam (comum em dados móveis), só um TURN

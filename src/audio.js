@@ -101,6 +101,13 @@ export const thunder = () =>
     boom();
   });
 
+// Raio do Apagão: o mesmo estalo, com um ronco curto, porque ele se repete durante a partida
+export const strike = () =>
+  effect(() => {
+    rustle("highpass", 2600, 900, 0.26, 0.3);
+    rustle("lowpass", 1400, 70, 0.5, 1.8, { grain: 0.2 });
+  });
+
 // Barra se desfazendo em grãos
 export const crumble = (length) =>
   effect(() => rustle("bandpass", 2600, 1100, 0.3, length, { attack: 0.3, grain: 0.7 }));

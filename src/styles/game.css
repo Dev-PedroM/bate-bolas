@@ -8,6 +8,19 @@
   opacity: 0.25; /* valor de fábrica; a barra Fundo muda (stadium.js) */
   pointer-events: none;
 }
+/* Apagão: some tudo menos a quadra, onde render.js deixa só a bola e a barra. Os botões continuam no lugar */
+:root.blackout {
+  --bg: #000;
+}
+.blackout #stadium {
+  visibility: hidden;
+}
+.blackout #area > :not(#court) {
+  opacity: 0;
+}
+.blackout #court {
+  border-color: transparent;
+}
 /* Vitória sobre o último oponente (ui/finale.js): a cena por cima e o tremor da tela */
 #blast {
   position: fixed;
