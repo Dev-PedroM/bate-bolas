@@ -2,7 +2,7 @@
 // se dissolvem, a parede da última fase, o clarão do raio e a tela piscando em vermelho.
 import { ACTS, H, PADDLE_W, PADDLE_X, W } from "../config.js";
 import { S } from "../state.js";
-import { T, isFalling } from "../game/acts.js";
+import { LINES, T, isFalling } from "../game/acts.js";
 import { barHeight } from "../game/rules.js";
 import { $, clamp } from "../utils.js";
 
@@ -17,18 +17,18 @@ const RIGHT = W - PADDLE_X - PADDLE_W;
 function tremble() {
   if (S.cut) {
     const { kind, t } = S.cut;
-    const { tremor, raio } = T[kind];
+    const { tremor, virada } = T[kind];
     if (t < tremor) return 0;
-    if (t < raio) return kind === "raiva" ? 1.5 + 6.5 * ((t - tremor) / (raio - tremor)) : 5;
-    return 6 * Math.max(0, 1 - (t - raio) / 0.8);
+    if (t < virada) return kind === "raiva" ? 1.5 + 6.5 * ((t - tremor) / (virada - tremor)) : 5;
+    return 6 * Math.max(0, 1 - (t - virada) / 0.8);
   }
   return isFalling() ? 5 * Math.max(0, 1 - (performance.now() - S.woundAt) / 900) : 0;
 }
 
 // Grãos que se soltam das pontas para o meio, até sobrar metade da barra
 function drawDissolving(ctx, y, h, t) {
-  const { dissolve, raio } = T.raiva;
-  const length = raio - dissolve;
+  const { dissolve, virada } = T.raiva;
+  const length = virada - dissolve;
   const rows = Math.round(h / GRAIN);
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < PADDLE_W / GRAIN; c++) {
@@ -133,16 +133,40 @@ export function drawWall(ctx, ink) {
   ctx.globalAlpha = 1;
 }
 
-// Quantos sets faltam, junto com o raio
-export function drawReveal(label, bg) {
+// Fala do JOSÉLIO: letra por letra, com as reticências mais devagar. age em segundos
+function say(ctx, text, y, size, age, [ink, bg]) {
+  const word = text.replace(/\.+$/, "");
+  const n =
+    age * 14 < word.length ? Math.floor(age * 14) : word.length + Math.floor((age - word.length / 14) * 3.5);
+  ctx.font = `400 ${size}px "Bate Bolas","Pixelify Sans",monospace`;
+  ctx.textBaseline = "middle";
+  const width = ctx.measureText(text).width;
+  ctx.fillStyle = bg;
+  ctx.fillRect(W / 2 - width / 2 - 8, y - size * 0.6, width + 16, size * 1.2);
+  ctx.fillStyle = ink;
+  ctx.textAlign = "left";
+  ctx.fillText(text.slice(0, Math.max(0, n)), W / 2 - width / 2, y);
+}
+
+// Na passagem: quantos sets faltam, junto com o raio, ou a fala dele ao cair para a última fase
+export function drawReveal(ctx, label, colors) {
   if (!S.cut) return;
   const { kind, t } = S.cut;
-  const age = t - T[kind].raio;
+  const age = t - T[kind].virada;
+  if (kind === "queda") {
+    if (age > 0) say(ctx, LINES.fall, H / 2, 82, age, colors);
+    return;
+  }
   if (age < 0.25) return;
-  const text = kind === "raiva" ? `Mais ${ACTS.length - 1} sets` : "Último set";
   // entra em três tamanhos, em degraus
   const size = age < 0.32 ? 118 : age < 0.4 ? 96 : 82;
-  label(text, W / 2, H / 2, size, bg);
+  label(`Mais ${ACTS.length - 1} sets`, W / 2, H / 2, size, colors[1]);
+}
+
+// Falta um ponto para ele perder: a fala fica acima da bola, que espera no meio
+export function drawLastWord(ctx, colors) {
+  const age = (performance.now() - S.lastWordAt) / 1000;
+  if (isFalling() && age < 2.4) say(ctx, LINES.last, H * 0.28, 96, age - 0.35, colors);
 }
 
 // Clarões na página inteira: o cenário acende por trás da quadra no raio, e um véu vermelho cobre tudo no ponto

@@ -87,6 +87,7 @@ function mood(t) {
     // segundos desde o ponto p do jogador, ou -1; na luta em fases, o cenário só desaba na última
     since: (p) => (reached[p] === undefined || (S.act && !isFalling()) ? -1 : t - reached[p]),
     struck: (p) => (reached[p] === undefined ? -1 : t - reached[p]),
+    hush: S.cut?.kind === "queda", // ele acaba de cair para a última fase: nenhum raio
     thunder: t - S.thunderAt / 1000, // segundos desde o raio que muda de fase
     won: won ? t - ended : -1, // segundos desde a vitória do jogador, ou -1
     winner: ended < 0 ? undefined : S.winner,

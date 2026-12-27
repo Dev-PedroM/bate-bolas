@@ -456,12 +456,14 @@ export const tempestade = {
   },
   live(s, t, m) {
     const { w, ground: g } = s;
-    thunder(s, t, m);
+    if (m.hush)
+      strike.at = t - 2; // espera calada, e só volta a cair depois
+    else thunder(s, t, m);
     // raio que derruba a ruína do último ponto
     let hit = 0;
     let target = null;
     for (let n = 1; n <= GOAL; n++) {
-      const k = fade(m.struck(n), 0.55);
+      const k = m.hush ? 0 : fade(m.struck(n), 0.55);
       if (k > hit && targets[n]) [hit, target] = [k, targets[n]];
     }
     const age = t - strike.at;

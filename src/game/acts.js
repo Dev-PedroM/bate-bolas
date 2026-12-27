@@ -3,7 +3,7 @@
 // Na primeira vez, ninguém avisa que há mais de uma fase: os sets só aparecem depois do raio.
 import { S } from "../state.js";
 import { beep, boom, crumble, growl, thunder } from "../audio.js";
-import { ACTS, H, LEVELS, OPPONENTS, TICK } from "../config.js";
+import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK } from "../config.js";
 import { serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
 import { announce, renderSets } from "../ui/hud.js";
@@ -11,8 +11,8 @@ import { clamp, save } from "../utils.js";
 
 // Instantes das cenas, em segundos. raiva: fase 1 para a 2; queda: fase 2 para a 3
 export const T = {
-  raiva: { tremor: 0.9, dissolve: 2.7, raio: 5.7, fim: 8 },
-  queda: { tremor: 0.5, raio: 1.7, fim: 4.6 },
+  raiva: { tremor: 0.9, dissolve: 2.7, virada: 5.7, fim: 8 },
+  queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
 };
 
 const bossActs = () => (S.mode === "camp" && OPPONENTS[S.stage]?.acts ? ACTS : null);
@@ -46,17 +46,19 @@ export function endAct() {
   return true;
 }
 
-// O raio: muda a fase por trás do clarão
-function strike() {
+// Muda a fase. Da primeira para a segunda, por trás do clarão de um raio; da segunda para a última, em silêncio
+function turn() {
   setAct(S.act + 1);
   resetPowers();
-  S.thunderAt = performance.now();
-  thunder();
+  if (!isFalling()) {
+    S.thunderAt = performance.now();
+    thunder();
+  }
   S.known = true;
   save("bb-fases", true);
   renderSets();
   const left = ACTS.length - S.act + 1;
-  announce(left > 1 ? `Ainda não acabou: faltam ${left} sets` : "Último set");
+  announce(left > 1 ? `Ainda não acabou: faltam ${left} sets` : `${LINES.fall} Último set`);
 }
 
 // Painel de testes: começa direto na fase n
@@ -75,9 +77,9 @@ export function tickCut(dt) {
   const times = T[kind];
   const now = (S.cut.t = t + dt);
   const at = (moment) => t < moment && now >= moment;
-  if (at(times.tremor)) growl(times.raio - times.tremor);
-  if (at(times.dissolve)) crumble(times.raio - times.dissolve);
-  if (at(times.raio)) strike();
+  if (at(times.tremor)) growl(times.virada - times.tremor);
+  if (at(times.dissolve)) crumble(times.virada - times.dissolve);
+  if (at(times.virada)) turn();
   if (now < times.fim) return;
   S.cut = null;
   S.rightY = clamp(S.rightY, S.cfg.pc / 2, H - S.cfg.pc / 2);
@@ -88,7 +90,7 @@ export function tickCut(dt) {
 }
 
 // Silêncio desde o último ponto até o raio
-export const isMuted = () => !!S.cut && S.cut.t < T[S.cut.kind].raio;
+export const isMuted = () => !!S.cut && S.cut.t < T[S.cut.kind].virada;
 export const actSong = () => (S.act ? ACTS[S.act - 1].m : S.rival);
 export const isFalling = () => S.act === ACTS.length;
 
@@ -100,9 +102,19 @@ export function weakSpeed() {
   return clamp(slow - late * 22, tired, fresh);
 }
 
+// O que o JOSÉLIO diz ao cair para a última fase, e quando falta um ponto para ele perder
+export const LINES = { fall: "Impossível...", last: "Não..." };
+const LAST_WORD = 2.4; // segundos de espera antes do saque, para dar para ler
+
 // Ponto do jogador na última fase: a tela pisca em vermelho e o cenário desaba (ui/scenery-storm.js)
 export function wound() {
   if (!isFalling()) return;
   S.woundAt = performance.now();
   boom();
+}
+export function lastWord() {
+  if (!isFalling() || S.score[0] !== GOAL - 1) return;
+  S.lastWordAt = performance.now();
+  S.delay = LAST_WORD;
+  announce(LINES.last);
 }

@@ -19,7 +19,7 @@ import {
   TURBO,
   W,
 } from "../config.js";
-import { endAct, isFalling, tickCut, weakSpeed, wound } from "../game/acts.js";
+import { endAct, isFalling, lastWord, tickCut, weakSpeed, wound } from "../game/acts.js";
 import { aiThink } from "../game/ai.js";
 import { nextSet } from "../game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../game/powers.js";
@@ -126,7 +126,10 @@ export function scorePoint(i) {
     r.r = Math.max(r.r, S.rally);
   }
   if (dead || S.golden || S.score[i] >= GOAL) finishSet(i, dead);
-  else serve(i ? -1 : 1);
+  else {
+    serve(i ? -1 : 1);
+    if (i === 0) lastWord();
+  }
   if (S.mode === "arcade") {
     save("pp-recs", S.records);
     renderRecords();

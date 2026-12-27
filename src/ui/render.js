@@ -2,7 +2,7 @@ import { S } from "../state.js";
 import { BALL_R, H, TICK, W } from "../config.js";
 import { ballPath } from "../game/engine.js";
 import { isActive, isHidden, isPvp } from "../game/rules.js";
-import { drawLeftBar, drawReveal, drawRightBar, drawWall, flashPage } from "../ui/acts-view.js";
+import { drawLastWord, drawLeftBar, drawReveal, drawRightBar, drawWall, flashPage } from "../ui/acts-view.js";
 import { drawAura, drawCards, drawOrb } from "../ui/power-view.js";
 import { colors } from "../ui/theme.js";
 import { $ } from "../utils.js";
@@ -52,7 +52,9 @@ export function draw() {
   if (!isHidden(1) && !S.blown) drawRightBar(ctx, [ink, bg]);
   ctx.fillStyle = ink;
   if (S.phase !== "play" && S.phase !== "pause") return;
-  if (S.cut) return drawReveal(label, bg); // entre as fases não há bola na quadra
+  if (S.cut) return drawReveal(ctx, label, [ink, bg]); // entre as fases não há bola na quadra
+  drawLastWord(ctx, [ink, bg]);
+  ctx.fillStyle = ink;
   // Previsão: a linha aparece assim que uma pessoa pega o poder, nos dois sentidos da bola
   if (
     S.ball.vx &&

@@ -484,11 +484,11 @@ describe("campanha", () => {
     it("ao vencer a primeira, a barra cai pela metade e o raio mostra os sets", () => {
       winSet();
       expect([S.phase, S.cut.kind, S.act, pips()]).toEqual(["play", "raiva", 1, 0]);
-      run(CUT.raiva.raio + 0.1);
+      run(CUT.raiva.virada + 0.1);
       expect([S.act, barHeight(0), barHeight(1), S.score, S.sets]).toEqual([2, 56, 112, [0, 0], [1, 0]]);
       expect([pips(), document.querySelectorAll("#s0 .won").length]).toEqual([3, 1]);
       expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.joselio);
-      run(CUT.raiva.fim - CUT.raiva.raio);
+      run(CUT.raiva.fim - CUT.raiva.virada);
       expect([S.cut, S.countdown > 0]).toEqual([null, true]);
       // da próxima vez ele já sabe
       play("camp");
@@ -506,9 +506,11 @@ describe("campanha", () => {
     });
     it("na última, a bola volta da parede, ninguém pega poderes e ele não pontua", async () => {
       jumpToAct(2);
+      const before = S.thunderAt;
       winSet();
       run(CUT.queda.fim + 3);
       expect([S.act, chooseTrack()]).toEqual([3, CAMPAIGN_MUSIC["joselio-queda"]]);
+      expect(S.thunderAt).toBe(before); // sem raio nesta passagem
       Object.assign(S, { countdown: 0, delay: 0, leftY: 400, target: [400, null] });
       Object.assign(S.ball, { x: 60, y: 100, vx: -400, vy: 0 });
       run(0.4);
@@ -519,11 +521,24 @@ describe("campanha", () => {
       showScreen("home"); // encerra a explosão
       await vi.waitFor(() => expect(document.getElementById("blast").hidden).toBe(true));
     });
+    it("com 6 pontos na última, ele diz a fala e o saque espera", () => {
+      jumpToAct(3);
+      S.score[0] = 4;
+      scorePoint(0);
+      expect(S.delay).toBeLessThan(1);
+      scorePoint(0);
+      expect([S.score[0], S.delay > 2]).toEqual([6, true]);
+      expect(document.getElementById("live").textContent).toBe("Não...");
+      jumpToAct(2);
+      S.score[0] = 5;
+      scorePoint(0);
+      expect(S.delay).toBeLessThan(1); // só na última
+    });
     it("os sete pontos duram perto de uma volta da música da queda", () => {
       const { steps: score, bpm } = CAMPAIGN_MUSIC["joselio-queda"];
       const song = (score.length * 15) / bpm;
       const { pace } = ACTS[2];
-      expect(Math.abs(CUT.queda.fim - CUT.queda.raio + 2.4 + 7 * pace - song)).toBeLessThan(4);
+      expect(Math.abs(CUT.queda.fim - CUT.queda.virada + 2.4 + 7 * pace - song)).toBeLessThan(4);
       jumpToAct(3);
       const early = weakSpeed();
       S.actTime = pace * 1.5;

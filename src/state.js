@@ -41,6 +41,7 @@ export const S = {
   known: load("bb-fases", false) === true,
   thunderAt: -1e9,
   woundAt: -1e9,
+  lastWordAt: -1e9,
   wall: null, // última batida na parede do jogador: { y, at }
 
   // Computador
