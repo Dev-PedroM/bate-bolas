@@ -1,6 +1,8 @@
 /* Final da campanha: tudo é desenhado em dois canvas; os botões ficam transparentes por cima (.hit) */
 #final,
-#champ-ui {
+#champ-ui,
+#lost-scene,
+#lost-ui {
   position: fixed;
   top: 0;
   left: 0;
@@ -9,11 +11,12 @@
   cursor: grab;
   touch-action: none;
 }
-#champ-ui {
+#champ-ui,
+#lost-ui {
   pointer-events: none;
 }
-#champ .hit,
-#champ .hit:is(:hover, :focus-visible) {
+:is(#champ, #lost) .hit,
+:is(#champ, #lost) .hit:is(:hover, :focus-visible) {
   position: fixed;
   min-height: 0;
   margin: 0;
@@ -48,6 +51,9 @@
   transform-origin: 0 100%;
 }
 #champ:not([data-step="foto"]) :is(#champ-ui, .hit, #face-msg, #full-champ) {
+  visibility: hidden;
+}
+#lost:not([data-step="menu"]) :is(#lost-ui, .hit) {
   visibility: hidden;
 }
 #full-champ {

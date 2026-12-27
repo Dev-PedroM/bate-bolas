@@ -32,7 +32,12 @@ const wanted = () =>
 // S.rival só muda quando o próximo oponente se apresenta, para a vitória não revelar a música dele
 export const chooseTrack = () =>
   CAMPAIGN_MUSIC[
-    devSong() || (S.screen === "champ" ? "campeao" : S.screen === "game" && S.mode === "camp" && actSong())
+    devSong() ||
+      (S.screen === "champ"
+        ? "campeao"
+        : S.screen === "lost"
+          ? "derrota"
+          : S.screen === "game" && S.mode === "camp" && actSong())
   ] || THEME;
 const tempo = () =>
   current.bpm ?? (S.screen !== "game" ? TEMPO.menu : S.level === "extremo" ? TEMPO.extreme : TEMPO.match);

@@ -1,5 +1,5 @@
-// Derrota do último oponente: um clarão, a barra dele explode, a tela treme e escurece em cascata, e só então entra
-// a cena do campeão (champion.js). Tudo é desenhado num canvas de pixels grandes, por cima da tela do jogo.
+// Fim da campanha: um clarão, a barra de quem perdeu explode, a tela treme e escurece em cascata, e só então entra a
+// cena do campeão (champion.js) ou, se quem perdeu foi o jogador, a da derrota (defeat.js). Tudo é desenhado num canvas de pixels grandes, por cima da tela do jogo.
 import { S } from "../state.js";
 import { boom } from "../audio.js";
 import { PADDLE_W, PADDLE_X, W } from "../config.js";
@@ -44,10 +44,11 @@ function breakBar() {
   const k = r.width / W || 1;
   cell = Math.max(2, Math.round(r.width / 270));
   resize();
-  const left = (r.left + (W - PADDLE_X - PADDLE_W) * k) / cell;
+  const side = S.blownSide;
+  const left = (r.left + (side ? W - PADDLE_X - PADDLE_W : PADDLE_X) * k) / cell;
   const width = Math.max(2, Math.round((PADDLE_W * k) / cell));
-  const height = Math.max(8, Math.round((barHeight(1) * k) / cell));
-  const top = (r.top + S.rightY * k) / cell - height / 2;
+  const height = Math.max(8, Math.round((barHeight(side) * k) / cell));
+  const top = (r.top + (side ? S.rightY : S.leftY) * k) / cell - height / 2;
   origin = { x: left + width / 2, y: top + height / 2 };
   const speed = Math.max(120, r.width / cell) * 0.9; // atravessa a quadra em qualquer tamanho de tela
   const throwBit = (x, y, angle, force, size) =>
@@ -68,7 +69,8 @@ function breakBar() {
     }
   // a maior parte das faíscas vai para o meio da quadra, onde dá para ver
   for (let i = 0; i < 110; i++) {
-    const angle = Math.random() < 0.7 ? Math.PI + (Math.random() - 0.5) * 2.6 : Math.random() * 6.3;
+    const angle =
+      Math.random() < 0.7 ? (side ? Math.PI : 0) + (Math.random() - 0.5) * 2.6 : Math.random() * 6.3;
     throwBit(origin.x, origin.y, angle, 0.3 + Math.random() * 1.3, 1 + ((Math.random() * 3) | 0));
   }
 }
@@ -161,7 +163,7 @@ function frame() {
   const t = (now - startedAt) / 1000;
   if (t >= T.fim) {
     stop();
-    showScreen("champ");
+    showScreen(S.blownSide ? "champ" : "lost");
     return;
   }
   requestAnimationFrame(frame);
@@ -171,14 +173,16 @@ function frame() {
   paint(t, reducedMotion.matches);
 }
 
-export function startFinale() {
+// side: de quem é a barra que explode, 0 (jogador) ou 1 (oponente)
+export function startFinale(side = 1) {
   if (running) stop();
   running = true;
+  S.blownSide = side;
   S.blown = true; // render.js para de desenhar a barra
   S.playAction = () => {}; // o espaço não começa outra partida no meio da cena
   $("pause").disabled = true;
   musicFrom = S.musicFrom;
-  S.musicFrom = Infinity; // silêncio até a música do campeão
+  S.musicFrom = Infinity; // silêncio até a música da próxima cena
   breakBar();
   boom();
   canvas.hidden = false;

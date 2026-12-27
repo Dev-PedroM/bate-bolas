@@ -4,6 +4,7 @@ import { resetMatch, startMatch } from "../game/match.js";
 import { isPvp, playerName } from "../game/rules.js";
 import { leaveOnline, send } from "../online.js";
 import { startChampion } from "../ui/champion.js";
+import { startDefeat } from "../ui/defeat.js";
 import { renderRecords, updatePowerInfo } from "../ui/hud.js";
 import { showMapButton } from "../ui/maps.js";
 import { applyTheme } from "../ui/theme.js";
@@ -21,6 +22,7 @@ export function showScreen(s) {
   S.screen = s;
   $("home").hidden = s !== "home";
   $("champ").hidden = s !== "champ";
+  $("lost").hidden = s !== "lost";
   $("area").hidden = s !== "game";
   if (s !== "game") {
     S.phase = "menu";
@@ -34,6 +36,7 @@ export function showScreen(s) {
         ? "Você saiu no meio da partida: recomece do início"
         : `Vença ${OPPONENTS.length} oponentes seguidos`;
   if (s === "champ") startChampion();
+  if (s === "lost") startDefeat();
   scrollTo(0, 0);
 }
 

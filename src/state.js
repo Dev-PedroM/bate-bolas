@@ -5,7 +5,7 @@ import { cleanName, load, validStage } from "./utils.js";
 
 export const S = {
   // Onde o jogador está
-  screen: "home", // home | game | champ
+  screen: "home", // home | game | champ | lost
   mode: "arcade", // arcade (TREINO na tela) | camp | pvp (também usado no ONLINE)
   phase: "menu", // menu | play | pause | end
   playAction: () => {}, // o que o botão principal da quadra faz agora
@@ -24,7 +24,9 @@ export const S = {
   sets: [0, 0], // sets ganhos na partida
   winner: 0, // lado que venceu a última partida
   rally: 0,
-  blown: false, // a barra do último oponente explodiu (ui/finale.js)
+  blown: false, // uma barra explodiu no fim da campanha (ui/finale.js), e de que lado
+  blownSide: 1,
+  lost: null, // derrota na campanha (ui/defeat.js): { name: quem venceu, boss: foi o último oponente }
   // s: velocidade sem poderes, by: quem rebateu por último, f: super força, c: aceleração vertical (bola curva)
   ball: { x: W / 2, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 },
   trail: [],

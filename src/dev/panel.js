@@ -128,6 +128,13 @@ export function winAct() {
   scorePoint(0);
 }
 
+// Perde a partida da campanha na hora, para ver a explosão e a tela de derrota
+export function loseNow() {
+  if (S.mode !== "camp" || S.phase !== "play" || S.cut) return;
+  S.score[1] = GOAL;
+  finishMatch(1);
+}
+
 // A passiva do oponente (os quatro primeiros) vem na próxima rebatida do jogador, qualquer que seja o placar.
 // Na última fase do JOSÉLIO, faz um ponto: cada um traz a próxima passiva contra ele, e o último, o golpe final
 export function readyPassive() {
@@ -217,6 +224,7 @@ ${button("data-clear", "Limpar poderes")}
 <div class="side">${ACTS.map((_, i) => button(`data-act="${i + 1}"`, `Fase ${i + 1}`, S.act === i + 1)).join("")}${button("data-win", "Vencer fase", false)}</div>
 ${button("data-passive", "Passiva agora", false)}
 ${button("data-last", `Vencer ${OPPONENTS.at(-1).n}`, false)}
+${button("data-lose", "Perder agora", false)}
 ${button("data-final", "Ver o final da campanha", false)}`;
   if (shown === html) return;
   panel.innerHTML = shown = html;
@@ -228,7 +236,7 @@ panel.addEventListener("mousedown", (e) => e.preventDefault());
 panel.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  const { side, k, opt, clear, song, final, last, skip, act, win, passive, close } = b.dataset;
+  const { side, k, opt, clear, song, final, last, skip, act, win, passive, close, lose } = b.dataset;
   if (close !== undefined) togglePanel();
   else if (side) S.dev.side = +side;
   else if (k) givePower(k, S.dev.side);
@@ -240,6 +248,7 @@ panel.addEventListener("click", (e) => {
   else if (win !== undefined) winAct();
   else if (passive !== undefined) readyPassive();
   else if (last !== undefined) beatLast();
+  else if (lose !== undefined) loseNow();
   else if (final !== undefined) showScreen("champ");
   renderPanel();
 });

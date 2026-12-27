@@ -31,16 +31,29 @@ const crunch = Float32Array.from(
   (_, i) => Math.round(Math.tanh((i / 511.5 - 1) * 4) * 8) / 8,
 );
 
+// Desliga os nós de uma nota quando a fonte dela termina. Sem isto o navegador continua calculando notas mudas (as da
+// distorção, para sempre): o custo cresce até o som chiar e parar no celular
+const release = (source, ...nodes) => {
+  source.onended = () => {
+    for (const n of [source, ...nodes]) n.disconnect();
+  };
+};
+
 // Monta os canais e devolve play(evento, instante, duração do passo)
 export function createSynth(ac, out) {
   const noise = noiseBuffer(ac);
 
+  // um canal por posição (esquerda, direita...), dividido por todas as notas
+  const sides = new Map();
   const pan = (value) => {
     if (!value || !ac.createStereoPanner) return out;
-    const p = ac.createStereoPanner();
-    p.pan.value = value;
-    p.connect(out);
-    return p;
+    if (!sides.has(value)) {
+      const p = ac.createStereoPanner();
+      p.pan.value = value;
+      p.connect(out);
+      sides.set(value, p);
+    }
+    return sides.get(value);
   };
   function tone(
     type,
@@ -70,6 +83,7 @@ export function createSynth(ac, out) {
       o.connect(last);
     }
     last.connect(g).connect(pan(side));
+    release(o, last, g);
     o.start(at);
     o.stop(at + length + 0.02);
     return o;
@@ -87,6 +101,7 @@ export function createSynth(ac, out) {
     if (rise) g.gain.exponentialRampToValueAtTime(volume, at + rise);
     g.gain.exponentialRampToValueAtTime(0.0001, at + length);
     n.connect(f).connect(g).connect(out);
+    release(n, f, g);
     n.start(at, Math.random());
     n.stop(at + length + 0.02);
   }
@@ -109,7 +124,7 @@ export function createSynth(ac, out) {
     g.gain.setValueAtTime(volume, at + length * hold);
     g.gain.exponentialRampToValueAtTime(0.0001, at + length);
     drive.connect(cut).connect(cab).connect(g).connect(pan(side));
-    return intervals.map((above) => {
+    const notes = intervals.map((above) => {
       const o = ac.createOscillator();
       o.setPeriodicWave(pulseWave(ac));
       o.frequency.setValueAtTime(hertz(n + above), at);
@@ -118,6 +133,8 @@ export function createSynth(ac, out) {
       o.stop(at + length + 0.02);
       return o;
     });
+    release(notes.at(-1), ...notes, drive, cut, cab, g); // todas terminam no mesmo instante
+    return notes;
   }
   const voices = {
     lead(e, at, step) {
