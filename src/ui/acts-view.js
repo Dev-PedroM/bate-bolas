@@ -5,7 +5,7 @@ import { S } from "../state.js";
 import { LINES, T, isFalling } from "../game/acts.js";
 import { barHeight, crackStage, inWind, windDir } from "../game/rules.js";
 import { $, clamp } from "../utils.js";
-import { fill } from "./power-art.js";
+import { fill, mirror } from "./power-art.js";
 
 const GRAIN = 4; // lado de cada grão da barra, em pixels da quadra
 const hash = (n) => {
@@ -15,12 +15,15 @@ const hash = (n) => {
 const RIGHT = W - PADDLE_X - PADDLE_W;
 
 // Passagem da primeira fase para a segunda, com ou sem a vitória falsa antes
-const enraged = () => !!S.cut && S.cut.kind !== "queda";
+const enraged = () => S.cut?.kind === "volta" || S.cut?.kind === "raiva";
+// Golpe final: o raio já caiu, e a barra dele está para explodir
+const isStruck = () => S.cut?.kind === "golpe" && S.cut.t >= T.golpe.raio;
 
 // Tremor do JOSÉLIO: cresce até o raio; na última fase, só um arrepio depois de cada ponto
 function tremble() {
   if (S.cut) {
     const { kind, t } = S.cut;
+    if (kind === "golpe") return 2 + 4 * clamp(t / T.golpe.raio, 0, 1);
     const { tremor, virada } = T[kind];
     if (t < tremor) return 0;
     if (t < virada) return kind !== "queda" ? 1.5 + 6.5 * ((t - tremor) / (virada - tremor)) : 5;
@@ -115,21 +118,21 @@ function drawBar(ctx, i, x, y, h) {
 }
 
 // Barra paralisada: treme e solta faíscas
-function drawStunned(ctx, ink, h) {
+function drawStunned(ctx, ink, i, bar, at, h) {
   const tick = Math.floor(performance.now() / 45);
   ctx.fillStyle = ink;
-  drawBar(ctx, 0, PADDLE_X + Math.round((hash(tick) - 0.5) * 5), S.leftY, h);
-  for (let i = 0; i < 7; i++) {
-    const id = tick * 7 + i;
-    const x = PADDLE_X + PADDLE_W / 2 + (hash(id) - 0.5) * 46;
-    const y = S.leftY + (hash(id + 3) - 0.5) * (h + 24);
+  drawBar(ctx, i, bar + Math.round((hash(tick) - 0.5) * 5), at, h);
+  for (let k = 0; k < 7; k++) {
+    const id = tick * 7 + k;
+    const x = bar + PADDLE_W / 2 + (hash(id) - 0.5) * 46;
+    const y = at + (hash(id + 3) - 0.5) * (h + 24);
     ctx.fillRect(x, y, 9, 3);
     ctx.fillRect(x + (hash(id + 5) > 0.5 ? 6 : 0), y + 3, 3, 6);
   }
 }
 
-// Raio do JOSÉLIO: sai da barra dele e vai até o alvo. wide: grossura; seed muda o caminho
-function drawBoltTo(ctx, y, wide, seed) {
+// Raio do JOSÉLIO: sai da barra da direita, na altura start, e vai até o alvo. wide: grossura; seed muda o caminho
+function drawBoltTo(ctx, start, y, wide, seed) {
   const from = RIGHT - 4;
   const to = PADDLE_X + PADDLE_W / 2;
   const turns = 13;
@@ -138,7 +141,7 @@ function drawBoltTo(ctx, y, wide, seed) {
     const off = i === 0 || i === turns ? 0 : (i % 2 ? 1 : -1) * (7 + hash(seed + i) * 17);
     return [
       from + (to - from) * (u + (off ? (hash(seed + i + 40) - 0.5) * 0.04 : 0)),
-      S.rightY + (y - S.rightY) * u + off,
+      start + (y - start) * u + off,
     ];
   };
   // trecho inclinado em degraus de 4 pixels, como o resto do desenho
@@ -162,33 +165,50 @@ function drawBoltTo(ctx, y, wide, seed) {
     }
   }
 }
+// Aviso: a linha fina pisca cada vez mais depressa, com a mira onde o raio vai cair. u vai de 0 a 1
+function drawAim(ctx, start, y, u, seed) {
+  const on = (u * 4 + u * u * 4) % 1 < 0.6;
+  ctx.globalAlpha = on ? 0.8 : 0.15;
+  drawBoltTo(ctx, start, y, 3, seed);
+  for (const side of [-1, 1]) fill(ctx, PADDLE_X - 8, y + side * 16 - 1.5, PADDLE_W + 16, 3);
+  ctx.globalAlpha = 1;
+}
 export function drawZap(ctx, ink) {
   ctx.fillStyle = ink;
   if (S.zapY !== null) {
-    // aviso: a linha fina pisca cada vez mais depressa, com a mira onde o raio vai cair
     const u = clamp(1 - (ZAP.every - S.zapTime) / ZAP.warn, 0, 1);
-    const on = (u * 4 + u * u * 4) % 1 < 0.6;
-    ctx.globalAlpha = on ? 0.8 : 0.15;
-    drawBoltTo(ctx, S.zapY, 3, Math.round(S.zapY));
-    for (const side of [-1, 1]) fill(ctx, PADDLE_X - 8, S.zapY + side * 16 - 1.5, PADDLE_W + 16, 3);
-    ctx.globalAlpha = 1;
+    drawAim(ctx, S.rightY, S.zapY, u, Math.round(S.zapY));
   }
-  const age = (performance.now() - S.zapped.at) / 350;
+  drawStrike(ctx, S.rightY, S.zapped.y, (performance.now() - S.zapped.at) / 350);
+}
+// Golpe final: o mesmo raio volta da barra do jogador para a dele, mais grosso e mais demorado
+function drawOwnBolt(ctx, ink) {
+  const { t } = S.cut;
+  const { aviso, raio, fim } = T.golpe;
+  if (t < aviso) return;
+  ctx.fillStyle = ink;
+  mirror(ctx, () => {
+    if (t < raio) drawAim(ctx, S.leftY, S.rightY, (t - aviso) / (raio - aviso), Math.round(S.rightY));
+    // pisca entre dois caminhos até a explosão
+    else drawStrike(ctx, S.leftY, S.rightY, (t - raio) / (fim - raio), 16, Math.floor((t - raio) * 14));
+  });
+}
+function drawStrike(ctx, start, y, age, wide = 9, seed = Math.round(y)) {
   if (age >= 1) return;
   ctx.globalAlpha = 1 - age * age;
-  drawBoltTo(ctx, S.zapped.y, 9 - age * 5, Math.round(S.zapped.y));
+  drawBoltTo(ctx, start, y, wide * (1 - age * 0.55), seed);
   // estouro onde ele caiu
   for (let i = 0; i < 12; i++) {
     const a = hash(i + 7) * Math.PI * 2;
     const d = 12 + age * (30 + hash(i) * 40);
-    fill(ctx, PADDLE_X + 6 + Math.cos(a) * d, S.zapped.y + Math.sin(a) * d, 5, 5);
+    fill(ctx, PADDLE_X + 6 + Math.cos(a) * d, y + Math.sin(a) * d, 5, 5);
   }
   ctx.globalAlpha = 1;
 }
 
 export function drawLeftBar(ctx, ink) {
   const h = barHeight(0);
-  if (S.stun > 0) return drawStunned(ctx, ink, h);
+  if (S.stun > 0) return drawStunned(ctx, ink, 0, PADDLE_X, S.leftY, h);
   if (enraged() && S.cut.t >= T[S.cut.kind].dissolve && S.act === 1)
     return drawDissolving(ctx, S.leftY, h, S.cut.t);
   ctx.fillStyle = ink;
@@ -224,7 +244,8 @@ export function drawRightBar(ctx, [ink, bg]) {
   const x = RIGHT + Math.round((hash(tick) - 0.5) * 2 * force);
   const y = S.rightY + Math.round((hash(tick + 400) - 0.5) * 2 * force);
   ctx.fillStyle = ink;
-  drawBar(ctx, 1, x, y, h);
+  if (isStruck()) drawStunned(ctx, ink, 1, x, y, h);
+  else drawBar(ctx, 1, x, y, h);
   if (isFalling() || (S.cut?.kind === "queda" && S.cut.t > T.queda.tremor)) drawCracks(ctx, x, y, h, bg);
   ctx.fillStyle = ink;
   drawChips(ctx, x, y);
@@ -309,6 +330,7 @@ function say(ctx, text, y, size, age, [ink, bg]) {
 export function drawReveal(ctx, label, colors) {
   if (!S.cut) return;
   const { kind, t } = S.cut;
+  if (kind === "golpe") return drawOwnBolt(ctx, colors[0]);
   const age = t - T[kind].virada;
   if (kind === "queda") {
     if (age > 0) say(ctx, LINES.fall, H / 2, 82, age, colors);

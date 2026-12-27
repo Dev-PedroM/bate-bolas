@@ -1,8 +1,20 @@
 // Painel de testes de poderes e músicas: só existe no "npm run dev" (main.js não o carrega no site publicado).
 // F2 abre e fecha. As opções ligadas continuam valendo com o painel fechado.
 import { S } from "../state.js";
-import { ACTS, GOAL, H, OPPONENTS, PASSIVE, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
-import { jumpToAct } from "../game/acts.js";
+import {
+  ACTS,
+  GOAL,
+  H,
+  OPPONENTS,
+  PASSIVE,
+  PAYBACK,
+  ORB_LIFE,
+  POWERS,
+  POWER_TIME,
+  TURBO,
+  W,
+} from "../config.js";
+import { isFalling, jumpToAct } from "../game/acts.js";
 import { finishMatch, scorePoint } from "../game/engine.js";
 import { startMatch } from "../game/match.js";
 import { collectOrb, gainPermanent, resetPowers } from "../game/powers.js";
@@ -114,9 +126,16 @@ export function winAct() {
   scorePoint(0);
 }
 
-// A passiva do oponente (os quatro primeiros) vem na próxima rebatida do jogador, qualquer que seja o placar
+// A passiva do oponente (os quatro primeiros) vem na próxima rebatida do jogador, qualquer que seja o placar.
+// Na última fase do JOSÉLIO, faz um ponto: cada um traz a próxima passiva contra ele, e o último, o golpe final
 export function readyPassive() {
   if (S.mode !== "camp" || S.phase !== "play") return;
+  if (isFalling()) {
+    if (S.cut) return;
+    S.countdown = 0;
+    S.score[0] = Math.max(S.score[0], PAYBACK.from - 1);
+    return scorePoint(0);
+  }
   S.score[0] = Math.max(S.score[0], PASSIVE.from);
   S.passiveTime = PASSIVE.every;
 }

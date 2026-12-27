@@ -196,4 +196,4 @@ export function hurtMove(move, dt) {
   if (S.blood.length > 90) S.blood.shift();
   return y;
 }
-const shiver = (t) => WAVE.tremor * (0.65 * Math.sin(t * 47) + 0.35 * Math.sin(t * 71));
+export const shiver = (t) => WAVE.tremor * (0.65 * Math.sin(t * 47) + 0.35 * Math.sin(t * 71));

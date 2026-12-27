@@ -12,7 +12,15 @@ import {
   drawZap,
   flashPage,
 } from "../ui/acts-view.js";
-import { drawKite, drawPassive, drawShiver, drawWound, isKite } from "../ui/passives-view.js";
+import {
+  drawKite,
+  drawPassive,
+  drawPayback,
+  drawShiver,
+  drawWound,
+  isKite,
+  onBoss,
+} from "../ui/passives-view.js";
 import { drawAura, drawCards, drawOrb } from "../ui/power-view.js";
 import { colors } from "../ui/theme.js";
 import { $ } from "../utils.js";
@@ -69,13 +77,20 @@ export function draw() {
   drawWall(ctx, ink);
   drawWind(ctx, ink);
   drawPassive(ctx, [ink, bg]);
+  drawPayback(ctx, [ink, bg]);
   ctx.fillStyle = ink;
   if (!isHidden(0)) {
     drawLeftBar(ctx, ink);
     drawWound(ctx);
     drawShiver(ctx, ink);
   }
-  if (!isHidden(1) && !S.blown) drawRightBar(ctx, [ink, bg]);
+  if (!isHidden(1) && !S.blown) {
+    drawRightBar(ctx, [ink, bg]);
+    onBoss(ctx, (side) => {
+      drawWound(ctx, side);
+      drawShiver(ctx, ink, side);
+    });
+  }
   ctx.fillStyle = ink;
   if (S.phase !== "play" && S.phase !== "pause") return;
   if (S.cut) return drawReveal(ctx, label, [ink, bg]); // entre as fases não há bola na quadra

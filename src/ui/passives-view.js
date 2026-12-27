@@ -1,16 +1,35 @@
 // Desenho das passivas dos oponentes (game/passives.js): pipa e linha, espadas e sangue, onda sonora e bombardeio.
+// Tudo é desenhado do lado esquerdo; na última fase do JOSÉLIO (game/payback.js), o mesmo desenho sai espelhado.
 import { H, KITE, PADDLE_W, PADDLE_X, SWORDS, W, WAVE } from "../config.js";
 import { S } from "../state.js";
 import { bombAt, waveForce } from "../game/passives.js";
 import { barHeight } from "../game/rules.js";
 import { clamp } from "../utils.js";
-import { fill } from "./power-art.js";
+import { fill, mirror } from "./power-art.js";
 
 const hash = (n) => {
   const v = Math.sin(n * 127.1 + 3.3) * 43758.5453;
   return v - Math.floor(v);
 };
 const BLOOD = "#ff2436";
+// O que está acontecendo de cada lado: a passiva (s), o que ela fez com a barra (hurts: tudo; hurt: o último), onde ela está e a altura
+const onPlayer = () => ({
+  s: S.special,
+  hurt: S.hurt,
+  hurts: [S.hurt],
+  hurtAt: S.hurtAt,
+  blood: S.blood,
+  burst: S.burst,
+  y: S.leftY,
+  h: barHeight(0),
+});
+// Chama draw(side) com a quadra espelhada, se alguma passiva atingiu o JOSÉLIO
+export function onBoss(ctx, draw) {
+  const p = S.payback;
+  if (!p) return;
+  mirror(ctx, () => draw({ ...p, s: p.over ? null : p, y: S.rightY, h: barHeight(1) }));
+}
+
 const P = 3; // lado de cada pixel dos desenhos, em pixels da quadra
 
 // ----- RALÉZITO: a pipa e a linha -----
@@ -36,8 +55,7 @@ function dots(ctx, pts, size, step, keep = () => true, shift = () => [0, 0]) {
   }
 }
 
-function drawLine(ctx, now) {
-  const s = S.special;
+function drawLine(ctx, now, { s, burst }) {
   if (s?.k === "pipa" && s.line.length) {
     const u = s.stage === "linha" ? clamp(s.t / KITE.fuse, 0, 1) : 0;
     // esticada, ela pisca cada vez mais depressa até estourar
@@ -52,11 +70,11 @@ function drawLine(ctx, now) {
       for (const side of [-1, 1]) fill(ctx, PADDLE_X - 9, y + side * r - 1.5, PADDLE_W + 18, 3);
     }
   }
-  if (!S.burst) return;
-  const age = (now - S.burst.at) / 420;
-  if (age > 1) return (S.burst = null);
+  if (!burst) return;
+  const age = (now - burst.at) / 420;
+  if (age > 1) return;
   ctx.globalAlpha = 1 - age;
-  dots(ctx, S.burst.line, 4, 10, undefined, (n) => [
+  dots(ctx, burst.line, 4, 10, undefined, (n) => [
     (hash(n) - 0.5) * 60 * age,
     (hash(n + 90) - 0.5) * 90 * age + 40 * age * age,
   ]);
@@ -107,8 +125,7 @@ function sword(ctx, y, out, ink, bg) {
   ctx.fillStyle = ink;
   if (x + 16 > 0) fill(ctx, x + 14, y - 10, 5, 20); // guarda
 }
-function drawSwords(ctx, [ink, bg], now) {
-  const s = S.special;
+function drawSwords(ctx, [ink, bg], now, { s }) {
   if (s?.k !== "espadas") return;
   const rows = [];
   for (let y = 12; y < H; y += 24) if (Math.abs(y - s.y) > s.gap / 2 + 6) rows.push(y);
@@ -135,10 +152,10 @@ function drawSwords(ctx, [ink, bg], now) {
 }
 
 // Sangue: marca por onde a barra ferida passou, escorre e seca
-function drawBlood(ctx, now) {
-  if (!S.blood.length) return;
+function drawBlood(ctx, now, { blood }) {
+  if (!blood.length) return;
   ctx.fillStyle = BLOOD;
-  S.blood.forEach(({ y, at }, i) => {
+  blood.forEach(({ y, at }, i) => {
     const age = (now - at) / 2600;
     if (age > 1) return;
     const id = Math.round(y * 3) + i;
@@ -152,24 +169,22 @@ function drawBlood(ctx, now) {
   ctx.globalAlpha = 1;
 }
 // Gotas na própria barra, desenhadas por cima dela
-export function drawWound(ctx) {
-  if (S.hurt !== "lenta") return;
-  const h = barHeight(0);
+export function drawWound(ctx, { hurts, y, h } = onPlayer()) {
+  if (!hurts.includes("lenta")) return;
   ctx.fillStyle = BLOOD;
   for (const [u, w, long] of [
     [-0.36, 6, 16],
     [-0.08, 9, 22],
     [0.24, 6, 14],
   ]) {
-    fill(ctx, PADDLE_X, S.leftY + u * h, w, 5);
-    fill(ctx, PADDLE_X, S.leftY + u * h, 3, long);
+    fill(ctx, PADDLE_X, y + u * h, w, 5);
+    fill(ctx, PADDLE_X, y + u * h, 3, long);
   }
 }
 
 // ----- CLASH: a onda sonora -----
 // Uma faixa deitada no campo do jogador. O som sai do meio da quadra e corre até a barra dele
-function drawWave(ctx, [ink]) {
-  const s = S.special;
+function drawWave(ctx, [ink], { s }) {
   if (s?.k !== "onda") return;
   const wide = W / 2 - 8;
   const top = s.y - s.size / 2;
@@ -212,16 +227,15 @@ function drawWave(ctx, [ink]) {
   ctx.globalAlpha = 1;
 }
 // Barra trêmula: ecos dela dos dois lados
-export function drawShiver(ctx, ink) {
-  if (S.hurt !== "trêmula") return;
-  const h = barHeight(0);
+export function drawShiver(ctx, ink, { hurts, y: at, h } = onPlayer()) {
+  if (!hurts.includes("trêmula")) return;
   const tick = Math.floor(performance.now() / 50);
   ctx.fillStyle = ink;
   for (const side of [-1, 1]) {
     ctx.globalAlpha = 0.45;
     const x = PADDLE_X + (side < 0 ? -7 : PADDLE_W + 4);
     for (let i = 0; i < 4; i++) {
-      const y = S.leftY + (i / 3 - 0.5) * h * 0.7 + ((tick + i) % 2 ? 4 : -4);
+      const y = at + (i / 3 - 0.5) * h * 0.7 + ((tick + i) % 2 ? 4 : -4);
       ctx.fillRect(x + ((tick + i) % 2) * side * 3, y - 5, 3, 10);
     }
   }
@@ -229,8 +243,7 @@ export function drawShiver(ctx, ink) {
 }
 
 // ----- KAISER: o bombardeio -----
-function drawBombs(ctx, [ink, bg], now) {
-  const s = S.special;
+function drawBombs(ctx, [ink, bg], now, { s }) {
   if (s?.k !== "bombas") return;
   const cx = PADDLE_X + PADDLE_W / 2;
   s.spots.forEach((y, i) => {
@@ -280,24 +293,25 @@ function drawBombs(ctx, [ink, bg], now) {
 }
 
 // Atrás das barras e da bola
-export function drawPassive(ctx, colors) {
+export const drawPayback = (ctx, colors) => onBoss(ctx, (side) => drawPassive(ctx, colors, side));
+export function drawPassive(ctx, colors, side = onPlayer()) {
   const now = performance.now();
   ctx.fillStyle = colors[0];
-  drawWave(ctx, colors);
-  drawBlood(ctx, now);
+  drawWave(ctx, colors, side);
+  drawBlood(ctx, now, side);
   ctx.fillStyle = colors[0];
-  drawLine(ctx, now);
-  drawSwords(ctx, colors, now);
-  drawBombs(ctx, colors, now);
+  drawLine(ctx, now, side);
+  drawSwords(ctx, colors, now, side);
+  drawBombs(ctx, colors, now, side);
   // lascas que voam da barra quando ela é atingida
-  const age = (now - S.hurtAt) / 500;
-  if (S.hurt && age < 1) {
-    ctx.fillStyle = S.hurt === "lenta" ? BLOOD : colors[0];
+  const age = (now - side.hurtAt) / 500;
+  if (side.hurt && age < 1) {
+    ctx.fillStyle = side.hurt === "lenta" ? BLOOD : colors[0];
     ctx.globalAlpha = 1 - age;
     for (let i = 0; i < 18; i++) {
       const a = hash(i + 3) * Math.PI * 2;
       const d = 10 + 70 * age * (0.4 + hash(i + 60));
-      ctx.fillRect(PADDLE_X + 6 + Math.cos(a) * d, S.leftY + Math.sin(a) * d + 30 * age * age, 5, 5);
+      ctx.fillRect(PADDLE_X + 6 + Math.cos(a) * d, side.y + Math.sin(a) * d + 30 * age * age, 5, 5);
     }
     ctx.globalAlpha = 1;
   }

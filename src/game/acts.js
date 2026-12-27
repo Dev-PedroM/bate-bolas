@@ -5,7 +5,7 @@
 import { S } from "../state.js";
 import { beep, boom, crumble, growl, strike, thunder } from "../audio.js";
 import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK, ZAP } from "../config.js";
-import { serve } from "../game/engine.js";
+import { finishMatch, serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
 import { playerName } from "../game/rules.js";
 import { whiteOut } from "../ui/acts-view.js";
@@ -17,11 +17,12 @@ import { applyTheme } from "../ui/theme.js";
 import { $, clamp, save } from "../utils.js";
 
 // Instantes das cenas, em segundos. volta e raiva: fase 1 para a 2, com e sem a vitória
-// falsa antes; queda: fase 2 para a 3
+// falsa antes; queda: fase 2 para a 3; golpe: depois do último ponto, o aviso do raio, quando ele cai e a explosão
 export const T = {
   volta: { monta: 0.8, tremor: 2.2, dissolve: 4.2, virada: 7.2, fim: 9.5 },
   raiva: { tremor: 0.9, dissolve: 2.7, virada: 5.7, fim: 8 },
   queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
+  golpe: { aviso: 0.6, raio: 2.2, fim: 3 },
 };
 
 const bossActs = () => (S.mode === "camp" && OPPONENTS[S.stage]?.acts ? ACTS : null);
@@ -37,6 +38,7 @@ function setAct(n) {
   S.act = n;
   S.actTime = 0;
   clearZap();
+  S.payback = null;
   S.cfg = { ...LEVELS[o.lv], ...o.x, ...ACTS[n - 1].x };
   S.score = [0, 0];
   S.sets = [n - 1, 0];
@@ -48,20 +50,22 @@ export function firstAct() {
   S.cut = null;
   S.fake = false;
   S.act = 0;
+  S.payback = null;
   clearZap();
   if (bossActs()) setAct(1);
   renderSets();
 }
 
-// O jogador venceu a fase. Devolve false na última, quando a partida acaba como as outras
+// O jogador venceu a fase. Devolve false nas partidas sem fases, que acabam na hora
 export function endAct() {
-  if (!S.act || S.act >= ACTS.length) return false;
+  if (!S.act) return false;
   S.ball.vx = S.ball.vy = 0;
   S.trail = [];
   S.orb = S.power = S.decoy = null;
   clearZap();
   S.permanent = {}; // a barra rachada se fecha antes de se desfazer
-  if (S.act === 1 && !S.known) fakeVictory();
+  if (isFalling()) S.cut = { kind: "golpe", t: 0 };
+  else if (S.act === 1 && !S.known) fakeVictory();
   else S.cut = { kind: S.act === 1 ? "raiva" : "queda", t: 0 };
   return true;
 }
@@ -124,6 +128,17 @@ export function tickCut(dt) {
   const times = T[kind];
   const now = (S.cut.t = t + dt);
   const at = (moment) => t < moment && now >= moment;
+  if (kind === "golpe") {
+    // o último ponto foi feito, mas quem acaba com ele é o próprio raio
+    if (at(times.aviso)) beep(180, 0.12);
+    if (at(times.raio)) {
+      strike();
+      announce(`O raio do ${playerName(1)} voltou contra ele!`);
+    }
+    if (now < times.fim) return;
+    S.cut = null;
+    return finishMatch(0);
+  }
   if (at(times.monta)) crumble(times.tremor - times.monta);
   if (at(times.tremor)) growl(times.virada - times.tremor);
   if (at(times.dissolve)) crumble(times.virada - times.dissolve);
@@ -144,11 +159,15 @@ export const isFalling = () => S.act === ACTS.length;
 
 // Última fase: ele se arrasta. Para os sete pontos caberem na música, a barra dele cansa conforme demora a sair o
 // próximo ponto, e recupera um pouco do fôlego quando os pontos saem depressa demais
+const lateBy = () => S.actTime - (S.score[0] + 0.5) * ACTS.at(-1).pace;
 export function weakSpeed() {
-  const { pace, slow, tired, fresh } = ACTS.at(-1);
-  const late = S.actTime - (S.score[0] + 0.5) * pace;
-  return clamp(slow - late * 22, tired, fresh);
+  const { slow, tired, fresh, rush } = ACTS.at(-1);
+  const late = lateBy();
+  return clamp(slow - late * (late < 0 ? rush : 22), tired, fresh);
 }
+
+// Ferido, ele erraria demais, e a luta acabaria antes da música: enquanto ela está adiantada, ele mira com cuidado
+export const isHolding = () => isFalling() && lateBy() < 0;
 
 // Raio do JOSÉLIO: mira onde o jogador está quando a linha começa a piscar e cai ali mesmo. Quem ficou no lugar
 // para por um instante. Vale o tamanho normal da barra, para a Barra miragem não virar um alvo impossível

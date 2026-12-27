@@ -252,6 +252,15 @@ export function fill(ctx, x, y, w, h) {
   ctx.fillRect(left, top, Math.round((x + w) * kx) / kx - left, Math.round((y + h) * ky) / ky - top);
 }
 
+// Desenha do lado esquerdo o que deve aparecer no direito
+export function mirror(ctx, draw) {
+  ctx.save();
+  ctx.translate(W, 0);
+  ctx.scale(-1, 1);
+  draw();
+  ctx.restore();
+}
+
 // Desenha com o centro em (x, y); size é o tamanho de cada pixel e squash (0 a 1) achata, como uma moeda girando
 export function drawIcon(ctx, k, x, y, size, squash = 1) {
   for (const [i, j, w] of runs[k])

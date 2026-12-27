@@ -121,20 +121,28 @@ export const WAVE = { warn: 1, on: 2, height: 0.25, tremor: 9 };
 // KAISER: aviso antes da primeira bomba, espaço entre elas e quantos pixels a bomba pode raspar sem ferir
 export const BOMBS = { warn: 1, gap: 0.42, slack: 26 };
 
+// Última fase do JOSÉLIO (game/payback.js): as passivas acima voltam contra ele, uma por ponto, a partir de "from" pontos
+// do jogador. Em segundos: aviso das espadas e espera entre o golpe e o saque. "slow" é quanto sobra da velocidade dele
+// depois das espadas
+export const PAYBACK = { from: 2, swords: 1.3, rest: 0.4, slow: 0.5 };
+
 // As três fases do JOSÉLIO (game/acts.js). "m" é a música e "x", o que muda na dificuldade dele.
 // 1: barras iguais. 2: a do jogador cai pela metade. 3: ele está vencido, lento, e não pontua mais.
-// Na última, "pace" é o tempo médio de cada ponto, em segundos: os sete, mais a entrada, duram uma volta da música.
-// slow, tired e fresh são a velocidade normal, a mínima e a máxima da barra dele (antes, 1150)
+// Na última, "pace" é o tempo médio de cada ponto, em segundos: os sete, mais a entrada e o
+// golpe final, acabam poucos segundos depois da música.
+// slow, tired e fresh são a velocidade normal, a mínima e a máxima da barra dele (antes, 1150); rush é
+// quanto ela ganha por segundo de adianto dos pontos em relação à música, para compensar os ferimentos
 export const ACTS = [
   { m: "joselio-sombra", x: { me: 112, pc: 112 } },
   { m: "joselio", x: { me: 56, pc: 112 } },
   {
     m: "joselio-queda",
     x: { me: 56, pc: 112, ball: 420, acc: 1.03, max: 580, err: 24, wait: 0.2 },
-    pace: 10.5,
+    pace: 11,
     slow: 130,
     tired: 8,
-    fresh: 260,
+    fresh: 500,
+    rush: 60,
   },
 ];
 

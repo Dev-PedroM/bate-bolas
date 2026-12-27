@@ -23,6 +23,7 @@ import { endAct, isFalling, lastWord, tickCut, tickZap, weakSpeed, wound } from 
 import { aiThink } from "../game/ai.js";
 import { nextSet } from "../game/match.js";
 import { endPassive, hurtMove, passiveHit, tickPassive } from "../game/passives.js";
+import { paybackSpeed, startPayback, tickPayback } from "../game/payback.js";
 import { collectOrb, gainPermanent, spawnOrb, tickPermanent } from "../game/powers.js";
 import {
   barHeight,
@@ -133,7 +134,10 @@ export function scorePoint(i) {
   if (dead || S.golden || S.score[i] >= GOAL) finishSet(i, dead);
   else {
     serve(i ? -1 : 1);
-    if (i === 0) lastWord();
+    if (i === 0) {
+      lastWord();
+      startPayback();
+    }
   }
   if (S.mode === "arcade") {
     save("pp-recs", S.records);
@@ -253,7 +257,7 @@ export function step(dt) {
   else {
     const h = barHeight(1),
       g = clamp(S.aiPlan, h / 2, H - h / 2),
-      v = (isFalling() ? weakSpeed() : S.cfg.ai) * (S.ball.vx > 0 ? 1 : 0.6) * dt;
+      v = (isFalling() ? weakSpeed() * paybackSpeed() : S.cfg.ai) * (S.ball.vx > 0 ? 1 : 0.6) * dt;
     S.rightY += clamp(g - S.rightY, -v, v);
   }
   // Contagem antes do saque e ao voltar da pausa: as barras se movem, o resto espera
@@ -266,6 +270,7 @@ export function step(dt) {
   }
   S.actTime += dt;
   tickZap(dt);
+  tickPayback(dt);
   // Poderes ativos e bolinhas de poder
   tickPermanent(dt);
   if (my === 1) {

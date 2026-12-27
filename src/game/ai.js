@@ -1,7 +1,8 @@
 import { S } from "../state.js";
-import { BALL_R, H, ORB_RADIUS, PADDLE_W, PADDLE_X, W } from "../config.js";
+import { BALL_R, H, ORB_RADIUS, PADDLE_W, PADDLE_X, SLIP, W } from "../config.js";
+import { isHolding } from "../game/acts.js";
 import { barHeight, canCollect, isActive, isPvp } from "../game/rules.js";
-import { gauss } from "../utils.js";
+import { clamp, gauss } from "../utils.js";
 
 // Onde a bola chega na vertical, já contando os quiques nas paredes
 export function predictLanding(y, vy, t) {
@@ -46,5 +47,7 @@ export function aiThink() {
       best = r;
     }
   }
-  S.aiPlan = p.y - ((best * S.cfg.aim * h) / 2) * 0.8 + miss;
+  // com cuidado, a bola bate perto do meio, mas fora do buraco da barra rachada
+  if (isHolding()) S.aiPlan = p.y - Math.sign(best || 1) * (SLIP + 18) + clamp(miss * 0.3, -8, 8);
+  else S.aiPlan = p.y - ((best * S.cfg.aim * h) / 2) * 0.8 + miss;
 }

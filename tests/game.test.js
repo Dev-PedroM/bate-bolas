@@ -14,15 +14,17 @@ import {
   PADDLE_W,
   PADDLE_X,
   PASSIVE,
+  PAYBACK,
   POWER_TIME,
   TURBO,
   W,
 } from "../src/config.js";
-import { predictLanding } from "../src/game/ai.js";
+import { aiThink, predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
 import { T as CUT, jumpToAct, weakSpeed } from "../src/game/acts.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { bombAt, LINE_X } from "../src/game/passives.js";
+import { paybackSpeed } from "../src/game/payback.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
 import {
   barHeight,
@@ -714,7 +716,7 @@ describe("campanha", () => {
       jumpToAct(3);
       S.score[0] = 4;
       scorePoint(0);
-      expect(S.delay).toBeLessThan(1);
+      expect(document.getElementById("live").textContent).not.toBe("Não...");
       scorePoint(0);
       expect([S.score[0], S.delay > 2]).toEqual([6, true]);
       expect(document.getElementById("live").textContent).toBe("Não...");
@@ -723,12 +725,14 @@ describe("campanha", () => {
       scorePoint(0);
       expect(S.delay).toBeLessThan(1); // só na última
     });
-    it("os sete pontos duram perto de uma volta da música da queda", () => {
+    it("a luta acaba até alguns segundos depois da música da queda", () => {
       const { steps: score, bpm } = CAMPAIGN_MUSIC["joselio-queda"];
       const song = (score.length * 15) / bpm;
       expect(CAMPAIGN_MUSIC["joselio-queda"].once).toBe(true);
       const { pace } = ACTS[2];
-      expect(Math.abs(CUT.queda.fim - CUT.queda.virada + 2.4 + 7 * pace - song)).toBeLessThan(4);
+      const after = CUT.queda.fim - CUT.queda.virada + 2.4 + 7 * pace + CUT.golpe.fim - song;
+      expect(after).toBeGreaterThan(0);
+      expect(after).toBeLessThan(4);
       jumpToAct(3);
       const early = weakSpeed();
       S.actTime = pace * 1.5;
@@ -851,6 +855,87 @@ describe("campanha", () => {
     });
   });
 
+  describe("passivas contra o JOSÉLIO, na última fase", () => {
+    const run = (seconds) => {
+      for (let i = 0; i < seconds * 120; i++) step(1 / 120);
+    };
+    // o jogador faz um ponto e fica com esse placar
+    const point = (score, at = 250) => {
+      S.stage = OPPONENTS.length - 1;
+      play("camp");
+      jumpToAct(3);
+      Object.assign(S, { countdown: 0, rightY: at });
+      S.score[0] = score - 1;
+      scorePoint(0);
+    };
+
+    it("cada ponto traz a de um oponente, na ordem", () => {
+      const seen = [1, 2, 3, 4, 5, 6].map((n) => (point(n), S.payback?.k ?? null));
+      expect(seen).toEqual([null, "pipa", "espadas", "onda", "bombas", null]);
+      jumpToAct(2);
+      S.score[0] = 1;
+      scorePoint(0);
+      expect(S.payback).toBe(null); // só na última fase
+    });
+    it("acertam sempre, em qualquer lugar, antes de a bola sair, e se acumulam até o fim da fase", () => {
+      const hurts = ["rachada", "lenta", "trêmula", "menor"];
+      for (const at of [56, 130, 250, 390, 444]) {
+        point(PAYBACK.from, at);
+        const whole = S.cfg.pc;
+        hurts.forEach((hurt, i) => {
+          const before = hurts.slice(0, i);
+          const wait = S.delay;
+          expect(wait).toBeLessThan(2.4);
+          run(wait - PAYBACK.rest - 0.05);
+          expect(S.payback.hurts).toEqual(before);
+          if (i < 2) expect(S.rightY).toBe(at); // ele não tem como sair; depois da onda, só treme
+          run(0.1);
+          expect([S.payback.hurts, S.delay > 0]).toEqual([[...before, hurt], true]);
+          expect(crackStage(1)).toBe(2);
+          expect(paybackSpeed()).toBe(i ? PAYBACK.slow : 1);
+          expect(barHeight(1)).toBeCloseTo(i === 3 ? (whole * 2) / 3 : whole);
+          expect(S.hurt).toBe(null); // o jogador não sofre nada
+          S.rightY = at;
+          S.payback.tremor = 0;
+          scorePoint(0);
+        });
+        expect([S.score[0], S.payback.hurts]).toEqual([6, hurts]); // no "Não...", ele continua ferido
+        scorePoint(0);
+        expect([S.cut.kind, S.payback.hurts]).toEqual(["golpe", hurts]);
+        play("camp");
+        expect([S.payback, crackStage(1), barHeight(1)]).toEqual([null, -1, S.cfg.pc]);
+      }
+    });
+    it("o último ponto não acaba a luta: quem explode a barra dele é o raio", async () => {
+      point(7);
+      expect([S.phase, S.score[0], S.cut.kind, S.blown]).toEqual(["play", 7, "golpe", false]);
+      run(CUT.golpe.raio - 0.1);
+      expect(document.getElementById("live").textContent).not.toMatch("raio");
+      run(0.2);
+      expect(document.getElementById("live").textContent).toMatch("O raio do JOSÉLIO");
+      expect(S.phase).toBe("play");
+      run(CUT.golpe.fim - CUT.golpe.raio);
+      expect([S.phase, S.winner, S.cut, S.blown]).toEqual(["end", 0, null, true]);
+      showScreen("home"); // encerra a explosão
+      await vi.waitFor(() => expect(document.getElementById("blast").hidden).toBe(true));
+    });
+  });
+
+  it("última fase: adiantado, o JOSÉLIO mira no próprio pedaço inteiro, e não no buraco nem na ponta", () => {
+    S.stage = OPPONENTS.length - 1;
+    play("camp");
+    jumpToAct(3);
+    for (let i = 0; i < 200; i++) {
+      S.actTime = 0;
+      S.leftY = Math.random() * H;
+      Object.assign(S.ball, { x: W / 2, y: H / 2, vx: 420, vy: 0 });
+      aiThink();
+      const d = Math.abs(S.aiPlan - H / 2);
+      expect(d).toBeGreaterThan(WAVE.tremor + 4);
+      expect(d).toBeLessThan((S.cfg.pc * 2) / 3 / 2);
+    }
+  });
+
   describe("vitória sobre o último oponente", () => {
     const shown = (id) => !document.getElementById(id).hidden;
     const later = (s) => {
@@ -865,6 +950,7 @@ describe("campanha", () => {
       jumpToAct(3);
       S.score = [6, 0];
       scorePoint(0);
+      for (let i = 0; i < (CUT.golpe.fim + 0.1) * 60 && S.phase === "play"; i++) step(1 / 60);
     };
     afterEach(() => vi.restoreAllMocks());
 

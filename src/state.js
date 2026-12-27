@@ -61,6 +61,7 @@ export const S = {
   blood: [],
   tremor: 0, // quanto a barra trêmula está fora do lugar agora
   burst: null,
+  payback: null, // última fase: a passiva que está atingindo o JOSÉLIO e o que ela fez com ele (game/payback.js)
 
   // Computador
   aiPlan: H / 2,

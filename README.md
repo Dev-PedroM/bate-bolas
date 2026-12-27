@@ -125,6 +125,12 @@ A regra está em `tickZap` (`game/acts.js`) e o desenho em `drawZap` (`ui/acts-v
 de pipa, espadas, onda sonora e bombardeio. As regras ficam em `game/passives.js`, o desenho em `ui/passives-view.js` e os
 tempos em `PASSIVE`, `KITE`, `SWORDS`, `WAVE` e `BOMBS` (`config.js`). No painel, **Passiva agora** adianta a próxima.
 
+**Passivas contra o JOSÉLIO:** na última fase, a partir de 2 pontos do jogador, cada ponto traz a passiva de um dos
+oponentes anteriores contra ele, na ordem da campanha, e os efeitos se acumulam até o fim da fase. Depois do último ponto, o raio dele volta e é o golpe que o
+explode (`T.golpe`, em `game/acts.js`). A regra fica em
+`game/payback.js` e os números em `PAYBACK` (`config.js`); o desenho é o mesmo das passivas, espelhado. No painel, na
+**Fase 3**, **Passiva agora** faz um ponto e mostra a próxima.
+
 **Pular oponentes:** na campanha, o botão **Pular** do painel vale como vitória sobre o oponente que está na tela, a
 qualquer momento, e avança o seu progresso. No último, mostra a explosão e a cena do campeão.
 
