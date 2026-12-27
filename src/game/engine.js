@@ -19,6 +19,7 @@ import {
   TURBO,
   W,
 } from "../config.js";
+import { endAct, isFalling, tickCut, weakSpeed, wound } from "../game/acts.js";
 import { aiThink } from "../game/ai.js";
 import { nextSet } from "../game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../game/powers.js";
@@ -111,6 +112,7 @@ export function scorePoint(i) {
   const n = isActive("triplo") ? 3 : isActive("dobro") ? 2 : 1;
   S.score[i] = Math.min(GOAL, S.score[i] + n);
   beep(i && !isPvp() ? 140 : 720, 0.25);
+  if (i === 0) wound();
   if (n > 1) announce(`+${n} para ${playerName(i)}`);
   const m = S.permanent.mortal,
     dead = !!m && m.w !== i;
@@ -133,6 +135,7 @@ export function scorePoint(i) {
 
 // Sem sets, a partida acaba aqui; com sets, só quando alguém ganha SETS deles
 export function finishSet(i, dead) {
+  if (i === 0 && endAct()) return;
   if (!withSets()) return finishMatch(i, dead);
   S.sets[i]++;
   renderSets();
@@ -233,12 +236,13 @@ export function step(dt) {
   const my = S.net ? S.net.my : -1,
     ease = 1 - Math.exp(-dt * 25);
   S.leftY = my === 1 ? S.leftY + (S.net.y - S.leftY) * ease : movePaddle(0, S.leftY, dt);
+  if (S.cut) return tickCut(dt);
   if (isPvp()) S.rightY = my === 0 ? S.rightY + (S.net.y - S.rightY) * ease : movePaddle(1, S.rightY, dt);
   else if (S.aiReact > 0) S.aiReact -= dt;
   else {
     const h = barHeight(1),
       g = clamp(S.aiPlan, h / 2, H - h / 2),
-      v = S.cfg.ai * (S.ball.vx > 0 ? 1 : 0.6) * dt;
+      v = (isFalling() ? weakSpeed() : S.cfg.ai) * (S.ball.vx > 0 ? 1 : 0.6) * dt;
     S.rightY += clamp(g - S.rightY, -v, v);
   }
   // Contagem antes do saque e ao voltar da pausa: as barras se movem, o resto espera
@@ -249,6 +253,7 @@ export function step(dt) {
     else if (Math.ceil(S.countdown / TICK) !== n) beep(440, 0.08);
     return;
   }
+  S.actTime += dt;
   // Poderes ativos e bolinhas de poder
   for (const k in S.permanent) S.permanent[k].t += dt;
   if (my === 1) {
@@ -325,6 +330,14 @@ export function step(dt) {
   ) {
     S.ball.x = rx;
     hit(1);
+  }
+  // Última fase: atrás do jogador há uma parede, e o oponente não pontua mais
+  if (isFalling() && S.ball.x < BALL_R) {
+    S.ball.x = 2 * BALL_R - S.ball.x;
+    S.ball.vx = Math.abs(S.ball.vx);
+    S.wall = { y: S.ball.y, at: performance.now() };
+    beep(200, 0.06);
+    aiThink();
   }
   if (
     my !== 1 &&

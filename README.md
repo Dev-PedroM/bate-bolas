@@ -77,7 +77,8 @@ tests/             testes das regras
 
 **Partida em sets:** no TREINO, use o botão **Sets**; no DUELO e no ONLINE, escolha antes da partida, junto com os
 poderes. Cada set vai até `GOAL` pontos, e vence quem ganhar `SETS` sets (os dois em `config.js`). Placar e poderes
-zeram a cada set (`nextSet`, em `match.js`). A campanha não tem sets.
+zeram a cada set (`nextSet`, em `match.js`). A campanha não tem sets, a não ser na luta em fases do
+JOSÉLIO.
 
 **Criar um poder:**
 
@@ -105,6 +106,11 @@ afasta da verdadeira) e `DECOY_GAP` (onde ela some) em `config.js`.
 **Ouvir as músicas:** na seção **Música em loop** do mesmo painel, escolha o tema ou a música de um oponente. Ela toca sem
 parar em qualquer tela, mesmo sem partida e com o painel fechado. **Automática** devolve a escolha ao jogo. O tema segue a
 velocidade da tela: menu, partida ou extremo.
+
+**Luta em fases:** o JOSÉLIO tem três, com os números em `ACTS` (`config.js`), as regras e as cenas de passagem em
+`game/acts.js` e o visual em `ui/acts-view.js`. O jogador só descobre os sets depois da primeira (`bb-fases`, no
+navegador). Na última, `pace` é o tempo médio de cada ponto: mudou a duração da música da queda, mude ele também. No
+painel, **Fase 1**, **2** e **3** começam direto em cada uma, e **Vencer fase** mostra a passagem.
 
 **Pular oponentes:** na campanha, o botão **Pular** do painel vale como vitória sobre o oponente que está na tela, a
 qualquer momento, e avança o seu progresso. No último, mostra a explosão e a cena do campeão.

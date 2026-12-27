@@ -2,6 +2,7 @@
 // Os timbres ficam em music-synth.js.
 import { S } from "./state.js";
 import { audioContext } from "./audio.js";
+import { actSong, isMuted } from "./game/acts.js";
 import { steps } from "./music-score.js";
 import { CAMPAIGN_MUSIC } from "./music-campaign.js";
 import { createSynth } from "./music-synth.js";
@@ -27,11 +28,11 @@ let startFrom = 0; // passo em que a próxima troca de música começa
 const devSong = () => import.meta.env.DEV && S.dev?.song;
 
 const wanted = () =>
-  S.sound && S.music && !document.hidden && (devSong() || performance.now() >= S.musicFrom);
+  S.sound && S.music && !document.hidden && !isMuted() && (devSong() || performance.now() >= S.musicFrom);
 // S.rival só muda quando o próximo oponente se apresenta, para a vitória não revelar a música dele
 export const chooseTrack = () =>
   CAMPAIGN_MUSIC[
-    devSong() || (S.screen === "champ" ? "campeao" : S.screen === "game" && S.mode === "camp" && S.rival)
+    devSong() || (S.screen === "champ" ? "campeao" : S.screen === "game" && S.mode === "camp" && actSong())
   ] || THEME;
 const tempo = () =>
   current.bpm ?? (S.screen !== "game" ? TEMPO.menu : S.level === "extremo" ? TEMPO.extreme : TEMPO.match);

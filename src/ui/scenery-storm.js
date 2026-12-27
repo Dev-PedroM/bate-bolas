@@ -320,6 +320,7 @@ function trace(x0, y0, x1, y1, fn) {
 const fade = (age, length) => (age < 0 || age > length ? 0 : (1 - age / length) ** 1.6);
 
 let strike = { id: 0, at: -9, x: 0 }; // último raio lá atrás
+let reach = 1; // até onde o clarão ilumina: 1 é um raio comum
 let lastCrash = 99;
 let lastHype = 0;
 
@@ -340,10 +341,10 @@ function thunder(s, t, m) {
 // ----- Partes vivas -----
 function drawSky(s, t, m, light, lx) {
   const { w } = s;
-  const reach = w * (strike.big ? 0.6 : 0.38);
+  const wide = w * reach * (strike.big ? 0.6 : 0.38);
   const deep = Math.min(s.ground, 100);
   for (let x = 0; x < w; x++) {
-    const near = light * Math.max(0, 1 - Math.abs(x - lx) / reach);
+    const near = light * Math.max(0, 1 - Math.abs(x - lx) / wide);
     const end = m.won >= 0 ? deep : Math.min(deep, ridge[x]);
     for (let y = 0; y < end; y++) {
       const i = y * w + x;
@@ -387,7 +388,7 @@ function drawStones(s, t, m, light, lx) {
     }
     // atingida: treme antes de soltar
     const dx = age >= 0 && !m.calm ? Math.round(Math.sin(t * 60 + p.y) * 0.9) : 0;
-    const near = light * Math.max(0, 1 - Math.abs(p.x - lx) / (w * 0.4));
+    const near = light * Math.max(0, 1 - Math.abs(p.x - lx) / (w * reach * 0.4));
     const hot = age >= 0 ? 0.14 * (1 - age / p.delay) : 0;
     for (const [i, j, v] of p.cells)
       s.px(p.x + i + dx, p.y + j, Math.min(0.8, v * (1 + near * 0.55) + (v > 0.05 ? hot : 0)));
@@ -460,24 +461,29 @@ export const tempestade = {
     let hit = 0;
     let target = null;
     for (let n = 1; n <= GOAL; n++) {
-      const k = fade(since(m, n), 0.55);
+      const k = fade(m.struck(n), 0.55);
       if (k > hit && targets[n]) [hit, target] = [k, targets[n]];
     }
     const age = t - strike.at;
     const far = fade(age, strike.big ? 0.9 : 0.6);
     // com menos movimento, o raio aparece, mas o céu não acende inteiro
-    const light = Math.max(far, hit) * (m.calm ? 0.45 : 1);
-    const lx = hit > far ? target[0] : strike.x;
+    const huge = fade(m.thunder, 1.7); // o raio que muda de fase acende tudo
+    reach = huge > 0 ? 6 : 1;
+    const light = Math.max(Math.max(far, hit) * (m.calm ? 0.45 : 1), huge);
+    const lx = huge > 0 ? w / 2 : hit > far ? target[0] : strike.x;
     drawSky(s, t, m, light, lx);
     if (far > 0) {
       const x1 = Math.max(1, Math.min(w - 2, Math.round(strike.x + (hash(strike.id) - 0.5) * 18)));
       bolt(strike.id, strike.x, x1, ridge[x1] + 3, (x, y, v) => s.glow(x, y, v), far);
     }
+    if (huge > 0)
+      for (const [i, u] of [0.1, 0.24, 0.9, 0.77].entries())
+        bolt(700 + i, w * u, w * (u + (hash(i) - 0.5) * 0.1), g - 12, (x, y, v) => s.glow(x, y, v), huge);
     drawRange(s, t, m);
     // contraluz na crista
     if (light > 0 && m.won < 0.5)
       for (let x = 0; x < w; x++) {
-        const near = light * Math.max(0, 1 - Math.abs(x - lx) / (w * 0.35));
+        const near = light * Math.max(0, 1 - Math.abs(x - lx) / (w * reach * 0.35));
         if (near > 0.05) s.glow(x, ridge[x], 0.2 + 0.45 * near);
       }
     // olhos no escuro: na torre, no portal e dentro do capuz, até a pedra cair
@@ -504,7 +510,8 @@ export const tempestade = {
     if (light > 0)
       for (let y = g + 1; y < s.h; y++)
         for (let x = 0; x < w; x++) {
-          const near = light * Math.max(0, 1 - Math.abs(x - lx) / (w * 0.22)) * (1 - (y - g) / (s.h - g));
+          const near =
+            light * Math.max(0, 1 - Math.abs(x - lx) / (w * reach * 0.22)) * (1 - (y - g) / (s.h - g));
           if (near > 0 && s.dith(x, y, near * 0.6)) s.glow(x, y, 0.3);
         }
   },

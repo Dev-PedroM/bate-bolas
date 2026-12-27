@@ -60,4 +60,73 @@ export function boom() {
   } catch (e) {}
 }
 
+// Ruído com filtro que anda de from até to; grain faz o volume falhar, como pedrinhas caindo
+function rustle(kind, from, to, volume, length, { attack = 0.005, grain = 0 } = {}) {
+  const t = ac.currentTime;
+  const size = Math.round(ac.sampleRate * length);
+  const buffer = ac.createBuffer(1, size, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  let loud = 1;
+  for (let i = 0; i < size; i++) {
+    if (grain && i % 400 === 0) loud = Math.random() < grain ? 0.05 : 0.3 + Math.random();
+    data[i] = (Math.random() * 2 - 1) * loud;
+  }
+  const noise = ac.createBufferSource();
+  const filter = ac.createBiquadFilter();
+  const g = ac.createGain();
+  noise.buffer = buffer;
+  filter.type = kind;
+  filter.frequency.setValueAtTime(from, t);
+  filter.frequency.exponentialRampToValueAtTime(to, t + length);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(volume, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0005, t + length);
+  noise.connect(filter).connect(g).connect(ac.destination);
+  noise.start(t);
+}
+function effect(play) {
+  if (!S.sound) return;
+  try {
+    audioContext().resume();
+    play(ac.currentTime);
+  } catch (e) {}
+}
+
+// Trovão: o estalo seco, o estrondo e o ronco que rola para longe
+export const thunder = () =>
+  effect(() => {
+    rustle("highpass", 2600, 900, 0.33, 0.35);
+    rustle("lowpass", 1800, 120, 0.58, 1.6);
+    rustle("lowpass", 260, 60, 0.88, 4.5, { attack: 0.25, grain: 0.35 });
+    boom();
+  });
+
+// Barra se desfazendo em grãos
+export const crumble = (length) =>
+  effect(() => rustle("bandpass", 2600, 1100, 0.3, length, { attack: 0.3, grain: 0.7 }));
+
+// Raiva: um grave que treme e sobe
+export const growl = (length) =>
+  effect((t) => {
+    const o = ac.createOscillator();
+    const shake = ac.createOscillator();
+    const depth = ac.createGain();
+    const g = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(38, t);
+    o.frequency.exponentialRampToValueAtTime(92, t + length);
+    shake.frequency.setValueAtTime(9, t);
+    shake.frequency.linearRampToValueAtTime(26, t + length);
+    depth.gain.value = 0.05;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.11, t + length * 0.9);
+    g.gain.linearRampToValueAtTime(0.0001, t + length);
+    shake.connect(depth).connect(g.gain);
+    o.connect(g).connect(ac.destination);
+    for (const x of [o, shake]) {
+      x.start(t);
+      x.stop(t + length);
+    }
+  });
+
 export const playTune = (a) => a.forEach((f, i) => setTimeout(() => beep(f, 0.14), i * 110));

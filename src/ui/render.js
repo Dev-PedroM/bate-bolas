@@ -1,7 +1,8 @@
 import { S } from "../state.js";
-import { BALL_R, H, PADDLE_W, PADDLE_X, TICK, W } from "../config.js";
+import { BALL_R, H, TICK, W } from "../config.js";
 import { ballPath } from "../game/engine.js";
-import { barHeight, isActive, isHidden, isPvp } from "../game/rules.js";
+import { isActive, isHidden, isPvp } from "../game/rules.js";
+import { drawLeftBar, drawReveal, drawRightBar, drawWall, flashPage } from "../ui/acts-view.js";
 import { drawAura, drawCards, drawOrb } from "../ui/power-view.js";
 import { colors } from "../ui/theme.js";
 import { $ } from "../utils.js";
@@ -45,11 +46,13 @@ export function draw() {
   for (let y = 10; y < H; y += 30) ctx.fillRect(W / 2 - 3, y, 6, 16);
   const pts = S.score[0] + " x " + S.score[1];
   if ($("pts").textContent !== pts) $("pts").textContent = pts;
-  const h0 = barHeight(0),
-    h1 = barHeight(1);
-  if (!isHidden(0)) ctx.fillRect(PADDLE_X, S.leftY - h0 / 2, PADDLE_W, h0);
-  if (!isHidden(1) && !S.blown) ctx.fillRect(W - PADDLE_X - PADDLE_W, S.rightY - h1 / 2, PADDLE_W, h1);
+  flashPage();
+  drawWall(ctx, ink);
+  if (!isHidden(0)) drawLeftBar(ctx, ink);
+  if (!isHidden(1) && !S.blown) drawRightBar(ctx, [ink, bg]);
+  ctx.fillStyle = ink;
   if (S.phase !== "play" && S.phase !== "pause") return;
+  if (S.cut) return drawReveal(label, bg); // entre as fases não há bola na quadra
   // Previsão: a linha aparece assim que uma pessoa pega o poder, nos dois sentidos da bola
   if (
     S.ball.vx &&

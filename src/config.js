@@ -88,7 +88,24 @@ export const OPPONENTS = [
     d: "Barra menor, muito veloz e bom de mira.",
     x: { pc: 78, ai: 800, aim: 0.8 },
   },
-  { n: "JOSÉLIO", m: "joselio", lv: "extremo", d: "Boa sorte." },
+  { n: "JOSÉLIO", m: "joselio", lv: "extremo", d: "Boa sorte.", acts: true },
+];
+
+// As três fases do JOSÉLIO (game/acts.js). "m" é a música e "x", o que muda na dificuldade dele.
+// 1: barras iguais. 2: a do jogador cai pela metade. 3: ele está vencido, lento, e não pontua mais.
+// Na última, "pace" é o tempo médio de cada ponto, em segundos: os sete, mais a entrada, duram uma volta da música.
+// slow, tired e fresh são a velocidade normal, a mínima e a máxima da barra dele (antes, 1150)
+export const ACTS = [
+  { m: "joselio-sombra", x: { me: 112, pc: 112 } },
+  { m: "joselio", x: { me: 56, pc: 112 } },
+  {
+    m: "joselio-queda",
+    x: { me: 56, pc: 112, ball: 420, acc: 1.03, max: 580, err: 24, wait: 0.2 },
+    pace: 10.5,
+    slow: 130,
+    tired: 8,
+    fresh: 260,
+  },
 ];
 
 // Mapas do DUELO e do ONLINE: cada chave é um cenário de ui/scenery.js

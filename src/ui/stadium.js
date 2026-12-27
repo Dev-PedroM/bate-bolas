@@ -2,6 +2,7 @@
 // A opacidade é escolhida na barra Fundo da tela de jogo e guardada em cada aparelho.
 import { GOAL } from "../config.js";
 import { S } from "../state.js";
+import { isFalling } from "../game/acts.js";
 import { beatsAt, heard } from "../music.js";
 import { reducedMotion } from "./confetti.js";
 import { makeSheet } from "./scenery-kit.js";
@@ -83,7 +84,10 @@ function mood(t) {
     calm: reducedMotion.matches,
     score: S.score,
     damage: Math.min(1, S.score[0] / GOAL),
-    since: (p) => (reached[p] === undefined ? -1 : t - reached[p]), // segundos desde o ponto p do jogador, ou -1
+    // segundos desde o ponto p do jogador, ou -1; na luta em fases, o cenário só desaba na última
+    since: (p) => (reached[p] === undefined || (S.act && !isFalling()) ? -1 : t - reached[p]),
+    struck: (p) => (reached[p] === undefined ? -1 : t - reached[p]),
+    thunder: t - S.thunderAt / 1000, // segundos desde o raio que muda de fase
     won: won ? t - ended : -1, // segundos desde a vitória do jogador, ou -1
     winner: ended < 0 ? undefined : S.winner,
     up: hype > 0,
@@ -116,6 +120,8 @@ const CALM = {
   score: [0, 0],
   damage: 0,
   since: () => -1,
+  struck: () => -1,
+  thunder: 99,
   won: -1,
   winner: undefined,
   up: false,

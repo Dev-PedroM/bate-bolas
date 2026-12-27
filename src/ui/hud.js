@@ -1,5 +1,5 @@
 import { S } from "../state.js";
-import { EXTREME_MAX, LEVELS, SETS } from "../config.js";
+import { ACTS, EXTREME_MAX, LEVELS, SETS } from "../config.js";
 import { isExtreme, isWithoutPowers, playerName, withSets } from "../game/rules.js";
 import { send } from "../online.js";
 import { $ } from "../utils.js";
@@ -24,12 +24,14 @@ export function updatePowerInfo() {
 export function renderSets() {
   for (const i of [0, 1]) {
     const box = $("s" + i);
-    box.hidden = !withSets();
+    // na luta em fases, só o jogador tem sets a ganhar, e eles só aparecem para quem já sabe que existem
+    const total = S.act ? (i === 0 && S.known ? ACTS.length : 0) : withSets() ? SETS : 0;
+    box.hidden = !total;
     box.innerHTML = Array.from(
-      { length: SETS },
+      { length: total || SETS },
       (_, n) => `<i${n < S.sets[i] ? ' class="won"' : ""}></i>`,
     ).join("");
-    box.setAttribute("aria-label", `${playerName(i)}: ${S.sets[i]} de ${SETS} sets`);
+    box.setAttribute("aria-label", `${playerName(i)}: ${S.sets[i]} de ${total} sets`);
   }
   $("sets").setAttribute("aria-pressed", withSets());
 }

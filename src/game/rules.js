@@ -1,5 +1,5 @@
 import { S } from "../state.js";
-import { BASE_POWERS, EXTREME_POWERS, OPPONENTS, W } from "../config.js";
+import { ACTS, BASE_POWERS, EXTREME_POWERS, OPPONENTS, W } from "../config.js";
 
 export const inDuel = () =>
   S.mode === "camp" && S.screen === "game" && (S.phase === "play" || S.phase === "pause");
@@ -48,7 +48,7 @@ export const powerKinds = () => {
 export const powerPool = () =>
   isExtreme() ? powerKinds().filter((k) => !S.drawn.includes(k)) : powerKinds();
 
-export const isWithoutPowers = () => isPvp() && (S.net ? S.net.noPow : S.noPowers);
+export const isWithoutPowers = () => (isPvp() ? (S.net ? S.net.noPow : S.noPowers) : S.act === ACTS.length);
 
 // A partida é em sets? Na campanha, nunca
 export const withSets = () => S.mode !== "camp" && (S.net?.my ? S.net.bySets : S.bySets);

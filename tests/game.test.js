@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  ACTS,
   CURVE_MAX_SLOPE,
   DECOY_GAP,
   GOLDEN_CHANCE,
@@ -14,6 +15,7 @@ import {
 } from "../src/config.js";
 import { predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
+import { T as CUT, jumpToAct, weakSpeed } from "../src/game/acts.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
 import { barHeight, isHidden, powerKinds, powerPool } from "../src/game/rules.js";
@@ -458,6 +460,77 @@ describe("campanha", () => {
     scorePoint(1);
     expect(S.stage).toBe(0);
   });
+  describe("luta em fases do último oponente", () => {
+    const pips = () => document.querySelectorAll("#s0 i").length * !document.getElementById("s0").hidden;
+    const run = (seconds) => {
+      for (let i = 0; i < seconds * 60; i++) step(1 / 60);
+    };
+    const winSet = () => {
+      S.score[0] = 6;
+      scorePoint(0);
+    };
+    beforeEach(() => {
+      S.stage = OPPONENTS.length - 1;
+      S.known = false;
+      play("camp");
+    });
+    it("começa com barras iguais e sem avisar que há mais sets", () => {
+      expect([S.act, barHeight(0), barHeight(1), pips()]).toEqual([1, 112, 112, 0]);
+      expect(chooseTrack()).toBe(CAMPAIGN_MUSIC["joselio-sombra"]);
+      S.stage = 0;
+      play("camp");
+      expect(S.act).toBe(0);
+    });
+    it("ao vencer a primeira, a barra cai pela metade e o raio mostra os sets", () => {
+      winSet();
+      expect([S.phase, S.cut.kind, S.act, pips()]).toEqual(["play", "raiva", 1, 0]);
+      run(CUT.raiva.raio + 0.1);
+      expect([S.act, barHeight(0), barHeight(1), S.score, S.sets]).toEqual([2, 56, 112, [0, 0], [1, 0]]);
+      expect([pips(), document.querySelectorAll("#s0 .won").length]).toEqual([3, 1]);
+      expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.joselio);
+      run(CUT.raiva.fim - CUT.raiva.raio);
+      expect([S.cut, S.countdown > 0]).toEqual([null, true]);
+      // da próxima vez ele já sabe
+      play("camp");
+      expect([S.act, pips()]).toEqual([1, 3]);
+    });
+    it("perder em qualquer uma das duas primeiras acaba a campanha", () => {
+      for (const n of [1, 2]) {
+        S.stage = OPPONENTS.length - 1;
+        play("camp");
+        jumpToAct(n);
+        S.score = [6, 6];
+        scorePoint(1);
+        expect([S.phase, S.winner, S.stage]).toEqual(["end", 1, 0]);
+      }
+    });
+    it("na última, a bola volta da parede, ninguém pega poderes e ele não pontua", async () => {
+      jumpToAct(2);
+      winSet();
+      run(CUT.queda.fim + 3);
+      expect([S.act, chooseTrack()]).toEqual([3, CAMPAIGN_MUSIC["joselio-queda"]]);
+      Object.assign(S, { countdown: 0, delay: 0, leftY: 400, target: [400, null] });
+      Object.assign(S.ball, { x: 60, y: 100, vx: -400, vy: 0 });
+      run(0.4);
+      expect(S.ball.vx).toBeGreaterThan(0);
+      // parado no canto, o jogador ainda assim vence
+      for (let i = 0; i < 240 * 200 && S.phase === "play"; i++) step(1 / 240);
+      expect([S.phase, S.winner, S.score, S.orb]).toEqual(["end", 0, [7, 0], null]);
+      showScreen("home"); // encerra a explosão
+      await vi.waitFor(() => expect(document.getElementById("blast").hidden).toBe(true));
+    });
+    it("os sete pontos duram perto de uma volta da música da queda", () => {
+      const { steps: score, bpm } = CAMPAIGN_MUSIC["joselio-queda"];
+      const song = (score.length * 15) / bpm;
+      const { pace } = ACTS[2];
+      expect(Math.abs(CUT.queda.fim - CUT.queda.raio + 2.4 + 7 * pace - song)).toBeLessThan(4);
+      jumpToAct(3);
+      const early = weakSpeed();
+      S.actTime = pace * 1.5;
+      expect(weakSpeed()).toBeLessThan(early / 4); // demorou: ele cansa
+    });
+  });
+
   describe("vitória sobre o último oponente", () => {
     const shown = (id) => !document.getElementById(id).hidden;
     const later = (s) => {
@@ -469,6 +542,7 @@ describe("campanha", () => {
       S.musicFrom = 5;
       document.getElementById("conf").hidden = true; // sobra dos testes anteriores
       play("camp");
+      jumpToAct(3);
       S.score = [6, 0];
       scorePoint(0);
     };

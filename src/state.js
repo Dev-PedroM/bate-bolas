@@ -33,6 +33,16 @@ export const S = {
   countdown: 0, // contagem 3, 2, 1
   lastFrame: 0,
 
+  // Fases do último oponente (game/acts.js): a atual (0 = partida sem fases), há quanto tempo, a cena de passagem,
+  // se o jogador já viu que são três, e os instantes do último raio grande e do último ponto da fase final
+  act: 0,
+  actTime: 0,
+  cut: null,
+  known: load("bb-fases", false) === true,
+  thunderAt: -1e9,
+  woundAt: -1e9,
+  wall: null, // última batida na parede do jogador: { y, at }
+
   // Computador
   aiPlan: H / 2,
   aiReact: 0,

@@ -826,11 +826,321 @@ function campeao() {
   return finish(m);
 }
 
+// JOSÉLIO, fase 1: a sombra. O tema original inteiro, nota por nota, uma oitava abaixo e mais lento, preso a um grave
+// que não sai do lugar. É só a introdução: cresce, promete e nunca explode. Quem explode é a música da fase 2.
+function sombra() {
+  const MIST = 0; // névoa: o motivo aos pedaços, sem resposta
+  const CREEP = 4; // primeira parte do tema
+  const WHISPER = 12; // o pianinho do tema, torto
+  const PROWL = 16; // segunda parte do tema, com passos mais pesados
+  const GATHER = 24; // sobe de meio em meio tom e para na beira
+  const m = sheet(32, { bpm: 124, gain: 1.05 });
+  const even = range(0, 16).filter((s) => s % 2 === 0);
+  const theme = LEAD.slice(0, 16);
+  const harmony = HARMONY.slice(0, 16);
+  // o grave rasteja em volta do ré: meio tom acima, meio tom abaixo, trítono
+  const CRAWL = [
+    "D3:2 D3:1 D3:1 -:2 D3:2 Eb3:2 D3:2 -:2 C#3:2",
+    "D3:2 D3:1 D3:1 -:2 D3:2 G#3:2 G3:2 Eb3:2 C#3:2",
+  ];
+  const crawl = (from, bars, g) =>
+    m.melody(
+      "bass",
+      from,
+      range(0, bars).map((i) => CRAWL[i % 2]),
+      { up: -12, g },
+    );
+  const drone = (from, names, g) => m.chords("organ", from, names, [0], { d: 16, up: -12, g });
+  // violinos: duas notas vizinhas brigando, baixinho
+  const shiver = (from, notes, g) =>
+    notes.forEach((name, i) => {
+      for (let s = 0; s < BAR; s++)
+        m.put((from + i) * BAR + s, { v: "strings", n: midi(name) + (s % 2), d: 1, g: g * (0.6 + s / 40) });
+    });
+
+  // névoa: coração, sino e o motivo que não se completa
+  drone(MIST, ["Dm", "Dm", "Dm", "Dm"], 0.4);
+  m.melody("solo", MIST, ["-:16", "A3:6 D4:6 E4:4", "F4:10 -:6", "A3:6 D4:4 G#4:6"], { g: 0.5 });
+  m.melody("choir", MIST, ["D4:16", "D4:16", "D4:8 C#4:8", "D4:8 D#4:8"], { g: 0.8 });
+  m.beat("kick", range(MIST, CREEP), [0, 2, 8, 10], { g: 1.3 });
+  m.beat("bell", [MIST, MIST + 2], [0], { n: midi("D4"), g: 0.8 });
+  m.put(MIST * BAR, { v: "boom", g: 0.7 });
+  shiver(MIST + 1, ["D6", "D6", "G#5"], 0.09);
+  crawl(MIST + 2, 2, 0.7);
+
+  // o tema, na guitarra e nas cordas, lá embaixo
+  const sing = (from, lines, chords, g) => {
+    m.melody("solo", from, lines, { up: -12, g: 0.72 * g });
+    m.melody("strings", from, lines, { up: -12, g: 0.6 * g });
+    m.chords("choir", from, chords, [0], { d: 16, g: 0.42 * g });
+    crawl(from, lines.length, 0.95);
+  };
+  sing(CREEP, theme.slice(0, 8), harmony.slice(0, 8), 1);
+  m.beat("kick", range(CREEP, WHISPER), [0, 6, 8]);
+  m.beat("stomp", range(CREEP, WHISPER), [0, 8], { g: 0.6 });
+  m.beat("smack", range(CREEP, WHISPER), [12], { g: 0.45 });
+  m.beat("hat", range(CREEP, WHISPER), even, { d: 1 });
+  m.beat("taiko", [CREEP + 3, CREEP + 7], [10, 12, 14], { g: 0.6 });
+  m.beat("bell", [CREEP, CREEP + 4], [0], { n: midi("D4"), g: 0.7 });
+
+  // o pianinho do final do tema, com uma nota errada por compasso
+  m.arpeggio("piano", WHISPER, HARMONY.slice(16), { g: 0.62 });
+  drone(WHISPER, ["Dm", "Dm", "Gm", "A"], 0.32);
+  m.melody("choir", WHISPER, ["A4:16", "G#4:16", "Bb4:16", "C#5:8 E5:8"], { g: 0.7 });
+  m.beat("kick", range(WHISPER, PROWL), [0, 2, 8, 10], { g: 1.2 });
+  m.beat("taiko", [WHISPER + 3], [0, 4, 8, 10, 12, 13, 14, 15], { g: 0.6 });
+  m.put((WHISPER + 2) * BAR, { v: "riser", d: 32 });
+
+  // segunda parte do tema: a guitarra pesada entra por baixo, só nos tempos fortes
+  sing(PROWL, theme.slice(8), harmony.slice(8), 1.15);
+  m.bassline(
+    "power",
+    PROWL,
+    harmony.slice(8),
+    [
+      [0, 0, 5],
+      [10, 0, 1],
+      [12, 0, 3],
+    ],
+    { low: 38, g: 0.55 },
+  );
+  m.beat("kick", range(PROWL, GATHER), [0, 6, 8, 10]);
+  m.beat("stomp", range(PROWL, GATHER), [0, 8], { g: 0.8 });
+  m.beat("smack", range(PROWL, GATHER), [4, 12], { g: 0.6 });
+  m.beat("hat", range(PROWL, GATHER), even, { d: 1 });
+  m.beat("taiko", range(PROWL, GATHER), [0, 3, 11], { g: 0.5 });
+  m.beat("crash", [PROWL, PROWL + 4], [0]);
+  m.put(PROWL * BAR, { v: "boom", g: 0.8 });
+
+  // a beira do abismo: o motivo sobe, os tambores crescem, e tudo para antes de estourar
+  const climb = "A4:3 D5:3 E5:2 F5:4 E5:2 D5:2";
+  range(0, 5).forEach((i) => {
+    const g = 0.75 + i * 0.09;
+    m.melody("solo", GATHER + i, [climb], { up: i - 12, g });
+    m.melody("strings", GATHER + i, [climb], { up: i, g: 0.3 + i * 0.05 });
+    m.melody("power", GATHER + i, ["D3:4 D3:1 D3:1 Eb3:2 D3:4 G#3:2 G3:2"], {
+      up: i - 12,
+      g: 0.5 + i * 0.05,
+    });
+  });
+  m.melody("solo", GATHER + 5, ["E5:3 G5:3 Bb5:2 C#6:8", "Bb5:4 G5:4 E5:4 C#5:4", "A4:4 -:12"], {
+    up: -12,
+    g: 1.1,
+  });
+  m.melody("strings", GATHER + 5, ["C#6:16", "Bb5:8 G5:8", "A5:4 -:12"], { g: 0.4 });
+  m.bassline(
+    "bass",
+    GATHER,
+    ["D", "D#", "E", "F", "F#"],
+    even.map((s) => [s, 0, 2]),
+    { low: 38, g: 0.95 },
+  );
+  m.bassline(
+    "power",
+    GATHER + 5,
+    ["A", "A"],
+    [
+      [0, 0, 6],
+      [8, 0, 6],
+    ],
+    { low: 33, g: 0.7 },
+  );
+  m.bassline("bass", GATHER + 5, ["A", "A", "A"], [[0, 0, 8]], { low: 33 });
+  m.chords("choir", GATHER, ["Dm", "D#m", "Em", "Fm", "F#m", "A", "A"], [0], { d: 16, g: 0.5 });
+  m.beat("kick", range(GATHER, GATHER + 7), [0, 4, 8, 12]);
+  m.beat("stomp", range(GATHER, GATHER + 7), [0, 8], { g: 0.8 });
+  m.beat("smack", range(GATHER, GATHER + 5), [4, 12], { g: 0.6 });
+  m.beat("hat", range(GATHER, GATHER + 7), even, { d: 1 });
+  for (let s = 0; s < 2 * BAR; s++)
+    m.put((GATHER + 5) * BAR + s, { v: "taiko", g: 0.2 + s / 45, p: s % 2 ? 0.3 : -0.3 });
+  m.put((GATHER + 5) * BAR, { v: "riser", d: 32 });
+  m.put((GATHER + 7) * BAR, { v: "boom" });
+  m.put((GATHER + 7) * BAR, { v: "bell", n: midi("D4") });
+  m.beat("kick", [GATHER + 7], [8, 10], { g: 1.3 });
+  return finish(m);
+}
+
+// JOSÉLIO, fase 3: a queda. O mesmo tema, agora como despedida: começa sozinho no piano, tenta se levantar, cai, e
+// volta inteiro um tom acima, com a guitarra chorando e a orquestra toda. No fim, o motivo que sempre subiu desce.
+// Dura o que duram os sete pontos da fase (pace, em config.js); se a partida demorar mais, volta para RISE_UP.
+function queda() {
+  const RUIN = 0; // o golpe e o silêncio
+  const ALONE = 2; // tema no piano
+  const RISE_UP = 10; // ele tenta se levantar
+  const BREAK = 18; // o pianinho do tema despenca
+  const GRIEF = 22; // tema inteiro, um tom acima
+  const FAREWELL = 30; // o motivo ao contrário
+  const m = sheet(34, { bpm: 100, gain: 1 });
+  m.loop = RISE_UP * BAR;
+  const theme = LEAD.slice(0, 16);
+  const harmony = HARMONY.slice(0, 16);
+  const even = range(0, 16).filter((s) => s % 2 === 0);
+  // piano: baixo e acorde quebrado
+  const keys = (from, chords, { up = 0, g = 1 } = {}) => {
+    m.bassline(
+      "piano",
+      from,
+      chords,
+      [
+        [0, 0, 8],
+        [8, 7, 8],
+      ],
+      { low: 38, up, g: 0.75 * g },
+    );
+    chords.forEach((name, i) => {
+      const n = chordNotes(name);
+      [0, 1, 2, 1, 0, 1, 2, 1].forEach((k, j) =>
+        m.put((from + i) * BAR + j * 2, {
+          v: "piano",
+          n: n[k] + up,
+          d: 2,
+          g: 0.42 * g,
+          p: j % 2 ? 0.3 : -0.3,
+        }),
+      );
+    });
+  };
+  const toll = (bar, n, g = 0.9) => m.put(bar * BAR, { v: "bell", n: midi(n), g });
+
+  // o golpe: um tombo e um fio de violino descendo
+  m.put(RUIN * BAR, { v: "boom", g: 1.2 });
+  m.put(RUIN * BAR, { v: "crash", g: 1.4 });
+  toll(RUIN, "D4", 1.2);
+  m.chords("organ", RUIN, ["Dm"], [0], { d: 16, up: -12, g: 0.5 });
+  m.melody("strings", RUIN, ["A5:6 G5:4 F5:6", "E5:8 C#5:4 A4:4"], { g: 0.7 });
+  m.melody("choir", RUIN, ["D5:16", "C#5:16"], { g: 0.8 });
+  m.beat("kick", [RUIN + 1], [0, 2, 8, 10], { g: 1.2 });
+
+  // sozinho: o tema no piano; na metade, um violoncelo chora por baixo
+  m.melody("piano", ALONE, theme.slice(0, 8), { g: 1.25 });
+  keys(ALONE, harmony.slice(0, 8));
+  m.melody("strings", ALONE + 4, ["A4:8 F4:8", "A4:8 C5:8", "D5:8 Bb4:8", "C#5:8 E5:8"], {
+    up: -12,
+    g: 0.85,
+  });
+  m.chords("choir", ALONE + 4, harmony.slice(4, 8), [0], { d: 16, g: 0.4 });
+  m.beat("kick", range(ALONE, ALONE + 6), [0, 2], { g: 1.1 });
+  toll(ALONE, "D4", 0.6);
+  toll(ALONE + 4, "D4", 0.6);
+  for (let s = 0; s < BAR; s++)
+    m.put((ALONE + 7) * BAR + s, { v: "taiko", g: 0.15 + s / 26, p: s % 2 ? 0.3 : -0.3 });
+
+  // tenta se levantar: a segunda parte em marcha, com metais; cada frase sobe e perde a força
+  m.melody("brass", RISE_UP, theme.slice(8), { g: 0.95 });
+  m.melody("solo", RISE_UP, theme.slice(8), { up: -12, g: 0.55 });
+  m.chords("choir", RISE_UP, harmony.slice(8), [0], { d: 16, up: 12, g: 0.36 });
+  m.bassline(
+    "bass",
+    RISE_UP,
+    harmony.slice(8),
+    [
+      [0, 0, 3],
+      [4, 0, 2],
+      [8, 0, 3],
+      [12, 0, 2],
+      [14, 7, 2],
+    ],
+    { low: 38 },
+  );
+  m.bassline(
+    "power",
+    RISE_UP + 4,
+    harmony.slice(12),
+    [
+      [0, 0, 7],
+      [8, 0, 7],
+    ],
+    { low: 38, g: 0.5 },
+  );
+  m.beat("taiko", range(RISE_UP, BREAK), [0, 6, 8], { g: 0.7 });
+  m.beat("kick", range(RISE_UP, BREAK), [0, 8]);
+  m.beat("snare", range(RISE_UP, BREAK), [4, 12]);
+  m.beat("smack", range(RISE_UP + 4, BREAK), [4, 12], { g: 0.5 });
+  m.beat("snare", [RISE_UP + 3, RISE_UP + 7], [13, 14, 15]);
+  m.beat("hat", range(RISE_UP + 4, BREAK), even, { d: 1 });
+  m.beat("crash", [RISE_UP, RISE_UP + 4], [0]);
+  toll(RISE_UP, "D4", 0.8);
+
+  // cai de novo: o pianinho do tema desce, e a voz desce com ele
+  m.arpeggio("piano", BREAK, HARMONY.slice(16), { order: [2, 1, 0], g: 0.7 });
+  m.melody("strings", BREAK, ["A5:8 G5:8", "F5:8 E5:8", "D5:8 Bb4:8", "C#5:16"], { g: 0.8 });
+  m.melody("choir", BREAK, ["D5:16", "A4:16", "Bb4:16", "A4:8 C#5:8"], { g: 0.7 });
+  m.bassline("bass", BREAK, ["D", "C#", "C", "A"], [[0, 0, 15]], { low: 33, g: 0.9 });
+  m.put(BREAK * BAR, { v: "boom", g: 0.9 });
+  m.beat("kick", range(BREAK, BREAK + 3), [0, 2], { g: 1.2 });
+  ["D4", "A4", "G4", "A4"].forEach((n, i) => toll(BREAK + i, n, 0.6));
+  for (let s = 0; s < BAR; s++)
+    m.put((GRIEF - 1) * BAR + s, { v: "taiko", g: 0.15 + s / 20, p: s % 2 ? 0.3 : -0.3 });
+  m.put((GRIEF - 2) * BAR, { v: "riser", d: 32 });
+
+  // o adeus: tudo junto, um tom acima
+  m.melody("solo", GRIEF, theme.slice(0, 8), { up: 2, g: 1.15 });
+  m.melody("lead", GRIEF, theme.slice(0, 8), { up: 2, g: 0.75 });
+  m.harmonize("brass", "lead", GRIEF, harmony.slice(0, 8), { up: 2, g: 0.45 });
+  m.melody(
+    "strings",
+    GRIEF,
+    ["D6:16", "C6:8 A5:8", "Bb5:8 D6:8", "C6:8 E6:8", "F6:8 E6:4 D6:4", "C6:8 F6:8", "D6:16", "C#6:8 E6:8"],
+    { up: 2, g: 0.45 },
+  );
+  m.chords("choir", GRIEF, harmony.slice(0, 8), [0], { d: 16, up: 14, g: 0.45 });
+  m.chords("organ", GRIEF, harmony.slice(0, 8), [0], { d: 16, up: -10, g: 0.2 });
+  keys(GRIEF, harmony.slice(0, 8), { up: 2, g: 0.8 });
+  m.bassline(
+    "bass",
+    GRIEF,
+    harmony.slice(0, 8),
+    [
+      [0, 0, 4],
+      [6, 0, 2],
+      [8, 0, 4],
+      [12, 7, 4],
+    ],
+    { low: 38, up: 2 },
+  );
+  m.bassline(
+    "power",
+    GRIEF,
+    harmony.slice(0, 8),
+    [
+      [0, 0, 7],
+      [8, 0, 7],
+    ],
+    { low: 38, up: 2, g: 0.5 },
+  );
+  m.beat("kick", range(GRIEF, FAREWELL), [0, 6, 8]);
+  m.beat("stomp", range(GRIEF, FAREWELL), [0, 8]);
+  m.beat("snare", range(GRIEF, FAREWELL), [4, 12]);
+  m.beat("smack", range(GRIEF, FAREWELL), [4, 12], { g: 0.9 });
+  m.beat("hat", range(GRIEF, FAREWELL), even, { d: 1 });
+  m.beat("taiko", range(GRIEF, FAREWELL), [0, 10], { g: 0.7 });
+  m.beat("crash", [GRIEF, GRIEF + 2, GRIEF + 4, GRIEF + 6], [0], { g: 1.3 });
+  m.beat("drum", [GRIEF + 3, GRIEF + 7], [10, 12], { n: 190, g: 1.2 });
+  m.beat("drum", [GRIEF + 3, GRIEF + 7], [13, 14, 15], { n: 120, g: 1.2 });
+  m.put(GRIEF * BAR, { v: "boom" });
+  toll(GRIEF, "E4");
+
+  // o motivo que sempre subiu (lá, ré, mi, fá) agora desce, cada vez mais só
+  m.melody("solo", FAREWELL, ["F5:4 E5:4 D5:6 A4:2", "F5:4 E5:4 D5:8"], { g: 1.05 });
+  m.melody("strings", FAREWELL, ["D6:16", "Bb5:16", "G5:8 E5:8", "D5:16"], { g: 0.6 });
+  m.melody("piano", FAREWELL + 2, ["Bb4:4 A4:4 G4:4 E4:4", "D4:16"], { g: 1.2 });
+  m.melody("choir", FAREWELL, ["A4:16", "Bb4:16", "C#5:16", "A4:16"], { g: 0.9 });
+  m.chords("organ", FAREWELL, ["Dm", "Gm", "A", "Dm"], [0], { d: 16, up: -12, g: 0.35 });
+  m.bassline("bass", FAREWELL, ["D", "G", "A", "D"], [[0, 0, 15]], { low: 33 });
+  m.beat("taiko", [FAREWELL, FAREWELL + 1], [0, 8], { g: 0.9 });
+  m.beat("crash", [FAREWELL], [0], { g: 1.2 });
+  m.beat("kick", [FAREWELL + 2, FAREWELL + 3], [0, 2], { g: 1.3 });
+  range(0, 4).forEach((i) => toll(FAREWELL + i, "D4", 0.9 - i * 0.1));
+  return finish(m);
+}
+
 export const CAMPAIGN_MUSIC = {
   ralezito: ralezito(),
   balaruffas: balaruffas(),
   praieiro: praieiro(),
   negao: negao(),
+  "joselio-sombra": sombra(),
   joselio: joselio(),
+  "joselio-queda": queda(),
   campeao: campeao(),
 };

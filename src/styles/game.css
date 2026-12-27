@@ -16,6 +16,14 @@
   z-index: 9;
   pointer-events: none;
 }
+/* clarão branco do raio e vermelho dos pontos, na luta em fases (ui/acts-view.js) */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  opacity: 0;
+  pointer-events: none;
+}
 #area.blast {
   overflow-y: clip; /* o tremor não cria barra de rolagem */
 }
