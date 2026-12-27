@@ -1,5 +1,5 @@
 // Painel de testes de poderes e músicas: só existe no "npm run dev" (main.js não o carrega no site publicado).
-// F2 abre e fecha. As opções ligadas continuam valendo com o painel fechado.
+// F2 abre e fecha; no celular, três toques na bola do nome BATE BOLAS ou, na partida, na bola da logo ou no placar. As opções ligadas continuam valendo com o painel fechado.
 import { S } from "../state.js";
 import {
   ACTS,
@@ -22,7 +22,9 @@ import { isActive, isExtreme, playerName, powerKinds } from "../game/rules.js";
 import { CAMPAIGN_MUSIC } from "../music-campaign.js";
 import { sendBall } from "../online.js";
 import { announce } from "../ui/hud.js";
+import { logoBall } from "../ui/logo.js";
 import { enterMode, showOpponent, showScreen } from "../ui/screens.js";
+import { titleBall } from "../ui/title-scene.js";
 import { $, save } from "../utils.js";
 
 // noScore é lido em scorePoint (engine.js); song, em music.js ("" deixa o jogo escolher a música)
@@ -163,6 +165,27 @@ body:has(#dev:not([hidden])) { padding-right: 236px; }
 #dev .side { grid-template-columns: 1fr 1fr; }
 #dev button { min-height: 30px; padding: 2px 8px; border-width: 2px; }
 #dev button:disabled { opacity: 0.4; cursor: default; }
+#dev .top { position: sticky; top: -10px; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  margin: -10px -10px 0; padding: 8px 10px; background: var(--bg); border-bottom: 2px solid var(--ink); }
+/* rola com o dedo sem arrastar a página, e três toques na bola não dão zoom */
+#dev { overscroll-behavior: contain; touch-action: pan-y; }
+#home, #area { touch-action: manipulation; }
+@media (pointer: coarse), (max-width: 560px), (max-height: 500px) {
+  #dev { font-size: 16px; gap: 10px; }
+  #dev div:not(.top) { gap: 8px; }
+  #dev button { min-height: 44px; }
+}
+/* deitado: a coluna é estreita, e os nomes longos precisam caber */
+@media (max-height: 500px) {
+  #dev { font-size: 14px; }
+  #dev .side button { padding-inline: 2px; }
+  body:has(#dev:not([hidden])) #area { --court: min((100dvh - 56px - var(--below)) * 1.6, 100vw - 252px) !important; }
+}
+/* celular em pé: folha embaixo, na largura toda, para a quadra continuar à vista e do mesmo tamanho */
+@media (orientation: portrait) and (max-width: 760px) {
+  body:has(#dev:not([hidden])) { padding-right: 0; }
+  #dev { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 50dvh; }
+}
 `;
 document.head.append(style);
 
@@ -181,7 +204,7 @@ let shown = ""; // o que já está na tela, para só refazer os botões quando a
 
 export function renderPanel() {
   const { side, keep, noScore, song } = S.dev;
-  const html = `<p><b>Testes (F2)</b></p>
+  const html = `<div class="top"><b>Testes (F2)</b><button type="button" tabindex="-1" data-close>Fechar</button></div>
 <p>${isGuest() ? "Só quem criou a sala pode usar." : canUse() ? "Quem recebe:" : "Comece uma partida para usar."}</p>
 <div class="side">${button('data-side="0"', "Esquerda", side === 0)}${button('data-side="1"', "Direita", side === 1)}</div>
 <div>${[...powerKinds(), "golden"].map((k) => button(`data-k="${k}"`, `${POWERS[k].s} · ${POWERS[k].n}`)).join("")}</div>
@@ -205,8 +228,9 @@ panel.addEventListener("mousedown", (e) => e.preventDefault());
 panel.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  const { side, k, opt, clear, song, final, last, skip, act, win, passive } = b.dataset;
-  if (side) S.dev.side = +side;
+  const { side, k, opt, clear, song, final, last, skip, act, win, passive, close } = b.dataset;
+  if (close !== undefined) togglePanel();
+  else if (side) S.dev.side = +side;
   else if (k) givePower(k, S.dev.side);
   else if (opt) S.dev[opt] = !S.dev[opt];
   else if (clear !== undefined) clearPowers();
@@ -220,13 +244,86 @@ panel.addEventListener("click", (e) => {
   renderPanel();
 });
 
+// O jogo usa o dedo na tela toda para mover a barra e, na partida, não deixa rolar: no painel, nada disso vale
+for (const type of ["pointerdown", "touchmove"])
+  panel.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
+
+export function togglePanel() {
+  panel.hidden = !panel.hidden;
+  renderPanel();
+}
+
 addEventListener("keydown", (e) => {
   if (e.key !== "F2") return;
   e.preventDefault();
-  if (e.repeat) return;
-  panel.hidden = !panel.hidden;
-  renderPanel();
+  if (!e.repeat) togglePanel();
 });
+
+// ----- Três toques na bola ou no placar -----
+const TAPS = 3;
+const TAP_TIME = 1000; // milissegundos do primeiro ao último toque
+const TAP_SIZE = 48; // lado mínimo da área de toque, em pixels da tela
+
+// Onde os toques valem agora: a bola do nome, com o menu já aberto; na partida, a bola da logo e o placar,
+// que é o que sobra com o celular deitado
+function tapAreas() {
+  if (document.querySelector("dialog[open]")) return [];
+  const area = (canvas, ball) => {
+    const r = canvas.getBoundingClientRect();
+    const reach = ball.r * r.width;
+    return {
+      x: r.left + ball.x * r.width,
+      y: r.top + ball.y * r.height,
+      w: reach,
+      h: reach,
+      shown: r.width > 0,
+    };
+  };
+  if (S.screen === "home" && $("home").dataset.step === "menu")
+    return [area($("title"), titleBall(innerWidth, innerHeight))];
+  if (S.screen !== "game") return [];
+  const r = $("score").getBoundingClientRect();
+  const score = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width / 2, h: r.height / 2 };
+  return [area($("logo"), logoBall()), { ...score, shown: r.width > 0 }].filter((a) => a.shown);
+}
+const isInside = ({ clientX, clientY }) =>
+  tapAreas().some(
+    ({ x, y, w, h }) =>
+      Math.abs(clientX - x) <= Math.max(TAP_SIZE / 2, w) &&
+      Math.abs(clientY - y) <= Math.max(TAP_SIZE / 2, h),
+  );
+
+let taps = [];
+let swallowUntil = 0;
+
+addEventListener(
+  "pointerdown",
+  (e) => {
+    swallowUntil = 0;
+    if (e.button !== 0 || e.target.closest?.("button, input, #dev") || !isInside(e)) {
+      taps = [];
+      return;
+    }
+    const now = performance.now();
+    taps = [...taps, now].slice(-TAPS);
+    if (taps.length < TAPS || now - taps[0] >= TAP_TIME) return;
+    taps = [];
+    swallowUntil = now + 700;
+    togglePanel();
+  },
+  true,
+);
+// O painel abre ou fecha debaixo do dedo: o clique que vem depois do terceiro toque não pode cair num botão
+addEventListener(
+  "click",
+  (e) => {
+    if (performance.now() > swallowUntil) return;
+    swallowUntil = 0;
+    e.preventDefault();
+    e.stopPropagation();
+  },
+  true,
+);
 
 // A cada quadro: segura o tempo do poder e acompanha a troca de modo, de fase e de sala
 export function tickPanel() {

@@ -47,8 +47,13 @@
   transform: skewX(-14deg);
   transform-origin: 0 100%;
 }
-#champ:not([data-step="foto"]) :is(#champ-ui, .hit, #face-msg) {
+#champ:not([data-step="foto"]) :is(#champ-ui, .hit, #face-msg, #full-champ) {
   visibility: hidden;
+}
+#full-champ {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
 }
 /* Tela inicial: a cena ocupa a janela toda e o menu fica embaixo */
 #title {

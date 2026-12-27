@@ -759,3 +759,14 @@ header button:not(.hit) {
     left: max(12px, env(safe-area-inset-left));
   }
 }
+
+/* tela do campeão com o celular deitado: menor e mais no canto, para não cobrir o troféu */
+@media (orientation: landscape) and (max-height: 500px) {
+  #full-champ:not(.hit) {
+    top: max(4px, env(safe-area-inset-top));
+    left: max(4px, env(safe-area-inset-left));
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}

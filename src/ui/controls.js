@@ -94,7 +94,7 @@ $("c-again").onclick = () => enterMode("camp");
 $("c-home").onclick = () => showScreen("home");
 
 // Tela cheia, onde o navegador permite: na tela inicial e, no jogo, só no celular deitado (ver responsive.css)
-const fullButtons = [$("full-home"), $("full")];
+const fullButtons = [$("full-home"), $("full"), $("full-champ")];
 for (const b of fullButtons) {
   b.hidden = !document.fullscreenEnabled;
   b.onclick = () => {

@@ -14,6 +14,7 @@ npm run dev            # abre o jogo em modo de desenvolvimento
 
 | Comando                | O que faz                                                     |
 | ---------------------- | ------------------------------------------------------------- |
+| `npm run dev:celular`  | Igual ao `dev`, e mostra o endereço para abrir no celular     |
 | `npm test`             | Roda os testes das regras                                     |
 | `npm run lint`         | Procura erros no código                                       |
 | `npm run format`       | Formata todos os arquivos                                     |
@@ -100,6 +101,11 @@ afasta da verdadeira) e `DECOY_GAP` (onde ela some) em `config.js`.
 segundos), `CRACK` e `SLIP` (tamanho do buraco e folga para a bola passar), `SPLIT` (de quanto em quanto tempo a barra racha, aviso e duração) e `WIND` (força do vento quanto ele sopra e quanto fica parado). O CSS que esconde a página fica em `.blackout`, no `game.css`.
 
 **Testar poderes:** com `npm run dev`, comece uma partida e aperte **F2** para abrir ou fechar o painel de testes.
+
+**No celular:** rode `npm run dev:celular` e abra no celular o endereço que aparece em `Network` (os dois aparelhos na mesma
+rede Wi-Fi). Três toques em menos de 1 segundo na bola do nome BATE BOLAS, com o menu já na tela, abrem e fecham o painel.
+Na partida, valem a bola da logo pequena do topo e o placar, que aparece também com o celular deitado. O botão
+**Fechar** também fecha.
 
 - Escolha quem recebe (esquerda ou direita) e clique no poder: ele começa na hora. A lista muda com o modo e já inclui
   os poderes novos. O Apagão e a Ventania aparecem na luta do JOSÉLIO, e a Barra rachada, só na fase 1.

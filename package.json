@@ -6,6 +6,7 @@
   "description": "Jogo de pingue-pongue de barrinhas com treino, campanha, PvP e online",
   "scripts": {
     "dev": "vite",
+    "dev:celular": "vite --host",
     "build": "vite build",
     "build:single": "vite build --mode single",
     "preview": "vite preview",

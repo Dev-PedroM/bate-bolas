@@ -385,6 +385,12 @@ export function titleView(w, h) {
   };
 }
 
+// Centro e raio da bola do nome, em frações da largura e da altura da tela (r, da largura). Usado no painel de testes
+export function titleBall(w, h) {
+  const { gw, gh, ox, oy } = titleView(w, h);
+  return { x: (BALL_SLOT.x + 0.5 - ox) / gw, y: (BALL_SLOT.y + 0.5 - oy) / gh, r: BALL_SLOT.r / gw };
+}
+
 // Desenha o instante t (em segundos) em view.buf: 0 é preto e 1 é branco. Depois de T.encaixe, a bola gira no lugar do O
 // calm: sem o tremor da batida, para quem pede menos movimento no aparelho
 export function renderTitle(t, view, calm = false) {

@@ -1,6 +1,6 @@
 // Logo pequena do topo da tela de jogo: o mesmo letreiro da abertura, com a bola parada no lugar do O.
 import { $ } from "../utils.js";
-import { logoTones } from "./title-scene.js";
+import { BALL_SLOT, logoTones } from "./title-scene.js";
 
 const TOP = 9; // primeira linha do letreiro
 const ROWS = 34;
@@ -28,6 +28,12 @@ export function drawLogo() {
     ctx.globalAlpha = tone;
     ctx.fillRect(x - left, y - TOP, 1, 1);
   }
+}
+
+// Centro e raio da bola na logo, em frações da largura e da altura dela (r, da largura). Usado no painel de testes
+export function logoBall() {
+  const { x: left, w } = $("logo").width === SHORT.w ? SHORT : FULL;
+  return { x: (BALL_SLOT.x + 0.5 - left) / w, y: (BALL_SLOT.y + 0.5 - TOP) / ROWS, r: BALL_SLOT.r / w };
 }
 
 // Acompanha as cores do modo: extremo e golden point
