@@ -33,9 +33,9 @@ describe("música da campanha", () => {
   });
 
   it.each(songs)("%s fecha em compassos inteiros, sem passo inválido nem compasso vazio", (_, song) => {
-    expect(song.steps.length % 16).toBe(0);
-    for (let bar = 0; bar < song.steps.length; bar += 16)
-      expect(song.steps.slice(bar, bar + 16).flat().length).toBeGreaterThan(4);
+    expect(song.steps.length % song.bar).toBe(0);
+    for (let bar = 0; bar < song.steps.length; bar += song.bar)
+      expect(song.steps.slice(bar, bar + song.bar).flat().length).toBeGreaterThan(4);
     for (const e of song.steps.flat()) if ("n" in e) expect(e.n).toBeGreaterThan(20);
   });
 

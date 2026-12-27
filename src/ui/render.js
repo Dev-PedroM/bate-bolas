@@ -79,12 +79,12 @@ export function draw() {
   drawPassive(ctx, [ink, bg]);
   drawPayback(ctx, [ink, bg]);
   ctx.fillStyle = ink;
-  if (!isHidden(0)) {
+  if (!isHidden(0) && !(S.blown && !S.blownSide)) {
     drawLeftBar(ctx, ink);
     drawWound(ctx);
     drawShiver(ctx, ink);
   }
-  if (!isHidden(1) && !S.blown) {
+  if (!isHidden(1) && !(S.blown && S.blownSide)) {
     drawRightBar(ctx, [ink, bg]);
     onBoss(ctx, (side) => {
       drawWound(ctx, side);

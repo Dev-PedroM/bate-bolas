@@ -685,14 +685,16 @@ describe("campanha", () => {
       expect([arrives(-3), arrives(3)]).toEqual([false, false]);
       expect([arrives(-5), arrives(5)]).toEqual([true, true]);
     });
-    it("perder em qualquer uma das duas primeiras acaba a campanha", () => {
+    it("perder em qualquer uma das duas primeiras explode a barra, e a campanha espera no JOSÉLIO", () => {
       for (const n of [1, 2]) {
         S.stage = OPPONENTS.length - 1;
         play("camp");
         jumpToAct(n);
         S.score = [6, 6];
         scorePoint(1);
-        expect([S.phase, S.winner, S.stage]).toEqual(["end", 1, 0]);
+        expect([S.phase, S.winner, S.stage]).toEqual(["end", 1, 4]);
+        expect(S).toMatchObject({ blown: true, blownSide: 0, lost: { name: "JOSÉLIO", boss: true } });
+        expect(localStorage.getItem("bb-camp2")).toBe("4");
       }
     });
     it("na última, a bola volta da parede, ninguém pega poderes e ele não pontua", async () => {
@@ -936,6 +938,60 @@ describe("campanha", () => {
     }
   });
 
+  describe("derrota na campanha", () => {
+    afterEach(() => vi.restoreAllMocks());
+    const later = (s) => {
+      const at = performance.now() + s * 1000;
+      vi.spyOn(performance, "now").mockReturnValue(at);
+    };
+    const lose = async (stage) => {
+      S.stage = stage;
+      play("camp");
+      S.score = [2, 6];
+      scorePoint(1);
+      expect(S).toMatchObject({ phase: "end", winner: 1, blown: true, blownSide: 0 });
+      expect(document.getElementById("msg").hidden).toBe(true); // sem a caixa antiga por cima
+      later(FINALE.fim + 0.1);
+      await vi.waitFor(() => expect(S.screen).toBe("lost"));
+      expect(S.blown).toBe(false);
+    };
+    const click = (id) => document.getElementById(id).click();
+
+    it("contra os quatro primeiros, a tela de derrota recomeça a campanha", async () => {
+      await lose(2);
+      expect([S.lost.name, S.stage, localStorage.getItem("bb-camp2")]).toEqual(["CLASH", 0, "0"]);
+      expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.derrota);
+      expect(document.getElementById("l-again").textContent).toBe("Reiniciar campanha");
+      click("l-again");
+      expect(S).toMatchObject({ screen: "game", stage: 0, phase: "menu", rival: OPPONENTS[0].m });
+    });
+    it("contra o JOSÉLIO, tenta de novo da primeira fase, com a barra se refazendo", async () => {
+      S.known = true;
+      await lose(4);
+      expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.derrota);
+      expect(document.getElementById("l-again").textContent).toBe("Tentar novamente");
+      click("l-again");
+      expect(S).toMatchObject({
+        screen: "game",
+        stage: 4,
+        act: 1,
+        phase: "play",
+        score: [0, 0],
+        countdown: 0,
+      });
+      expect(S.cut.kind).toBe("renasce");
+      expect(document.documentElement.classList.contains("ext")).toBe(true);
+      for (let i = 0; i < (CUT.renasce.fim + 0.1) * 60; i++) step(1 / 60);
+      expect([S.cut, S.countdown > 0, S.act]).toEqual([null, true, 1]);
+    });
+    it("o Menu da tela de derrota guarda o lugar no JOSÉLIO", async () => {
+      await lose(4);
+      click("l-home");
+      expect([S.screen, S.stage]).toEqual(["home", 4]);
+      expect(document.getElementById("campsub").textContent).toContain("oponente 5 de 5");
+    });
+  });
+
   describe("vitória sobre o último oponente", () => {
     const shown = (id) => !document.getElementById(id).hidden;
     const later = (s) => {
@@ -997,9 +1053,7 @@ describe("campanha", () => {
       skipOpponent(); // depois da vitória, só apresenta o próximo
       expect(S).toMatchObject({ stage: 2, rival: OPPONENTS[2].m });
       startMatch();
-      S.score = [0, 6];
-      scorePoint(1);
-      skipOpponent(); // depois da derrota, segue em frente
+      skipOpponent();
       expect(S.stage).toBe(3);
       skipOpponent();
       expect(S).toMatchObject({ stage: 4, blown: false });

@@ -324,6 +324,8 @@ let reach = 1; // até onde o clarão ilumina: 1 é um raio comum
 let lastCrash = 99;
 let lastHype = 0;
 
+export const strikes = () => strike.id; // quantos raios já caíram lá atrás, para o trovão vir depois
+
 function thunder(s, t, m) {
   // os raios caem nos pratos e nos golpes da música; se ela ficar muito tempo sem, cai um assim mesmo
   const crash = m.heard("crash", "boom").age;

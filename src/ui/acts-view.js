@@ -23,6 +23,7 @@ const isStruck = () => S.cut?.kind === "golpe" && S.cut.t >= T.golpe.raio;
 function tremble() {
   if (S.cut) {
     const { kind, t } = S.cut;
+    if (kind === "renasce") return 0;
     if (kind === "golpe") return 2 + 4 * clamp(t / T.golpe.raio, 0, 1);
     const { tremor, virada } = T[kind];
     if (t < tremor) return 0;
@@ -208,6 +209,10 @@ function drawStrike(ctx, start, y, age, wide = 9, seed = Math.round(y)) {
 
 export function drawLeftBar(ctx, ink) {
   const h = barHeight(0);
+  if (S.cut?.kind === "renasce" && S.cut.t < T.renasce.tremor) {
+    ctx.fillStyle = ink;
+    return drawRebuilding(ctx, 0, h);
+  }
   if (S.stun > 0) return drawStunned(ctx, ink, 0, PADDLE_X, S.leftY, h);
   if (enraged() && S.cut.t >= T[S.cut.kind].dissolve && S.act === 1)
     return drawDissolving(ctx, S.leftY, h, S.cut.t);
@@ -215,9 +220,10 @@ export function drawLeftBar(ctx, ink) {
   drawBar(ctx, 0, PADDLE_X, S.leftY, h);
 }
 
-// Depois da vitória falsa: os cacos da explosão voltam e remontam a barra dele
-function drawRebuilding(ctx, h, t) {
-  const { monta, tremor } = T.volta;
+// Os cacos da explosão voltam e remontam a barra: a dele, depois da vitória falsa, ou a do jogador, depois da derrota
+function drawRebuilding(ctx, i, h) {
+  const { kind, t } = S.cut;
+  const { monta, tremor } = T[kind];
   const length = tremor - monta;
   const rows = Math.round(h / GRAIN);
   for (let r = 0; r < rows; r++)
@@ -225,8 +231,9 @@ function drawRebuilding(ctx, h, t) {
       const id = r * 3 + c;
       const u = clamp((t - monta - hash(id + 5) * length * 0.45) / (length * 0.5), 0, 1);
       const far = (1 - u) ** 2;
-      const x = RIGHT + c * GRAIN - (60 + hash(id + 70) * 330) * far;
-      const y = S.rightY - h / 2 + r * GRAIN + (hash(id + 90) - 0.5) * 420 * far;
+      const away = (60 + hash(id + 70) * 330) * far;
+      const x = (i ? RIGHT - away : PADDLE_X + away) + c * GRAIN;
+      const y = (i ? S.rightY : S.leftY) - h / 2 + r * GRAIN + (hash(id + 90) - 0.5) * 420 * far;
       ctx.globalAlpha = clamp((t - 0.35) / 0.5, 0, 1) * (0.45 + 0.55 * u);
       ctx.fillRect(Math.round(x), Math.round(y), GRAIN, GRAIN);
     }
@@ -237,7 +244,7 @@ export function drawRightBar(ctx, [ink, bg]) {
   const h = barHeight(1);
   if (S.cut?.kind === "volta" && S.cut.t < T.volta.tremor) {
     ctx.fillStyle = ink;
-    return drawRebuilding(ctx, h, S.cut.t);
+    return drawRebuilding(ctx, 1, h);
   }
   const force = tremble();
   const tick = Math.floor(performance.now() / 33);
@@ -331,6 +338,7 @@ export function drawReveal(ctx, label, colors) {
   if (!S.cut) return;
   const { kind, t } = S.cut;
   if (kind === "golpe") return drawOwnBolt(ctx, colors[0]);
+  if (kind === "renasce") return;
   const age = t - T[kind].virada;
   if (kind === "queda") {
     if (age > 0) say(ctx, LINES.fall, H / 2, 82, age, colors);
@@ -358,6 +366,8 @@ const veil = (color, from, duration) => {
 };
 // Do flash da câmera de volta para a quadra
 export const whiteOut = () => veil("#fff", 1, 1500);
+// Da tela de derrota de volta para a luta
+export const fadeFromBlack = () => veil("#000", 1, 900);
 export function flashPage() {
   if (S.thunderAt !== lastThunder) {
     lastThunder = S.thunderAt;

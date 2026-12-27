@@ -7,11 +7,11 @@ import { drawBall } from "./title-scene.js";
 // Tempos, em segundos. FLASH cai junto com o refrão da música: 4 compassos de 12 passos a 105 bpm
 export const T = { ergue: 1.5, alto: 3.6, flash: 7.18, foto: 7.42, menu: 7.8, fim: 8.4 };
 
-const phase = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
-const ease = (k) => k * k * (3 - 2 * k);
+export const phase = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+export const ease = (k) => k * k * (3 - 2 * k);
 const mix = (a, b, k) => a + (b - a) * k;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const threshold = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+export const threshold = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
 // número entre 0 e 1, sempre o mesmo para o mesmo n
 const hash = (n) => {
   const v = Math.sin(n * 127.1) * 43758.5453;
@@ -82,7 +82,7 @@ function cupTone(u, v, gleam) {
   return s < -0.3 ? 0.8 : s < 0.35 ? 0.68 : s < 0.75 ? 0.45 : 0.3;
 }
 const gleamAt = (t) => ((t * 22) % 70) - 20;
-function drawCup(px, cx, base, scale, t, lean = 0) {
+export function drawCup(px, cx, base, scale, t, lean = 0) {
   for (let y = Math.floor(base - 31 * scale); y <= base; y++)
     for (let x = Math.floor(cx - 20 * scale); x <= cx + 20 * scale; x++) {
       const v = (base - y) / scale;
@@ -96,7 +96,7 @@ function drawCup(px, cx, base, scale, t, lean = 0) {
     }
 }
 // raios de luz curtos em volta de um ponto
-function star(px, x, y, r) {
+export function star(px, x, y, r) {
   for (let k = -r; k <= r; k++) {
     px(x + k, y, 1);
     px(x, y + k, 1);
@@ -108,7 +108,7 @@ function star(px, x, y, r) {
 }
 
 // Cápsula de a até b, com contorno preto e sombra no lado de baixo à direita. part: só o contorno ou só o miolo
-function limb(px, [ax, ay, ar], [bx, by, br], tone, part) {
+export function limb(px, [ax, ay, ar], [bx, by, br], tone, part) {
   const r = Math.max(ar, br) + 2;
   const len = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
   for (let y = Math.floor(Math.min(ay, by) - r); y <= Math.max(ay, by) + r; y++)
@@ -125,7 +125,7 @@ function limb(px, [ax, ay, ar], [bx, by, br], tone, part) {
     }
 }
 // Várias cápsulas emendadas, sem contorno entre uma e outra
-function arm(px, pieces) {
+export function arm(px, pieces) {
   for (const part of ["contorno", "miolo"]) for (const [a, b, tone] of pieces) limb(px, a, b, tone, part);
 }
 

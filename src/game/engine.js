@@ -181,12 +181,15 @@ export function finishMatch(i, dead) {
     return;
   }
   if (i && S.mode === "camp") {
-    // perdeu na campanha: volta ao primeiro oponente
-    const t = `${placar} contra ${playerName(1)}. A campanha volta ao início.`;
-    S.stage = 0;
-    save("bb-camp2", 0);
-    renderCampaignBar();
-    showMessage("Fim da campanha", t, "Recomeçar campanha", showOpponent);
+    // perdeu na campanha: a barra dele explode, e a tela de derrota entra. Contra o último oponente, a campanha espera
+    // ali mesmo, para tentar de novo; contra os outros, volta ao começo
+    S.lost = { name: playerName(1), boss: !!OPPONENTS[S.stage].acts };
+    announce(
+      `${placar} contra ${S.lost.name}. ${S.lost.boss ? "Tente de novo." : "A campanha volta ao início."}`,
+    );
+    if (!S.lost.boss) S.stage = 0;
+    save("bb-camp2", S.stage);
+    startFinale(0);
     return;
   }
   if (i) {

@@ -8,11 +8,12 @@ import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK, ZAP } from "../config.js";
 import { finishMatch, serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
 import { playerName } from "../game/rules.js";
-import { whiteOut } from "../ui/acts-view.js";
+import { startMatch } from "../game/match.js";
+import { fadeFromBlack, whiteOut } from "../ui/acts-view.js";
 import { startFinale } from "../ui/finale.js";
 import { restartMusic } from "../music.js";
 import { announce, renderSets } from "../ui/hud.js";
-import { showScreen } from "../ui/screens.js";
+import { enterMode, showScreen } from "../ui/screens.js";
 import { applyTheme } from "../ui/theme.js";
 import { $, clamp, save } from "../utils.js";
 
@@ -22,6 +23,7 @@ export const T = {
   volta: { monta: 0.8, tremor: 2.2, dissolve: 4.2, virada: 7.2, fim: 9.5 },
   raiva: { tremor: 0.9, dissolve: 2.7, virada: 5.7, fim: 8 },
   queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
+  renasce: { monta: 0.5, tremor: 2, fim: 2.5 }, // de volta da derrota: a barra do jogador se refaz
   golpe: { aviso: 0.6, raio: 2.2, fim: 3 },
 };
 
@@ -95,6 +97,15 @@ export function comeBack() {
   whiteOut();
 }
 
+// Tentar de novo, na tela de derrota: a luta recomeça da primeira fase, e a barra que explodiu volta a se juntar
+export function rebirth() {
+  enterMode("camp");
+  startMatch();
+  S.countdown = 0;
+  S.cut = { kind: "renasce", t: 0 };
+  fadeFromBlack();
+}
+
 // Muda a fase. Da primeira para a segunda, por trás do clarão de um raio; da segunda para a última, em silêncio
 function turn() {
   setAct(S.act + 1);
@@ -138,6 +149,13 @@ export function tickCut(dt) {
     if (now < times.fim) return;
     S.cut = null;
     return finishMatch(0);
+  }
+  if (kind === "renasce") {
+    if (at(times.monta)) crumble(times.tremor - times.monta);
+    if (now < times.fim) return;
+    S.cut = null;
+    S.countdown = 3 * TICK;
+    return beep(440, 0.08);
   }
   if (at(times.monta)) crumble(times.tremor - times.monta);
   if (at(times.tremor)) growl(times.virada - times.tremor);

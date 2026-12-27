@@ -1,6 +1,6 @@
 // Uma música para cada oponente da campanha, todas variações do tema (music-score.js).
 // O motivo que as une é a subida do tema: A, D, E, F. Cada oponente toca essa ideia do seu jeito.
-// A chave de cada música é o campo "m" do oponente, em config.js; "campeao" é a de quem vence a campanha.
+// A chave de cada música é o campo "m" do oponente, em config.js; "campeao" é a de quem vence a campanha, e "derrota", a de quem perde.
 import { BAR, HARMONY, LEAD, midi } from "./music-score.js";
 
 const QUALITY = {
@@ -21,6 +21,7 @@ function sheet(bars, { bar: size = BAR, ...options }) {
   const put = (at, event) => steps[at].push(event);
   return {
     ...options,
+    bar: size,
     steps,
     put,
     // melodia: um texto por compasso, "nota:duração"; extra vale para todas as notas (volume, lado, transposição)
@@ -97,9 +98,10 @@ function sheet(bars, { bar: size = BAR, ...options }) {
   };
 }
 
-// loop: passo para onde a música volta quando termina; once: toca uma vez só, e depois fica o silêncio
-const finish = ({ steps, bpm, swing = 0, gain = 1, loop = 0, once = false }) => ({
+// loop: passo para onde a música volta quando termina; once: toca uma vez só, e depois fica o silêncio.
+const finish = ({ steps, bar, bpm, swing = 0, gain = 1, loop = 0, once = false }) => ({
   steps,
+  bar,
   bpm,
   swing,
   gain,
@@ -1181,6 +1183,73 @@ function queda() {
   return finish(m);
 }
 
+// DERROTA: o refrão do campeão, que era em maior, agora em menor e bem devagar: a vitória que não veio. Primeiro só o
+// piano; depois, um violoncelo chora junto, e o fim da melodia desce em vez de subir.
+function derrota() {
+  const ALONE = 2;
+  const TOGETHER = 18;
+  const m = sheet(34, {
+    bar: 12,
+    bpm: 78,
+    gain: 1.05,
+    loop: ALONE * 12,
+  });
+  const chords = "Dm Bb Gm A Dm F Gm A Bb C Dm Bb Gm Dm A Dm".split(" ");
+  const tune = [
+    "F5:8 E5:2 D5:2",
+    "F5:4 D5:2 Bb4:6",
+    "Bb4:2 D5:4 G5:6",
+    "E5:6 A4:2 D5:2 E5:2",
+    "F5:8 E5:2 D5:2",
+    "A5:6 F5:2 E5:2 C5:2",
+    "D5:4 Bb4:2 G5:4 F5:2",
+    "E5:6 C#5:6",
+    "F5:4 E5:2 D5:6",
+    "E5:4 D5:2 C5:6",
+    "F5:2 E5:2 D5:2 A4:6",
+    "D5:4 C5:2 Bb4:6",
+    "Bb4:4 A4:2 G4:6",
+    "A4:4 F4:2 D4:6",
+    "E4:4 G4:2 C#5:6",
+    "D5:10 -:2",
+  ];
+  const piano = (from, g) => {
+    m.bassline("piano", from, chords, [[0, 0, 11]], { low: 38, g: 0.8 * g });
+    chords.forEach((name, i) => {
+      const [low, mid, high] = chordNotes(name);
+      [null, mid, high, low + 12, high, mid].forEach(
+        (n, k) =>
+          n && m.put((from + i) * 12 + k * 2, { v: "piano", n, d: 3, g: 0.42 * g, p: k % 2 ? 0.3 : -0.3 }),
+      );
+    });
+  };
+
+  // a queda: um golpe, e o motivo do tema descendo
+  m.put(0, { v: "boom", g: 0.9 });
+  m.put(0, { v: "bell", n: midi("D4"), g: 0.8 });
+  m.beat("kick", [0, 1], [0, 2], { g: 0.9 });
+  m.bassline("piano", 0, ["D", "A"], [[0, 0, 12]], { low: 33, g: 0.9 });
+  m.melody("piano", 0, ["F5:4 E5:4 D5:4", "A4:12"], { g: 1.1 });
+  m.melody("strings", 0, ["A4:12", "G4:6 E4:6"], { g: 0.5 });
+
+  piano(ALONE, 1);
+  m.melody("piano", ALONE, tune, { g: 1.35 });
+  m.chords("choir", ALONE + 8, chords.slice(8), [0], { d: 12, g: 0.32 });
+
+  piano(TOGETHER, 0.85);
+  m.melody("strings", TOGETHER, tune, { g: 1.05 });
+  m.melody("piano", TOGETHER, tune, { g: 0.8 });
+  m.harmonize("strings", "strings", TOGETHER, chords, { g: 0.4 });
+  m.chords("choir", TOGETHER, chords, [0], { d: 12, g: 0.42 });
+  m.bassline("bass", TOGETHER, chords, [[0, 0, 11]], { low: 33, g: 0.6 });
+  m.beat("kick", range(TOGETHER, TOGETHER + 14), [0, 2], { g: 0.9 }); // o coração
+  m.beat("taiko", [TOGETHER + 7, TOGETHER + 13], [6, 8, 10], { g: 0.45 });
+  for (const bar of [ALONE, ALONE + 8, TOGETHER, TOGETHER + 8])
+    m.put(bar * 12, { v: "bell", n: midi("D4"), g: 0.5 });
+
+  return finish(m);
+}
+
 export const CAMPAIGN_MUSIC = {
   ralezito: ralezito(),
   balaruffas: balaruffas(),
@@ -1190,4 +1259,5 @@ export const CAMPAIGN_MUSIC = {
   joselio: joselio(),
   "joselio-queda": queda(),
   campeao: campeao(),
+  derrota: derrota(),
 };

@@ -101,6 +101,13 @@ export const thunder = () =>
     boom();
   });
 
+// Trovão ao longe, para a derrota contra o JOSÉLIO: só o ronco, baixo, que não cobre a música
+export const rumble = () =>
+  effect(() => {
+    rustle("lowpass", 900, 90, 0.2, 1.6, { attack: 0.03 });
+    rustle("lowpass", 240, 60, 0.5, 4.2, { attack: 0.3, grain: 0.35 });
+  });
+
 // Raio do Apagão: o mesmo estalo, com um ronco curto, porque ele se repete durante a partida
 export const strike = () =>
   effect(() => {
