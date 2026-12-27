@@ -1125,7 +1125,8 @@ describe("sets", () => {
     togglePause();
     receive({ t: "set", sets: [1, 1] });
     expect(S.phase).toBe("pause");
-    expect(el("sub").textContent).toBe("Set 3: 0 a 0");
+    expect([el("big").textContent, el("sub").textContent]).toEqual(["Pausado", ""]);
+    expect(filled()).toEqual([1, 1]);
     receive({ t: "run" });
     receive({ t: "end", w: 1, x: "1 a 2 em sets", sc: [3, 7], sets: [1, 2] });
     expect(filled()).toEqual([1, 2]);

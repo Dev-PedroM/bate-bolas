@@ -163,6 +163,9 @@ header button {
   margin: 0;
   padding: 2px 10px;
 }
+#sub:empty {
+  display: none;
+}
 #play {
   background: var(--ink);
   color: var(--bg);

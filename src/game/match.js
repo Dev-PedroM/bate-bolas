@@ -6,7 +6,6 @@ import { firstAct } from "../game/acts.js";
 import { resetPassive } from "../game/passives.js";
 import { mapForMatch } from "../game/maps.js";
 import { resetPowers } from "../game/powers.js";
-import { withSets } from "../game/rules.js";
 import { drags } from "../input.js";
 import { send } from "../online.js";
 import { stopConfetti } from "../ui/confetti.js";
@@ -80,8 +79,7 @@ export function resumeMatch() {
 }
 
 function showPaused() {
-  const set = withSets() ? `Set ${S.sets[0] + S.sets[1] + 1}: ` : "";
-  showMessage("Pausado", `${set}${S.score[0]} a ${S.score[1]}`, "Continuar", resumeMatch);
+  showMessage("Pausado", "", "Continuar", resumeMatch);
 }
 
 export function togglePause(far) {
