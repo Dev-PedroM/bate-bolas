@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OPPONENTS } from "../src/config.js";
-import { chooseTrack, loudness, startMusic, validVolume, VOLUME } from "../src/music.js";
+import { chooseTrack, loudness, startMusic, stepAfter, validVolume, VOLUME } from "../src/music.js";
 import { CAMPAIGN_MUSIC } from "../src/music-campaign.js";
 import { LENGTH, midi, steps } from "../src/music-score.js";
 import { createSynth } from "../src/music-synth.js";
@@ -39,6 +39,13 @@ describe("música da campanha", () => {
     for (const e of song.steps.flat()) if ("n" in e) expect(e.n).toBeGreaterThan(20);
   });
 
+  it("só a da queda do JOSÉLIO toca uma vez; as outras repetem", () => {
+    for (const [key, song] of songs) {
+      const { length } = song.steps;
+      expect(stepAfter(song, 0)).toBe(1);
+      expect([key, stepAfter(song, length - 1)]).toEqual([key, key === "joselio-queda" ? length : song.loop]);
+    }
+  });
   it("todos os instrumentos usados existem", () => {
     const param = () => ({
       value: 0,

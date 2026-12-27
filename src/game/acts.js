@@ -10,6 +10,7 @@ import { resetPowers } from "../game/powers.js";
 import { playerName } from "../game/rules.js";
 import { whiteOut } from "../ui/acts-view.js";
 import { startFinale } from "../ui/finale.js";
+import { restartMusic } from "../music.js";
 import { announce, renderSets } from "../ui/hud.js";
 import { showScreen } from "../ui/screens.js";
 import { applyTheme } from "../ui/theme.js";
@@ -105,6 +106,7 @@ export function jumpToAct(n) {
   resetPowers();
   renderSets();
   serve(-1);
+  restartMusic();
 }
 
 // Anda com a cena de passagem

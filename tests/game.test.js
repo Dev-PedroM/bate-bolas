@@ -566,6 +566,7 @@ describe("campanha", () => {
     it("os sete pontos duram perto de uma volta da música da queda", () => {
       const { steps: score, bpm } = CAMPAIGN_MUSIC["joselio-queda"];
       const song = (score.length * 15) / bpm;
+      expect(CAMPAIGN_MUSIC["joselio-queda"].once).toBe(true);
       const { pace } = ACTS[2];
       expect(Math.abs(CUT.queda.fim - CUT.queda.virada + 2.4 + 7 * pace - song)).toBeLessThan(4);
       jumpToAct(3);

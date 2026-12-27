@@ -97,8 +97,15 @@ function sheet(bars, { bar: size = BAR, ...options }) {
   };
 }
 
-// loop: passo para onde a música volta quando termina
-const finish = ({ steps, bpm, swing = 0, gain = 1, loop = 0 }) => ({ steps, bpm, swing, gain, loop });
+// loop: passo para onde a música volta quando termina; once: toca uma vez só, e depois fica o silêncio
+const finish = ({ steps, bpm, swing = 0, gain = 1, loop = 0, once = false }) => ({
+  steps,
+  bpm,
+  swing,
+  gain,
+  loop,
+  once,
+});
 
 // RALÉZITO: batida de funk e muita ambição. Na parte B a melodia tenta subir três vezes, cada vez mais alto,
 // alcança o topo por um instante e despenca: vontade ele tem, falta a habilidade.
@@ -1002,7 +1009,7 @@ function sombra() {
 
 // JOSÉLIO, fase 3: a queda. O mesmo tema, agora como despedida: começa sozinho no piano, tenta se levantar, cai, e
 // volta inteiro um tom acima, com a guitarra chorando e a orquestra toda. No fim, o motivo que sempre subiu desce.
-// Dura o que duram os sete pontos da fase (pace, em config.js); se a partida demorar mais, volta para RISE_UP.
+// Dura o que duram os sete pontos da fase (pace, em config.js), e toca uma vez só.
 function queda() {
   const RUIN = 0; // o golpe e o silêncio
   const ALONE = 2; // tema no piano
@@ -1011,7 +1018,7 @@ function queda() {
   const GRIEF = 22; // tema inteiro, um tom acima
   const FAREWELL = 30; // o motivo ao contrário
   const m = sheet(34, { bpm: 100, gain: 1 });
-  m.loop = RISE_UP * BAR;
+  m.once = true;
   const theme = LEAD.slice(0, 16);
   const harmony = HARMONY.slice(0, 16);
   const even = range(0, 16).filter((s) => s % 2 === 0);

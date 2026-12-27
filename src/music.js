@@ -41,6 +41,13 @@ export const validVolume = (v) => (Number.isFinite(v) ? clamp(Math.round(v), 0, 
 // O ouvido não percebe o volume em linha reta: ao quadrado, metade da barra soa perto da metade
 export const loudness = (v) => VOLUME * (v / 100) ** 2;
 
+// A música que toca uma vez só para depois do último passo; no painel de testes, todas repetem
+export function stepAfter(track, i) {
+  const { length } = track.steps;
+  if (i + 1 < length) return i + 1;
+  return track.once && !devSong() ? length : (track.loop ?? 0);
+}
+
 function changeTrack(ac, track, from) {
   if (channel) {
     const old = channel;
@@ -76,14 +83,15 @@ function tick() {
   startFrom = 0;
   const quiet = S.screen === "game" && S.phase === "pause" && performance.now() > trying;
   master.gain.setTargetAtTime(loudness(volume) * (quiet ? QUIET : 1), ac.currentTime, 0.08);
+  // a que toca uma vez só espera a pausa acabar, para não gastar o final dela sem ninguém jogando
+  if (quiet && current.once) return void (nextTime = 0);
   if (nextTime < ac.currentTime) nextTime = ac.currentTime + 0.06;
   // agenda um pouco à frente, para a música não falhar quando o jogo está ocupado
-  while (nextTime < ac.currentTime + 0.25) {
+  while (nextTime < ac.currentTime + 0.25 && next < current.steps.length) {
     const step = 60 / tempo() / 4;
     const late = next % 2 ? current.swing * step : 0; // balanço: os passos ímpares atrasam um pouco
     for (const e of current.steps[next]) synth(e, nextTime + late, step);
-    // cada música pode voltar para depois da introdução dela
-    next = next + 1 < current.steps.length ? next + 1 : (current.loop ?? 0);
+    next = stepAfter(current, next); // cada música pode voltar para depois da introdução dela
     nextTime += step;
   }
 }
@@ -102,6 +110,7 @@ function position(seconds) {
 export const beatsAt = (seconds) => position(seconds).pos / 4;
 // Última nota tocada por um dos instrumentos: { age: segundos atrás, n: nota }
 export function heard(seconds, ...voices) {
+  if (current === chooseTrack() && next >= current.steps.length) return { age: 99 }; // já terminou
   const { track, step, pos } = position(seconds);
   const length = track.steps.length;
   for (let back = 0; back < 24; back++) {
