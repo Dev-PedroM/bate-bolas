@@ -962,6 +962,7 @@ describe("campanha", () => {
       expect([S.lost.name, S.stage, localStorage.getItem("bb-camp2")]).toEqual(["CLASH", 0, "0"]);
       expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.derrota);
       expect(document.getElementById("l-again").textContent).toBe("Reiniciar campanha");
+      expect(document.getElementById("l-restart").hidden).toBe(true);
       click("l-again");
       expect(S).toMatchObject({ screen: "game", stage: 0, phase: "menu", rival: OPPONENTS[0].m });
     });
@@ -983,6 +984,13 @@ describe("campanha", () => {
       expect(document.documentElement.classList.contains("ext")).toBe(true);
       for (let i = 0; i < (CUT.renasce.fim + 0.1) * 60; i++) step(1 / 60);
       expect([S.cut, S.countdown > 0, S.act]).toEqual([null, true, 1]);
+    });
+    it("contra o JOSÉLIO, Reiniciar campanha volta ao primeiro oponente", async () => {
+      await lose(4);
+      expect(document.getElementById("l-restart").hidden).toBe(false);
+      click("l-restart");
+      expect(S).toMatchObject({ screen: "game", stage: 0, act: 0, phase: "menu", rival: OPPONENTS[0].m });
+      expect(localStorage.getItem("bb-camp2")).toBe("0");
     });
     it("o Menu da tela de derrota guarda o lugar no JOSÉLIO", async () => {
       await lose(4);

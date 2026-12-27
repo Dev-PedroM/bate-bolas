@@ -4,7 +4,7 @@ import { S } from "../state.js";
 import { beep, rumble } from "../audio.js";
 import { rebirth } from "../game/acts.js";
 import { heard, restartMusic } from "../music.js";
-import { $, clamp } from "../utils.js";
+import { $, clamp, save } from "../utils.js";
 import { reducedMotion } from "./confetti.js";
 import { defeatView, renderDefeat, T } from "./defeat-scene.js";
 import { brush, textWidth } from "./letters.js";
@@ -35,7 +35,12 @@ let ballY = null;
 const on = {}; // quanto cada item está aceso, de 0 a 1
 
 const boss = () => !!S.lost?.boss;
-const againText = () => (boss() ? "Tentar novamente" : "Reiniciar campanha");
+// contra o JOSÉLIO dá para tentar de novo dali mesmo, e recomeçar tudo vira uma escolha
+const items = () => [
+  ["l-again", boss() ? "Tentar novamente" : "Reiniciar campanha"],
+  ...(boss() ? [["l-restart", "Reiniciar campanha"]] : []),
+  ["l-home", "Menu"],
+];
 const clock = () => (performance.now() - startedAt) / 1000;
 
 function resize() {
@@ -55,8 +60,9 @@ function resize() {
 function layout() {
   const { cell, portrait, cup, floor } = view;
   const from = portrait ? 0 : (cup + 21) * cell;
-  const again = againText().toUpperCase();
-  u = Math.min(cell / 2, (innerWidth - from) / (textWidth(again, 1) + 62));
+  const list = items();
+  const widest = Math.max(...list.map(([, label]) => textWidth(label.toUpperCase(), 1)));
+  u = Math.min(cell / 2, (innerWidth - from) / (widest + 62));
   uw = Math.ceil(innerWidth / u);
   uh = Math.ceil(innerHeight / u);
   ui.width = uw;
@@ -68,7 +74,7 @@ function layout() {
   let size = 4;
   while (size > 1 && textWidth("GAME OVER", size) + size * 3 + 4 > width) size--;
   const row = 27;
-  const total = 7 * size + 12 + 7 + 18 + row + 6 + row;
+  const total = 7 * size + 12 + 7 + 18 + list.length * (row + 6) - 6;
   const top = portrait ? ((floor + 12) * cell) / u + 6 : Math.max(8, Math.round((uh - total) / 2));
   let y = top;
   L = { left, size, wall: from / u };
@@ -76,7 +82,7 @@ function layout() {
   y += 7 * size + 12;
   L.by = { x: left + 26, y };
   y += 7 + 18;
-  for (const id of ["l-again", "l-home"]) {
+  for (const [id] of list) {
     L[id] = { x: left + 26, y, h: row };
     Object.assign($(id).style, {
       left: `${left * u}px`,
@@ -163,11 +169,8 @@ function paintMenu(t, dt) {
   const after = by.x + side + textWidth(name, 1) + 10;
   stripe(after, by.y + 1, uw - after, 2, 0.6);
   stripe(after - 2, by.y + 5, (uw - after) * 0.5, 2, 0.6);
-  const items = {
-    "l-again": item("l-again", againText().toUpperCase(), t, 0.8, dt),
-    "l-home": item("l-home", "MENU", t, 0.9, dt),
-  };
-  const now = items[active];
+  const drawn = items().map(([id, label], i) => [id, item(id, label.toUpperCase(), t, 0.8 + i * 0.1, dt)]);
+  const now = drawn.find(([id]) => id === active)[1];
   ballY = ballY === null ? now.y : ballY + (now.y - ballY) * Math.min(1, dt * 16);
   if (t > 1.1)
     drawBall(
@@ -212,7 +215,8 @@ function frame() {
 
 export function startDefeat() {
   $("lost").dataset.step = "cena";
-  $("l-again").textContent = againText();
+  $("l-restart").hidden = !boss();
+  for (const [id, label] of items()) $(id).textContent = label;
   $("lost-title").textContent = `Game over: ${S.lost?.name ?? "o oponente"} venceu`;
   $("lost-scene").setAttribute(
     "aria-label",
@@ -244,8 +248,14 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("resize", () => S.screen === "lost" && resize());
 
-for (const id of ["l-again", "l-home"])
+for (const id of ["l-again", "l-restart", "l-home"])
   for (const type of ["pointerenter", "focus", "pointerdown"])
     $(id).addEventListener(type, () => (active = id));
-$("l-again").onclick = () => (boss() ? rebirth() : enterMode("camp"));
+function restart() {
+  S.stage = 0;
+  save("bb-camp2", 0);
+  enterMode("camp");
+}
+$("l-again").onclick = () => (boss() ? rebirth() : restart());
+$("l-restart").onclick = restart;
 $("l-home").onclick = () => showScreen("home");
