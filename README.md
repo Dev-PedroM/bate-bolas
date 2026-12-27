@@ -121,7 +121,7 @@ painel, **Fase 1**, **2** e **3** começam direto em cada uma, e **Vencer fase**
 **Raio do JOSÉLIO:** nas duas primeiras fases, edite `ZAP` em `config.js` (intervalo, aviso e paralisia, em segundos).
 A regra está em `tickZap` (`game/acts.js`) e o desenho em `drawZap` (`ui/acts-view.js`).
 
-**Passivas dos oponentes:** os quatro primeiros têm uma cada, a partir de 4 pontos do jogador e a cada 20 segundos: linha
+**Passivas dos oponentes:** os quatro primeiros têm uma cada, a partir de 3 pontos do jogador e a cada 10 segundos: linha
 de pipa, espadas, onda sonora e bombardeio. As regras ficam em `game/passives.js`, o desenho em `ui/passives-view.js` e os
 tempos em `PASSIVE`, `KITE`, `SWORDS`, `WAVE` e `BOMBS` (`config.js`). No painel, **Passiva agora** adianta a próxima.
 

@@ -110,7 +110,7 @@ export const OPPONENTS = [
 
 // Passivas dos quatro primeiros oponentes (game/passives.js): com quantos pontos do jogador começam e de quanto em
 // quanto tempo voltam. Tempos em segundos
-export const PASSIVE = { from: 4, every: 20 };
+export const PASSIVE = { from: 3, every: 10 };
 // RALÉZITO: quanto a linha da pipa fica esticada depois da rebatida, antes de estourar
 export const KITE = { fuse: 1.1 };
 // SRTA. BALARUFFAS: aviso, tempo com as espadas para fora, vão (em barras) e velocidade da barra atingida

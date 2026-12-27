@@ -13,6 +13,7 @@ import {
   OPPONENTS,
   PADDLE_W,
   PADDLE_X,
+  PASSIVE,
   POWER_TIME,
   TURBO,
   W,
@@ -736,8 +737,8 @@ describe("campanha", () => {
   });
 
   describe("passivas dos quatro primeiros oponentes", () => {
-    // parado em 250 e com 4 pontos, o jogador rebate, e a passiva do oponente começa
-    const begin = (stage, points = 4) => {
+    // parado em 250 e com os pontos necessários, o jogador rebate, e a passiva do oponente começa
+    const begin = (stage, points = PASSIVE.from) => {
       S.stage = stage;
       play("camp");
       Object.assign(S, { countdown: 0, delay: 0, score: [points, 0], passiveTime: 99, orbTimer: 1e9 });
@@ -751,8 +752,8 @@ describe("campanha", () => {
     // a bola fica longe, para testar só o golpe
     const freeze = () => Object.assign(S.ball, { x: 400, y: 250, vx: 0.01, vy: 0 });
 
-    it("só começam com 4 pontos do jogador, e esperam 20 segundos", () => {
-      begin(1, 3);
+    it("só começam com PASSIVE.from pontos do jogador, e esperam PASSIVE.every segundos", () => {
+      begin(1, PASSIVE.from - 1);
       expect(S.special).toBe(null);
       begin(1);
       expect([S.special.k, S.passiveTime]).toEqual(["espadas", 0]);
@@ -846,7 +847,7 @@ describe("campanha", () => {
     it("se o ponto sair durante o aviso, a vez não se perde", () => {
       begin(3);
       scorePoint(0);
-      expect([S.special, S.passiveTime >= 20]).toEqual([null, true]);
+      expect([S.special, S.passiveTime >= PASSIVE.every]).toEqual([null, true]);
     });
   });
 

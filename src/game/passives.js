@@ -16,7 +16,7 @@ export function resetPassive() {
   S.special = S.hurt = null;
   S.blood = [];
   S.tremor = 0;
-  S.passiveTime = PASSIVE.every - 1; // a primeira vem logo depois do quarto ponto
+  S.passiveTime = PASSIVE.every - 1; // a primeira vem logo depois de o jogador chegar a PASSIVE.from pontos
 }
 
 // Ponto de qualquer lado: a passiva para e a barra do jogador volta ao normal
