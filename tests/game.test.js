@@ -27,6 +27,7 @@ import { steps } from "../src/music-score.js";
 import { connectionLost, receive } from "../src/online.js";
 import { S } from "../src/state.js";
 import { openNamesDialog } from "../src/ui/names.js";
+import { T as CHAMPION } from "../src/ui/champion-scene.js";
 import { cascade, T as FINALE } from "../src/ui/finale.js";
 import { chooseLevel, enterMode, showScreen } from "../src/ui/screens.js";
 
@@ -462,6 +463,11 @@ describe("campanha", () => {
   });
   describe("luta em fases do último oponente", () => {
     const pips = () => document.querySelectorAll("#s0 i").length * !document.getElementById("s0").hidden;
+    afterEach(() => vi.restoreAllMocks());
+    const later = (s) => {
+      const at = performance.now() + s * 1000;
+      vi.spyOn(performance, "now").mockReturnValue(at);
+    };
     const run = (seconds) => {
       for (let i = 0; i < seconds * 60; i++) step(1 / 60);
     };
@@ -481,9 +487,32 @@ describe("campanha", () => {
       play("camp");
       expect(S.act).toBe(0);
     });
-    it("ao vencer a primeira, a barra cai pela metade e o raio mostra os sets", () => {
+    it("na primeira vez, vencer a primeira parece o fim, até o flash da foto", async () => {
+      const progress = localStorage.getItem("bb-camp2");
       winSet();
-      expect([S.phase, S.cut.kind, S.act, pips()]).toEqual(["play", "raiva", 1, 0]);
+      expect(S).toMatchObject({ screen: "game", phase: "end", blown: true, fake: true, stage: 4, act: 1 });
+      later(FINALE.fim + 0.1);
+      await vi.waitFor(() => expect(S.screen).toBe("champ"));
+      expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.campeao);
+      expect(localStorage.getItem("bb-camp2")).toBe(progress); // nada de progresso
+      later(CHAMPION.flash + 0.1);
+      await vi.waitFor(() => expect(S.screen).toBe("game"));
+      expect(S).toMatchObject({ phase: "play", fake: false, blown: false, act: 1, stage: 4 });
+      expect([S.cut.kind, document.documentElement.classList.contains("ext")]).toEqual(["volta", true]);
+      expect(document.getElementById("champ").hidden).toBe(true);
+      run(CUT.volta.fim + 0.1);
+      expect([S.act, S.cut, pips(), S.sets]).toEqual([2, null, 3, [1, 0]]);
+    });
+    it("sair pelo Menu durante a vitória falsa recomeça a campanha", async () => {
+      winSet();
+      showScreen("home");
+      expect([S.fake, S.stage, localStorage.getItem("bb-camp2")]).toEqual([false, 0, "0"]);
+      await vi.waitFor(() => expect(document.getElementById("blast").hidden).toBe(true));
+    });
+    it("para quem já sabe, a barra cai pela metade e o raio mostra os sets", () => {
+      S.known = true;
+      winSet();
+      expect([S.phase, S.cut.kind, S.act]).toEqual(["play", "raiva", 1]);
       run(CUT.raiva.virada + 0.1);
       expect([S.act, barHeight(0), barHeight(1), S.score, S.sets]).toEqual([2, 56, 112, [0, 0], [1, 0]]);
       expect([pips(), document.querySelectorAll("#s0 .won").length]).toEqual([3, 1]);

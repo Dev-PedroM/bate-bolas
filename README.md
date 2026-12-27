@@ -108,7 +108,8 @@ parar em qualquer tela, mesmo sem partida e com o painel fechado. **Automática*
 velocidade da tela: menu, partida ou extremo.
 
 **Luta em fases:** o JOSÉLIO tem três, com os números em `ACTS` (`config.js`), as regras e as cenas de passagem em
-`game/acts.js` e o visual em `ui/acts-view.js`. O jogador só descobre os sets depois da primeira (`bb-fases`, no
+`game/acts.js` e o visual em `ui/acts-view.js`. O jogador só descobre os sets depois da primeira,
+que na primeira vez termina numa vitória falsa (`bb-boss`, no
 navegador). Na última, `pace` é o tempo médio de cada ponto: mudou a duração da música da queda, mude ele também. No
 painel, **Fase 1**, **2** e **3** começam direto em cada uma, e **Vencer fase** mostra a passagem.
 

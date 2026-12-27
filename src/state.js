@@ -38,7 +38,8 @@ export const S = {
   act: 0,
   actTime: 0,
   cut: null,
-  known: load("bb-fases", false) === true,
+  known: load("bb-boss", false) === true,
+  fake: false, // vitória falsa em andamento: a festa que acaba no flash da foto
   thunderAt: -1e9,
   woundAt: -1e9,
   lastWordAt: -1e9,

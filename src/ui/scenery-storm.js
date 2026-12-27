@@ -519,14 +519,14 @@ export const tempestade = {
   },
   // Chuva fina: riscos com um terço da largura dos pixels do cenário, em duas distâncias
   fine: 3,
-  over(ctx, w, h, t) {
+  over(ctx, w, h, t, { rain }) {
     const wind = 0.16;
     for (const [n, speed, long, alpha] of [
       [w * h * 0.0011, 330, 9, 0.32],
       [w * h * 0.0006, 470, 15, 0.55],
     ]) {
       ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-      for (let i = 0; i < n; i++) {
+      for (let i = 0; i < n * rain; i++) {
         const span = h + long;
         const y = ((hash(i + speed) * span + t * speed * (0.9 + hash(i) * 0.2)) % span) - long;
         const x = (((hash(i * 1.7 + speed) * w - (y + long) * wind) % w) + w) % w;

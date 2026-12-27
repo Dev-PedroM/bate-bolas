@@ -2,6 +2,7 @@
 // O desenho fica em champion-scene.js e a música, em campeao() de music-campaign.js.
 import { S } from "../state.js";
 import { beep } from "../audio.js";
+import { comeBack } from "../game/acts.js";
 import { restartMusic } from "../music.js";
 import { CHAMPION_INTRO } from "../music-campaign.js";
 import { $, clamp, load, safeNumber, save } from "../utils.js";
@@ -106,9 +107,14 @@ function frame() {
     running = false;
     return;
   }
-  requestAnimationFrame(frame);
   const now = performance.now();
   const t = (now - startedAt) / 1000;
+  if (S.fake && t >= T.flash) {
+    running = false;
+    beep(2200, 0.05); // o clique da câmera
+    return comeBack();
+  }
+  requestAnimationFrame(frame);
   if (step() === "cena" && t >= T.foto) {
     $("champ").dataset.step = "foto";
     beep(2200, 0.05); // o clique da câmera

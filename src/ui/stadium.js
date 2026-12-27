@@ -2,7 +2,7 @@
 // A opacidade é escolhida na barra Fundo da tela de jogo e guardada em cada aparelho.
 import { GOAL } from "../config.js";
 import { S } from "../state.js";
-import { isFalling } from "../game/acts.js";
+import { isFalling, isMuted } from "../game/acts.js";
 import { beatsAt, heard } from "../music.js";
 import { reducedMotion } from "./confetti.js";
 import { makeSheet } from "./scenery-kit.js";
@@ -69,7 +69,7 @@ function mood(t) {
   seen = [...S.score];
   if (S.phase !== "end") ended = -1;
   else if (ended < 0) ended = t;
-  const won = ended >= 0 && S.winner === 0;
+  const won = ended >= 0 && S.winner === 0 && !S.fake; // na vitória falsa, nada desaba
   const hype = Math.max(0, 1 - (t - scored) / 1.8);
   // match point: ninguém se mexe
   const still = S.phase === "play" && !hype && (S.golden || Math.max(...S.score) >= GOAL - 1);
@@ -87,7 +87,9 @@ function mood(t) {
     // segundos desde o ponto p do jogador, ou -1; na luta em fases, o cenário só desaba na última
     since: (p) => (reached[p] === undefined || (S.act && !isFalling()) ? -1 : t - reached[p]),
     struck: (p) => (reached[p] === undefined ? -1 : t - reached[p]),
-    hush: S.cut?.kind === "queda", // ele acaba de cair para a última fase: nenhum raio
+    // na luta em fases, a chuva só começa com o raio que traz a segunda
+    rain: S.act === 1 ? 0 : clamp((t - S.thunderAt / 1000) / 1.6, 0.15, 1),
+    hush: isMuted() || S.cut?.kind === "queda", // nas passagens, nenhum raio além do que muda de fase
     thunder: t - S.thunderAt / 1000, // segundos desde o raio que muda de fase
     won: won ? t - ended : -1, // segundos desde a vitória do jogador, ou -1
     winner: ended < 0 ? undefined : S.winner,
@@ -162,7 +164,8 @@ function frame(now) {
   last = now;
   const t = now / 1000;
   sheet.buf.set(still);
-  SCENES[scene].live(sheet, t, mood(t));
+  const m = mood(t);
+  SCENES[scene].live(sheet, t, m);
   const canvas = $("stadium");
   const ctx = canvas.getContext("2d");
   if (!small) return paint(ctx, sheet, image);
@@ -170,7 +173,7 @@ function frame(now) {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
-  SCENES[scene].over(ctx, canvas.width, canvas.height, t);
+  SCENES[scene].over(ctx, canvas.width, canvas.height, t, m);
 }
 
 requestAnimationFrame(frame);

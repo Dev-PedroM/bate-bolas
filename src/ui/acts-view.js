@@ -13,13 +13,16 @@ const hash = (n) => {
 };
 const RIGHT = W - PADDLE_X - PADDLE_W;
 
+// Passagem da primeira fase para a segunda, com ou sem a vitória falsa antes
+const enraged = () => !!S.cut && S.cut.kind !== "queda";
+
 // Tremor do JOSÉLIO: cresce até o raio; na última fase, só um arrepio depois de cada ponto
 function tremble() {
   if (S.cut) {
     const { kind, t } = S.cut;
     const { tremor, virada } = T[kind];
     if (t < tremor) return 0;
-    if (t < virada) return kind === "raiva" ? 1.5 + 6.5 * ((t - tremor) / (virada - tremor)) : 5;
+    if (t < virada) return kind !== "queda" ? 1.5 + 6.5 * ((t - tremor) / (virada - tremor)) : 5;
     return 6 * Math.max(0, 1 - (t - virada) / 0.8);
   }
   return isFalling() ? 5 * Math.max(0, 1 - (performance.now() - S.woundAt) / 900) : 0;
@@ -27,7 +30,7 @@ function tremble() {
 
 // Grãos que se soltam das pontas para o meio, até sobrar metade da barra
 function drawDissolving(ctx, y, h, t) {
-  const { dissolve, virada } = T.raiva;
+  const { dissolve, virada } = T[S.cut.kind];
   const length = virada - dissolve;
   const rows = Math.round(h / GRAIN);
   for (let r = 0; r < rows; r++)
@@ -88,14 +91,36 @@ function drawChips(ctx, x, y) {
 
 export function drawLeftBar(ctx, ink) {
   const h = barHeight(0);
-  if (S.cut?.kind === "raiva" && S.cut.t >= T.raiva.dissolve && S.act === 1)
+  if (enraged() && S.cut.t >= T[S.cut.kind].dissolve && S.act === 1)
     return drawDissolving(ctx, S.leftY, h, S.cut.t);
   ctx.fillStyle = ink;
   ctx.fillRect(PADDLE_X, S.leftY - h / 2, PADDLE_W, h);
 }
 
+// Depois da vitória falsa: os cacos da explosão voltam e remontam a barra dele
+function drawRebuilding(ctx, h, t) {
+  const { monta, tremor } = T.volta;
+  const length = tremor - monta;
+  const rows = Math.round(h / GRAIN);
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < PADDLE_W / GRAIN; c++) {
+      const id = r * 3 + c;
+      const u = clamp((t - monta - hash(id + 5) * length * 0.45) / (length * 0.5), 0, 1);
+      const far = (1 - u) ** 2;
+      const x = RIGHT + c * GRAIN - (60 + hash(id + 70) * 330) * far;
+      const y = S.rightY - h / 2 + r * GRAIN + (hash(id + 90) - 0.5) * 420 * far;
+      ctx.globalAlpha = clamp((t - 0.35) / 0.5, 0, 1) * (0.45 + 0.55 * u);
+      ctx.fillRect(Math.round(x), Math.round(y), GRAIN, GRAIN);
+    }
+  ctx.globalAlpha = 1;
+}
+
 export function drawRightBar(ctx, [ink, bg]) {
   const h = barHeight(1);
+  if (S.cut?.kind === "volta" && S.cut.t < T.volta.tremor) {
+    ctx.fillStyle = ink;
+    return drawRebuilding(ctx, h, S.cut.t);
+  }
   const force = tremble();
   const tick = Math.floor(performance.now() / 33);
   const x = RIGHT + Math.round((hash(tick) - 0.5) * 2 * force);
@@ -106,7 +131,7 @@ export function drawRightBar(ctx, [ink, bg]) {
   ctx.fillStyle = ink;
   drawChips(ctx, x, y);
   // riscos de raiva em volta da barra
-  if (S.cut?.kind === "raiva" && force > 3)
+  if (enraged() && force > 3)
     for (let i = 0; i < 6; i++) {
       const id = Math.floor(tick / 2) * 7 + i;
       if (hash(id) > force / 9) continue;
@@ -172,18 +197,22 @@ export function drawLastWord(ctx, colors) {
 // Clarões na página inteira: o cenário acende por trás da quadra no raio, e um véu vermelho cobre tudo no ponto
 let lastThunder = S.thunderAt;
 let lastWound = S.woundAt;
+const veil = (color, from, duration) => {
+  $("veil").style.background = color;
+  $("veil").animate?.([{ opacity: from }, { opacity: 0 }], { duration, easing: "ease-out" });
+};
+// Do flash da câmera de volta para a quadra
+export const whiteOut = () => veil("#fff", 1, 1500);
 export function flashPage() {
   if (S.thunderAt !== lastThunder) {
     lastThunder = S.thunderAt;
     const normal = $("stadium").style.opacity || 0.25;
     $("stadium").animate?.([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: normal }], 1900);
-    $("veil").style.background = "#fff";
-    $("veil").animate?.([{ opacity: 0.85 }, { opacity: 0 }], { duration: 650, easing: "ease-out" });
+    veil("#fff", 0.85, 650);
   }
   if (S.woundAt !== lastWound) {
     lastWound = S.woundAt;
-    $("veil").style.background = "#ff1e1e";
-    $("veil").animate?.([{ opacity: 0.6 }, { opacity: 0 }], { duration: 750, easing: "ease-out" });
+    veil("#ff1e1e", 0.6, 750);
     // o cenário aparece mais enquanto desaba
     const normal = Number($("stadium").style.opacity || 0.25);
     const strong = Math.max(normal, 0.6);

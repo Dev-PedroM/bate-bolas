@@ -1,16 +1,24 @@
 // A luta em fases do último oponente (ACTS, em config.js) e as cenas de passagem entre elas.
 // S.act é a fase atual (1, 2 ou 3; 0 nas outras partidas) e S.cut, a cena que está passando: { kind, t }.
-// Na primeira vez, ninguém avisa que há mais de uma fase: os sets só aparecem depois do raio.
+// Na primeira vez, ninguém avisa que há mais de uma fase: vencer a primeira parece o fim da campanha, com explosão e
+// cena do campeão, até o flash da foto trazer o jogador de volta. Os sets só aparecem depois do raio.
 import { S } from "../state.js";
 import { beep, boom, crumble, growl, thunder } from "../audio.js";
 import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK } from "../config.js";
 import { serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
+import { playerName } from "../game/rules.js";
+import { whiteOut } from "../ui/acts-view.js";
+import { startFinale } from "../ui/finale.js";
 import { announce, renderSets } from "../ui/hud.js";
-import { clamp, save } from "../utils.js";
+import { showScreen } from "../ui/screens.js";
+import { applyTheme } from "../ui/theme.js";
+import { $, clamp, save } from "../utils.js";
 
-// Instantes das cenas, em segundos. raiva: fase 1 para a 2; queda: fase 2 para a 3
+// Instantes das cenas, em segundos. volta e raiva: fase 1 para a 2, com e sem a vitória
+// falsa antes; queda: fase 2 para a 3
 export const T = {
+  volta: { monta: 0.8, tremor: 2.2, dissolve: 4.2, virada: 7.2, fim: 9.5 },
   raiva: { tremor: 0.9, dissolve: 2.7, virada: 5.7, fim: 8 },
   queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
 };
@@ -31,6 +39,7 @@ function setAct(n) {
 // Chamado em toda partida nova: só o último oponente tem fases
 export function firstAct() {
   S.cut = null;
+  S.fake = false;
   S.act = 0;
   if (bossActs()) setAct(1);
   renderSets();
@@ -39,11 +48,37 @@ export function firstAct() {
 // O jogador venceu a fase. Devolve false na última, quando a partida acaba como as outras
 export function endAct() {
   if (!S.act || S.act >= ACTS.length) return false;
-  S.cut = { kind: S.act === 1 ? "raiva" : "queda", t: 0 };
   S.ball.vx = S.ball.vy = 0;
   S.trail = [];
   S.orb = S.power = S.decoy = null;
+  if (S.act === 1 && !S.known) fakeVictory();
+  else S.cut = { kind: S.act === 1 ? "raiva" : "queda", t: 0 };
   return true;
+}
+
+// Igual à vitória de verdade (finishMatch, em engine.js), mas sem mexer no progresso da campanha
+function fakeVictory() {
+  S.fake = true;
+  S.phase = "end";
+  S.winner = 0;
+  S.permanent = {};
+  S.golden = false;
+  applyTheme();
+  announce(`Você venceu ${playerName(1)}!`);
+  startFinale();
+}
+
+// O flash da foto estourou (champion.js): a festa era mentira
+export function comeBack() {
+  S.fake = false;
+  showScreen("game");
+  applyTheme();
+  S.phase = "play";
+  S.countdown = 0;
+  S.cut = { kind: "volta", t: 0 };
+  $("pause").disabled = false;
+  $("court").focus({ preventScroll: true });
+  whiteOut();
 }
 
 // Muda a fase. Da primeira para a segunda, por trás do clarão de um raio; da segunda para a última, em silêncio
@@ -55,7 +90,7 @@ function turn() {
     thunder();
   }
   S.known = true;
-  save("bb-fases", true);
+  save("bb-boss", true);
   renderSets();
   const left = ACTS.length - S.act + 1;
   announce(left > 1 ? `Ainda não acabou: faltam ${left} sets` : `${LINES.fall} Último set`);
@@ -65,6 +100,7 @@ function turn() {
 export function jumpToAct(n) {
   if (!S.act) return;
   S.cut = null;
+  if (n === 1) S.known = false; // para dar para rever a surpresa
   setAct(n);
   resetPowers();
   renderSets();
@@ -77,6 +113,7 @@ export function tickCut(dt) {
   const times = T[kind];
   const now = (S.cut.t = t + dt);
   const at = (moment) => t < moment && now >= moment;
+  if (at(times.monta)) crumble(times.tremor - times.monta);
   if (at(times.tremor)) growl(times.virada - times.tremor);
   if (at(times.dissolve)) crumble(times.virada - times.dissolve);
   if (at(times.virada)) turn();
