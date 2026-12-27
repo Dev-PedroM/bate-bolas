@@ -15,7 +15,7 @@ let ink = "#fff";
 
 export function drawLogo() {
   const canvas = $("logo");
-  const { x: left, w } = $("area").clientWidth >= NARROW ? FULL : SHORT;
+  const { x: left, w } = $("logo").closest("header").clientWidth >= NARROW ? FULL : SHORT;
   canvas.width = w;
   canvas.height = ROWS;
   canvas.style.aspectRatio = `${w} / ${ROWS}`;

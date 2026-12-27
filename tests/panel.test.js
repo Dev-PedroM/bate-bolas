@@ -118,7 +118,7 @@ describe("três toques na bola da logo ou no placar, na partida", () => {
     ["estreita", 370, 88, 100],
   ])
     it(`logo ${name}: abre com três, não com dois nem fora dela`, () => {
-      Object.defineProperty(el("area"), "clientWidth", { configurable: true, value: area });
+      Object.defineProperty(el("logo").closest("header"), "clientWidth", { configurable: true, value: area });
       showScreen("game");
       drawLogo();
       expect(el("logo").width).toBe(columns);

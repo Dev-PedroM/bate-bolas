@@ -67,6 +67,7 @@ src/
     panel.js       painel de testes de poderes e músicas (só no `npm run dev`)
   styles/          CSS; skin.css, com a cara da logo, precisa ser o último
 tools/make-font.py  gera a fonte com as letras da logo (`src/assets/bate-bolas.woff2`)
+tools/fix-five.py   redesenha o 5 da fonte dos textos pequenos (`src/assets/pixelify-sans.woff2`)
 tests/             testes das regras
 ```
 

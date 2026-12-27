@@ -198,7 +198,11 @@ header button:not(.hit) {
   width: 140px;
 }
 #area {
-  width: min(100% - 32px, max(300px, (100dvh - 420px) * 1.6), 1240px);
+  width: min(
+    100% - 32px,
+    max(430px, (100dvh - 420px) * 1.6),
+    1240px
+  ); /* 430: a logo e os botões cabem lado a lado */
 }
 #score,
 #court,
@@ -768,5 +772,106 @@ header button:not(.hit) {
     min-height: 36px;
     padding-inline: 12px;
     font-size: 14px;
+  }
+}
+
+/* ----- Computador: os controles saem de baixo da quadra e vão para os lados, e ela cresce ----- */
+@media (min-width: 1100px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+  #area {
+    --side: clamp(170px, 14vw, 250px);
+    --court: min((100dvh - 190px) * 1.6, 100vw - 2 * var(--side) - 72px, 1240px);
+    width: 100%;
+    display: grid;
+    grid-template-columns: var(--side) var(--court) var(--side);
+    justify-content: center;
+    align-content: center;
+    gap: 14px 20px;
+  }
+  header,
+  #score,
+  #court {
+    grid-column: 2;
+  }
+  #court {
+    grid-row: 3;
+  }
+  /* à esquerda, a dificuldade ou o caminho da campanha; à direita, os ajustes em cima e a ajuda embaixo */
+  #levels,
+  #camp {
+    grid-area: 3/1;
+    align-self: start;
+    grid-template-columns: 1fr;
+  }
+  #sens-box,
+  #info {
+    grid-area: 3/3;
+  }
+  /* sem a campanha, sobra lugar para a ajuda à esquerda */
+  #camp[hidden] ~ #info {
+    grid-column: 1;
+  }
+  #levels button:not(.hit) {
+    font-size: 20px;
+  }
+  #sens-box {
+    align-self: start;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .slide {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+  #area .slide input {
+    flex: 1 0 100%;
+    order: 1;
+    height: 34px;
+  }
+  #area .slide input::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+  }
+  #area .slide input::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+  }
+  .slide output {
+    width: auto;
+  }
+  #info {
+    align-self: end;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: clamp(13px, 1.15vw, 17px);
+    line-height: 1.3;
+  }
+  /* campanha de cima para baixo: a casa, e o nome ao lado */
+  #camp li {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    justify-items: start;
+    gap: 8px;
+    padding-bottom: 18px;
+    text-align: left;
+  }
+  #camp li + li::before,
+  #camp li + li:is(.done, .now)::before {
+    top: -17px;
+    left: 21px;
+    right: auto;
+    width: 4px;
+    height: 16px;
+    background: var(--ink);
+  }
+  #camp li:not(.done, .now)::before {
+    background: var(--gray);
+  }
+  #camp b {
+    font-size: clamp(12px, 0.95vw, 16px);
+    padding-top: 0;
   }
 }

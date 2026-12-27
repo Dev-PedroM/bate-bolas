@@ -476,6 +476,13 @@ describe("painel de testes", () => {
 });
 
 describe("campanha", () => {
+  it("do RALÉZITO ao KAISER, a barra do oponente é do tamanho da do jogador", () => {
+    OPPONENTS.slice(0, 4).forEach((o, i) => {
+      S.stage = i;
+      play("camp");
+      expect([o.n, barHeight(1)]).toEqual([o.n, barHeight(0)]);
+    });
+  });
   it("vencer avança e perder volta ao início", () => {
     play("camp");
     S.score = [6, 0];

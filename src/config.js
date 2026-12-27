@@ -71,15 +71,23 @@ export const LEVELS = {
 };
 
 // Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele e "m" é a música, em music-campaign.js.
-// "powers", se houver, é a lista de poderes só daquele oponente, no lugar da lista da dificuldade
+// "powers", se houver, é a lista de poderes só daquele oponente, no lugar da lista da dificuldade.
+// Nos quatro primeiros, "pc" é igual à barra do jogador naquela dificuldade; as três fases do JOSÉLIO têm as delas (ACTS)
 export const OPPONENTS = [
-  { n: "RALÉZITO", m: "ralezito", lv: "medio", d: "Meieiro todo", passive: "pipa" },
+  {
+    n: "RALÉZITO",
+    m: "ralezito",
+    lv: "medio",
+    d: "Meieiro todo",
+    x: { pc: LEVELS.medio.me },
+    passive: "pipa",
+  },
   {
     n: "SRTA. BALARUFFAS",
     m: "balaruffas",
     lv: "dificil",
     d: "Manda a bola lá em E MÃ SSACHUSSETS",
-    x: { aim: 0.85 },
+    x: { pc: LEVELS.dificil.me, aim: 0.85 },
     passive: "espadas",
   },
   {
@@ -87,15 +95,15 @@ export const OPPONENTS = [
     m: "praieiro",
     lv: "dificil",
     d: "Barra pesada, mas devagar",
-    x: { pc: 115, ai: 540 },
+    x: { pc: LEVELS.dificil.me, ai: 540 },
     passive: "onda",
   },
   {
     n: "KAISER",
     m: "negao",
     lv: "dificil",
-    d: "Barra menor, muito veloz e bom de mira.",
-    x: { pc: 78, ai: 800, aim: 0.8 },
+    d: "Muito veloz e bom de mira.",
+    x: { pc: LEVELS.dificil.me, ai: 800, aim: 0.8 },
     passive: "bombas",
   },
   {
