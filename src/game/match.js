@@ -3,6 +3,7 @@ import { beep } from "../audio.js";
 import { H, TICK } from "../config.js";
 import { serve } from "../game/engine.js";
 import { firstAct } from "../game/acts.js";
+import { resetPassive } from "../game/passives.js";
 import { mapForMatch } from "../game/maps.js";
 import { resetPowers } from "../game/powers.js";
 import { withSets } from "../game/rules.js";
@@ -36,6 +37,7 @@ export function resetMatch() {
   S.score = [0, 0];
   S.sets = [0, 0];
   firstAct();
+  resetPassive();
   S.rightY = S.leftY = H / 2;
   S.target = [null, null];
   drags.clear();

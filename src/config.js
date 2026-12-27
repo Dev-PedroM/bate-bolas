@@ -73,21 +73,30 @@ export const LEVELS = {
 // Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele e "m" é a música, em music-campaign.js.
 // "powers", se houver, é a lista de poderes só daquele oponente, no lugar da lista da dificuldade
 export const OPPONENTS = [
-  { n: "RALÉZITO", m: "ralezito", lv: "medio", d: "Meieiro todo" },
+  { n: "RALÉZITO", m: "ralezito", lv: "medio", d: "Meieiro todo", passive: "pipa" },
   {
     n: "SRTA. BALARUFFAS",
     m: "balaruffas",
     lv: "dificil",
     d: "Manda a bola lá em E MÃ SSACHUSSETS",
     x: { aim: 0.85 },
+    passive: "espadas",
   },
-  { n: "CLASH", m: "praieiro", lv: "dificil", d: "Barra pesada, mas devagar", x: { pc: 115, ai: 540 } },
+  {
+    n: "CLASH",
+    m: "praieiro",
+    lv: "dificil",
+    d: "Barra pesada, mas devagar",
+    x: { pc: 115, ai: 540 },
+    passive: "onda",
+  },
   {
     n: "KAISER",
     m: "negao",
     lv: "dificil",
     d: "Barra menor, muito veloz e bom de mira.",
     x: { pc: 78, ai: 800, aim: 0.8 },
+    passive: "bombas",
   },
   {
     n: "JOSÉLIO",
@@ -98,6 +107,19 @@ export const OPPONENTS = [
     powers: ["miragem", "some", "apagao", "ventania", "rachada"],
   },
 ];
+
+// Passivas dos quatro primeiros oponentes (game/passives.js): com quantos pontos do jogador começam e de quanto em
+// quanto tempo voltam. Tempos em segundos
+export const PASSIVE = { from: 4, every: 20 };
+// RALÉZITO: quanto a linha da pipa fica esticada depois da rebatida, antes de estourar
+export const KITE = { fuse: 1.1 };
+// SRTA. BALARUFFAS: aviso, tempo com as espadas para fora, vão (em barras) e velocidade da barra atingida
+export const SWORDS = { warn: 2, out: 1.3, gap: 2, speed: 380 };
+// CLASH: aviso, duração, altura da faixa (parte da quadra; na largura, ela toma o campo do jogador) e quantos pixels a
+// barra atingida treme para cada lado
+export const WAVE = { warn: 1, on: 2, height: 0.25, tremor: 9 };
+// KAISER: aviso antes da primeira bomba, espaço entre elas e quantos pixels a bomba pode raspar sem ferir
+export const BOMBS = { warn: 1, gap: 0.42, slack: 26 };
 
 // As três fases do JOSÉLIO (game/acts.js). "m" é a música e "x", o que muda na dificuldade dele.
 // 1: barras iguais. 2: a do jogador cai pela metade. 3: ele está vencido, lento, e não pontua mais.

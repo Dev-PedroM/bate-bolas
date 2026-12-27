@@ -1,7 +1,7 @@
 // Painel de testes de poderes e músicas: só existe no "npm run dev" (main.js não o carrega no site publicado).
 // F2 abre e fecha. As opções ligadas continuam valendo com o painel fechado.
 import { S } from "../state.js";
-import { ACTS, GOAL, H, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
+import { ACTS, GOAL, H, OPPONENTS, PASSIVE, ORB_LIFE, POWERS, POWER_TIME, TURBO, W } from "../config.js";
 import { jumpToAct } from "../game/acts.js";
 import { finishMatch, scorePoint } from "../game/engine.js";
 import { startMatch } from "../game/match.js";
@@ -114,6 +114,13 @@ export function winAct() {
   scorePoint(0);
 }
 
+// A passiva do oponente (os quatro primeiros) vem na próxima rebatida do jogador, qualquer que seja o placar
+export function readyPassive() {
+  if (S.mode !== "camp" || S.phase !== "play") return;
+  S.score[0] = Math.max(S.score[0], PASSIVE.from);
+  S.passiveTime = PASSIVE.every;
+}
+
 // Pula para o instante em que o último oponente perde, sem mexer no progresso da campanha
 export function beatLast() {
   const { stage } = S;
@@ -166,6 +173,7 @@ ${button("data-clear", "Limpar poderes")}
 <p><b>Campanha</b></p>
 <button type="button" tabindex="-1" data-skip${canSkip() ? "" : " disabled"}>Pular ${canSkip() ? OPPONENTS[onScreen()].n : "oponente"}</button>
 <div class="side">${ACTS.map((_, i) => button(`data-act="${i + 1}"`, `Fase ${i + 1}`, S.act === i + 1)).join("")}${button("data-win", "Vencer fase", false)}</div>
+${button("data-passive", "Passiva agora", false)}
 ${button("data-last", `Vencer ${OPPONENTS.at(-1).n}`, false)}
 ${button("data-final", "Ver o final da campanha", false)}`;
   if (shown === html) return;
@@ -178,7 +186,7 @@ panel.addEventListener("mousedown", (e) => e.preventDefault());
 panel.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  const { side, k, opt, clear, song, final, last, skip, act, win } = b.dataset;
+  const { side, k, opt, clear, song, final, last, skip, act, win, passive } = b.dataset;
   if (side) S.dev.side = +side;
   else if (k) givePower(k, S.dev.side);
   else if (opt) S.dev[opt] = !S.dev[opt];
@@ -187,6 +195,7 @@ panel.addEventListener("click", (e) => {
   else if (skip !== undefined) skipOpponent();
   else if (act) playAct(+act);
   else if (win !== undefined) winAct();
+  else if (passive !== undefined) readyPassive();
   else if (last !== undefined) beatLast();
   else if (final !== undefined) showScreen("champ");
   renderPanel();

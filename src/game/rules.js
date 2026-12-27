@@ -45,6 +45,7 @@ export const isActive = (k, w) => {
 
 export const barHeight = (i) =>
   (i && !isPvp() ? S.cfg.pc : S.cfg.me) *
+  (!i && S.hurt === "menor" ? 2 / 3 : 1) *
   (isActive("barra", i) ? 2 : 1) *
   (isActive("miragem", i) && (i ? S.ball.x < W / 2 : S.ball.x > W / 2) ? 3 : 1);
 
@@ -52,6 +53,7 @@ export const isHidden = (i) => isActive("some", 1 - i) && S.permanent.some?.t % 
 
 // Barra rachada: de 0 a 1 enquanto a rachadura de aviso cresce, 2 com o buraco aberto e -1 com a barra inteira
 export const crackStage = (i) => {
+  if (!i && S.hurt === "rachada") return 2; // linha da pipa do RALÉZITO
   if (!isActive("rachada", i)) return -1;
   const t = (S.permanent.rachada?.t ?? 0) % SPLIT.every;
   return t < SPLIT.warn ? t / SPLIT.warn : t < SPLIT.warn + SPLIT.open ? 2 : -1;

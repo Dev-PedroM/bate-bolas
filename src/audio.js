@@ -108,6 +108,51 @@ export const strike = () =>
     rustle("lowpass", 1400, 70, 0.5, 1.8, { grain: 0.2 });
   });
 
+// Passivas dos oponentes: linha de pipa que estala, espadas saindo da bainha, onda grave e bomba
+export const snap = (force) => effect(() => rustle("highpass", 3400, 1800, 0.2 * force, 0.12));
+export const clang = () =>
+  effect((t) => {
+    rustle("bandpass", 2400, 5200, 0.22, 0.25);
+    for (const [f, v] of [
+      [1180, 0.05],
+      [1770, 0.035],
+      [2950, 0.02],
+    ]) {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = "triangle";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.7);
+      o.connect(g).connect(ac.destination);
+      o.start(t);
+      o.stop(t + 0.72);
+    }
+  });
+export const hum = (length) =>
+  effect((t) => {
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = "sawtooth";
+    g.gain.setValueAtTime(0.0001, t);
+    // seis pulsos, como uma caixa de som no máximo
+    for (let i = 0; i < 6; i++) {
+      const at = t + (length * i) / 6;
+      o.frequency.setValueAtTime(110, at);
+      o.frequency.exponentialRampToValueAtTime(48, at + length / 7);
+      g.gain.setValueAtTime(0.13, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.01, at + length / 6.2);
+    }
+    o.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t + length);
+  });
+export const blast = () =>
+  effect(() => {
+    rustle("lowpass", 900, 60, 0.6, 0.45);
+    rustle("highpass", 1800, 700, 0.08, 0.12);
+  });
+
 // Barra se desfazendo em grãos
 export const crumble = (length) =>
   effect(() => rustle("bandpass", 2600, 1100, 0.3, length, { attack: 0.3, grain: 0.7 }));

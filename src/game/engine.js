@@ -22,6 +22,7 @@ import {
 import { endAct, isFalling, lastWord, tickCut, tickZap, weakSpeed, wound } from "../game/acts.js";
 import { aiThink } from "../game/ai.js";
 import { nextSet } from "../game/match.js";
+import { endPassive, hurtMove, passiveHit, tickPassive } from "../game/passives.js";
 import { collectOrb, gainPermanent, spawnOrb, tickPermanent } from "../game/powers.js";
 import {
   barHeight,
@@ -100,6 +101,7 @@ export function hit(i) {
   S.ball.by = i;
   S.rally++;
   beep(S.ball.f ? 620 : i ? 360 : 460);
+  passiveHit(i);
   if (i) S.aiPlan = H / 2;
   else aiThink();
   if (S.net) {
@@ -111,6 +113,7 @@ export function hit(i) {
 export function scorePoint(i) {
   // "Sem pontos" do painel de testes; o build apaga esta linha
   if (import.meta.env.DEV && S.dev?.noScore) return serve(i ? -1 : 1);
+  endPassive();
   const n = isActive("dobro") ? 2 : 1;
   S.score[i] = Math.min(GOAL, S.score[i] + n);
   beep(i && !isPvp() ? 140 : 720, 0.25);
@@ -243,7 +246,7 @@ export function step(dt) {
     ease = 1 - Math.exp(-dt * 25);
   if (S.stun > 0)
     S.stun = Math.max(0, S.stun - dt); // atingido pelo raio do JOSÉLIO: a barra não obedece
-  else S.leftY = my === 1 ? S.leftY + (S.net.y - S.leftY) * ease : movePaddle(0, S.leftY, dt);
+  else S.leftY = my === 1 ? S.leftY + (S.net.y - S.leftY) * ease : hurtMove((y) => movePaddle(0, y, dt), dt);
   if (S.cut) return tickCut(dt);
   if (isPvp()) S.rightY = my === 0 ? S.rightY + (S.net.y - S.rightY) * ease : movePaddle(1, S.rightY, dt);
   else if (S.aiReact > 0) S.aiReact -= dt;
@@ -311,6 +314,7 @@ export function step(dt) {
     return;
   }
   if (S.decoy) moveDecoy(dt);
+  tickPassive(dt);
   // A bola espera na barra do outro até o aparelho dele dizer se rebateu
   if (
     (my === 0 && S.ball.vx > 0 && S.ball.x >= W - PADDLE_X - PADDLE_W - BALL_R) ||

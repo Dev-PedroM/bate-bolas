@@ -52,6 +52,16 @@ export const S = {
   zapped: { y: 0, at: -1e9 },
   wall: null, // última batida na parede do jogador: { y, at }
 
+  // Passivas dos oponentes (game/passives.js): a que está em andamento, tempo desde a última, o que ela fez com a barra
+  // do jogador ("rachada", "lenta", "trêmula" ou "menor") e quando, os pingos da barra ferida e a última linha de pipa que estourou
+  special: null,
+  passiveTime: 0,
+  hurt: null,
+  hurtAt: -1e9,
+  blood: [],
+  tremor: 0, // quanto a barra trêmula está fora do lugar agora
+  burst: null,
+
   // Computador
   aiPlan: H / 2,
   aiReact: 0,

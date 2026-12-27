@@ -12,6 +12,7 @@ import {
   drawZap,
   flashPage,
 } from "../ui/acts-view.js";
+import { drawKite, drawPassive, drawShiver, drawWound, isKite } from "../ui/passives-view.js";
 import { drawAura, drawCards, drawOrb } from "../ui/power-view.js";
 import { colors } from "../ui/theme.js";
 import { $ } from "../utils.js";
@@ -67,8 +68,13 @@ export function draw() {
   flashPage();
   drawWall(ctx, ink);
   drawWind(ctx, ink);
+  drawPassive(ctx, [ink, bg]);
   ctx.fillStyle = ink;
-  if (!isHidden(0)) drawLeftBar(ctx, ink);
+  if (!isHidden(0)) {
+    drawLeftBar(ctx, ink);
+    drawWound(ctx);
+    drawShiver(ctx, ink);
+  }
   if (!isHidden(1) && !S.blown) drawRightBar(ctx, [ink, bg]);
   ctx.fillStyle = ink;
   if (S.phase !== "play" && S.phase !== "pause") return;
@@ -111,7 +117,9 @@ export function draw() {
   drawCards(ctx, [ink, bg], time, canvas.clientWidth);
   ctx.fillStyle = ink;
   if (S.decoy) drawBall(S.decoy, S.decoy.trail);
-  drawBall(S.ball, S.trail);
+  if (isKite()) drawKite(ctx, [ink, bg], time);
+  else drawBall(S.ball, S.trail);
+  ctx.fillStyle = ink;
   if (S.countdown > 0 && S.phase === "play")
     label(String(Math.ceil(S.countdown / TICK)), W / 2, H * 0.3, 130, bg);
 }

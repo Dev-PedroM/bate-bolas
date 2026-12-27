@@ -6,6 +6,9 @@ import {
   EXTREME_MAX,
   GOLDEN_CHANCE,
   H,
+  KITE,
+  SWORDS,
+  WAVE,
   LEVELS,
   OPPONENTS,
   PADDLE_W,
@@ -18,8 +21,18 @@ import { predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
 import { T as CUT, jumpToAct, weakSpeed } from "../src/game/acts.js";
 import { startMatch, togglePause } from "../src/game/match.js";
+import { bombAt, LINE_X } from "../src/game/passives.js";
 import { collectOrb, gainPermanent, spawnOrb } from "../src/game/powers.js";
-import { barHeight, isDark, isHidden, powerKinds, powerPool, windDir, windPush } from "../src/game/rules.js";
+import {
+  barHeight,
+  crackStage,
+  isDark,
+  isHidden,
+  powerKinds,
+  powerPool,
+  windDir,
+  windPush,
+} from "../src/game/rules.js";
 import { beatLast, clearPowers, givePower, skipOpponent, tickPanel } from "../src/dev/panel.js";
 import { chooseTrack, startMusic } from "../src/music.js";
 import "../src/ui/controls.js";
@@ -719,6 +732,121 @@ describe("campanha", () => {
       const early = weakSpeed();
       S.actTime = pace * 1.5;
       expect(weakSpeed()).toBeLessThan(early / 4); // demorou: ele cansa
+    });
+  });
+
+  describe("passivas dos quatro primeiros oponentes", () => {
+    // parado em 250 e com 4 pontos, o jogador rebate, e a passiva do oponente começa
+    const begin = (stage, points = 4) => {
+      S.stage = stage;
+      play("camp");
+      Object.assign(S, { countdown: 0, delay: 0, score: [points, 0], passiveTime: 99, orbTimer: 1e9 });
+      Object.assign(S.ball, { x: LINE_X, y: 250, vx: -400, vy: 0 });
+      S.target[0] = S.leftY = 250;
+      hit(0);
+    };
+    const run = (seconds) => {
+      for (let i = 0; i < seconds * 120; i++) step(1 / 120);
+    };
+    // a bola fica longe, para testar só o golpe
+    const freeze = () => Object.assign(S.ball, { x: 400, y: 250, vx: 0.01, vy: 0 });
+
+    it("só começam com 4 pontos do jogador, e esperam 20 segundos", () => {
+      begin(1, 3);
+      expect(S.special).toBe(null);
+      begin(1);
+      expect([S.special.k, S.passiveTime]).toEqual(["espadas", 0]);
+      begin(4);
+      expect(S.special).toBe(null); // o JOSÉLIO tem o raio dele
+    });
+    it("RALÉZITO: quem fica na ponta da linha racha a barra até o próximo ponto", () => {
+      for (const [y, hurt] of [
+        [250, "rachada"],
+        [120, null],
+      ]) {
+        begin(0);
+        hit(1);
+        expect(S.special.stage).toBe("voa");
+        Object.assign(S.ball, { x: LINE_X, y: 250 });
+        hit(0);
+        freeze();
+        S.target[0] = y;
+        run(KITE.fuse + 0.1);
+        expect([S.special, S.hurt]).toEqual([null, hurt]);
+      }
+      S.hurt = "rachada";
+      expect(crackStage(0)).toBe(2);
+      scorePoint(1);
+      expect([S.hurt, crackStage(0)]).toEqual([null, -1]);
+    });
+    it("SRTA. BALARUFFAS: fora do vão, a barra fica lenta; dentro, nada acontece", () => {
+      for (const safe of [true, false]) {
+        begin(1);
+        freeze();
+        S.target[0] = safe ? S.special.y : S.special.y > 250 ? 60 : 440;
+        run(SWORDS.warn + 0.2);
+        expect(S.hurt).toBe(safe ? null : "lenta");
+      }
+      const from = S.leftY;
+      S.target[0] = from > 250 ? 60 : 440;
+      run(0.1);
+      expect(Math.abs(S.leftY - from)).toBeCloseTo(SWORDS.speed * 0.1, 0);
+      expect(S.blood.length).toBeGreaterThan(0);
+    });
+    it("CLASH: a faixa cobre 1/4 da altura onde o jogador está, e a barra que fica nela treme", () => {
+      for (const leave of [true, false]) {
+        begin(2);
+        freeze();
+        const { y, size } = S.special;
+        expect([y, size]).toEqual([250, H / 4]);
+        S.target[0] = leave ? 60 : 250;
+        run(WAVE.warn + 0.3);
+        expect(S.hurt).toBe(leave ? null : "trêmula");
+      }
+      const seen = [];
+      for (let i = 0; i < 60; i++) {
+        run(1 / 60);
+        seen.push(S.leftY);
+      }
+      expect(Math.max(...seen) - 250).toBeGreaterThan(4);
+      expect(Math.max(...seen.map((v) => Math.abs(v - 250)))).toBeLessThanOrEqual(WAVE.tremor);
+      scorePoint(0);
+      run(0.1);
+      expect(S.leftY).toBe(250);
+    });
+    it("CLASH: com a onda ligada, a bola volta para fora da faixa, onde a barra cabe", () => {
+      for (const at of [45, 180, 250, 330, 455])
+        for (let k = 0; k < 20; k++) {
+          begin(2);
+          S.leftY = at;
+          S.special = null;
+          S.passiveTime = 99;
+          hit(0);
+          const { y, size } = S.special;
+          Object.assign(S.ball, { x: 757, y: 100 + Math.random() * 300 });
+          hit(1);
+          const land = S.ball.y + (S.ball.vy * (757 - LINE_X)) / -S.ball.vx;
+          expect(Math.abs(land - y)).toBeGreaterThan(size / 2 + 10);
+          expect(land).toBeGreaterThan(0);
+          expect(land).toBeLessThan(H);
+        }
+    });
+    it("KAISER: a bomba tira um terço da barra, uma vez só, e a fila cobre a quadra inteira", () => {
+      begin(3);
+      freeze();
+      const { spots } = S.special;
+      expect(spots.length).toBeGreaterThanOrEqual(H / S.cfg.me);
+      const whole = barHeight(0);
+      run(bombAt(spots.length - 1) + 0.1);
+      expect(S.hurt).toBe("menor");
+      expect(barHeight(0)).toBeCloseTo((whole * 2) / 3);
+      run(0.6);
+      expect(S.special).toBe(null);
+    });
+    it("se o ponto sair durante o aviso, a vez não se perde", () => {
+      begin(3);
+      scorePoint(0);
+      expect([S.special, S.passiveTime >= 20]).toEqual([null, true]);
     });
   });
 
