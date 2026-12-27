@@ -53,16 +53,22 @@ describe("música da campanha", () => {
       linearRampToValueAtTime() {},
       exponentialRampToValueAtTime() {},
     });
-    const node = () => ({
-      connect: (to) => to,
-      setPeriodicWave() {},
-      start() {},
-      stop() {},
-      gain: param(),
-      frequency: param(),
-      detune: param(),
-      pan: param(),
-    });
+    const made = new Set(); // nós ligados
+    const node = () => {
+      const n = {
+        connect: (to) => to,
+        disconnect: () => made.delete(n),
+        setPeriodicWave() {},
+        start() {},
+        stop() {},
+        gain: param(),
+        frequency: param(),
+        detune: param(),
+        pan: param(),
+      };
+      made.add(n);
+      return n;
+    };
     const ac = {
       sampleRate: 100,
       createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }),
@@ -72,11 +78,17 @@ describe("música da campanha", () => {
       createGain: node,
       createBiquadFilter: node,
       createBufferSource: node,
-      createStereoPanner: node,
+      createStereoPanner: () => ({ pan: param(), connect() {} }), // dividido pelas notas: continua ligado
     };
     const synth = createSynth(ac, node());
     for (const [, song] of songs)
-      for (const e of song.steps.flat()) expect(() => synth(e, 0, 0.1)).not.toThrow();
+      for (const e of song.steps.flat()) {
+        made.clear();
+        expect(() => synth(e, 0, 0.1)).not.toThrow();
+        // quando a nota acaba, nada dela pode continuar ligado: o som chiava e parava no celular
+        for (const n of [...made]) n.onended?.();
+        expect([e.v, made.size]).toEqual([e.v, 0]);
+      }
   });
 
   it("só toca a do oponente na campanha; no resto do jogo é o tema", () => {
