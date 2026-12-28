@@ -1,6 +1,6 @@
 // A luta em fases do último oponente (ACTS, em config.js) e as cenas de passagem entre elas.
 // S.act é a fase atual (1, 2 ou 3; 0 nas outras partidas) e S.cut, a cena que está passando: { kind, t }.
-// Na primeira vez, ninguém avisa que há mais de uma fase: vencer a primeira parece o fim da campanha, com explosão e
+// Na primeira vez em cada campanha, ninguém avisa que há mais de uma fase: vencer a primeira parece o fim da campanha, com explosão e
 // cena do campeão, até o flash da foto trazer o jogador de volta. Os sets só aparecem depois do raio.
 import { S } from "../state.js";
 import { beep, boom, crumble, growl, strike, thunder } from "../audio.js";

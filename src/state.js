@@ -36,7 +36,7 @@ export const S = {
   lastFrame: 0,
 
   // Fases do último oponente (game/acts.js): a atual (0 = partida sem fases), há quanto tempo, a cena de passagem,
-  // se o jogador já viu que são três, e os instantes do último raio grande e do último ponto da fase final
+  // se o jogador já viu, nesta campanha, que são três, e os instantes do último raio grande e do último ponto da fase final
   act: 0,
   actTime: 0,
   cut: null,

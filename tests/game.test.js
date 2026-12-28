@@ -521,6 +521,19 @@ describe("campanha", () => {
       play("camp");
       expect(S.act).toBe(0);
     });
+    it("a vitória falsa volta em cada campanha nova, mas não ao tentar de novo na mesma", () => {
+      S.known = true;
+      play("camp"); // outra tentativa contra ele
+      winSet();
+      expect([S.fake, S.cut.kind]).toEqual([false, "raiva"]);
+      S.stage = 0;
+      play("camp");
+      expect([S.known, localStorage.getItem("bb-boss")]).toEqual([false, "false"]);
+      S.stage = OPPONENTS.length - 1;
+      play("camp");
+      winSet();
+      expect([S.fake, S.cut]).toEqual([true, null]);
+    });
     it("na primeira vez, vencer a primeira parece o fim, até o flash da foto", async () => {
       const progress = localStorage.getItem("bb-camp2");
       winSet();
