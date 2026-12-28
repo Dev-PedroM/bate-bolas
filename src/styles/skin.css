@@ -815,6 +815,11 @@ header button:not(.hit) {
   #info {
     grid-area: 3/1;
   }
+  /* em duas linhas, a página passaria da altura da tela */
+  #camp b {
+    font-size: clamp(9px, 2.05cqi, 17px);
+    white-space: nowrap;
+  }
   #levels button:not(.hit) {
     font-size: 20px;
   }
