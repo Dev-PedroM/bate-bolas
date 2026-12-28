@@ -2,6 +2,7 @@ import { S } from "../state.js";
 import { LEVELS, OPPONENTS } from "../config.js";
 import { resetMatch, startMatch } from "../game/match.js";
 import { isPvp, playerName } from "../game/rules.js";
+import { hasMet } from "../game/seen.js";
 import { leaveOnline, send } from "../online.js";
 import { startChampion } from "../ui/champion.js";
 import { startDefeat } from "../ui/defeat.js";
@@ -122,7 +123,7 @@ export function chooseLevel(k) {
 export function showOpponent() {
   const o = OPPONENTS[S.stage];
   S.rival = o.m;
-  applyLevel(o.lv, o.x);
+  applyLevel(o.lv, hasMet(o.m) ? { ...o.x, ...o.again } : o.x);
   S.phase = "menu";
   resetMatch();
   renderCampaignBar();

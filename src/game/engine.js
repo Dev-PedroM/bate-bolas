@@ -37,7 +37,7 @@ import {
   windPush,
   withSets,
 } from "../game/rules.js";
-import { hasSeen, markSeen } from "../game/seen.js";
+import { hasSeen, markMet, markSeen } from "../game/seen.js";
 import { movePaddle } from "../input.js";
 import { netTick, send, sendBall } from "../online.js";
 import { throwConfetti } from "../ui/confetti.js";
@@ -167,6 +167,7 @@ const howItEnded = (dead) => (S.golden ? "Golden point! " : dead ? "Ponto mortal
 
 export function finishMatch(i, dead) {
   const how = howItEnded(dead);
+  if (S.mode === "camp") markMet(OPPONENTS[S.stage].m);
   S.phase = "end";
   S.winner = i;
   S.power = null;

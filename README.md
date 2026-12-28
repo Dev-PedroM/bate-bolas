@@ -44,7 +44,7 @@ src/
     match.js       começar, pausar e continuar
     ai.js          como o computador decide
     powers.js      sortear, pegar e ativar poderes
-    seen.js        cenas de vitória que o jogador já viu
+    seen.js        cenas de vitória já vistas e oponentes já enfrentados
     rules.js       perguntas sobre o estado ("este poder está ativo?")
   ui/
     render.js      desenho da quadra
@@ -77,7 +77,8 @@ tests/             testes das regras
 
 **Mudar a dificuldade:** edite `LEVELS` em `config.js`. O que mais pesa é `ai` (velocidade do computador) e `err` (erro dele).
 
-**Mudar a campanha:** edite `OPPONENTS` em `config.js`. O campo `x` ajusta os números só daquele oponente.
+**Mudar a campanha:** edite `OPPONENTS` em `config.js`. O campo `x` ajusta os números só daquele oponente, e
+`again`, os de quem já jogou contra ele (guardado em `bb-met`): no RALÉZITO, a bola sai mais rápida.
 
 **Partida em sets:** no TREINO, use o botão **Sets**; no DUELO e no ONLINE, escolha antes da partida, junto com os
 poderes. Cada set vai até `GOAL` pontos, e vence quem ganhar `SETS` sets (os dois em `config.js`). Placar e poderes

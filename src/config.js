@@ -72,6 +72,7 @@ export const LEVELS = {
 
 // Campanha: cada oponente usa uma dificuldade; "x" ajusta o estilo dele e "m" é a música, em music-campaign.js.
 // "powers", se houver, é a lista de poderes só daquele oponente, no lugar da lista da dificuldade.
+// "again", se houver, são os ajustes a mais para quem já jogou contra ele até o fim, ganhando ou perdendo.
 // Nos quatro primeiros, "pc" é igual à barra do jogador naquela dificuldade; as três fases do JOSÉLIO têm as delas (ACTS)
 export const OPPONENTS = [
   {
@@ -80,6 +81,7 @@ export const OPPONENTS = [
     lv: "medio",
     d: "O Coração da ralé",
     x: { pc: LEVELS.medio.me },
+    again: { ball: 500 }, // a campanha recomeça nele: o saque sai mais rápido, para não ficar lento de novo
     passive: "pipa",
   },
   {

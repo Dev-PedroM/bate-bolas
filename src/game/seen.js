@@ -1,10 +1,16 @@
-// Cenas de vitória que o jogador já viu até o fim neste aparelho, pela chave do oponente ("m", em config.js).
-// Na primeira vez, elas não podem ser puladas.
+// O que o jogador já viu neste aparelho, pela chave do oponente ("m", em config.js).
 import { load, save } from "../utils.js";
 
-const list = () => {
-  const saved = load("bb-seen", []);
+const list = (key) => {
+  const saved = load(key, []);
   return Array.isArray(saved) ? saved : [];
 };
-export const hasSeen = (who) => list().includes(who);
-export const markSeen = (who) => !hasSeen(who) && save("bb-seen", [...list(), who]);
+const has = (key, who) => list(key).includes(who);
+const mark = (key, who) => !has(key, who) && save(key, [...list(key), who]);
+
+// Cenas de vitória vistas até o fim: na primeira vez, elas não podem ser puladas
+export const hasSeen = (who) => has("bb-seen", who);
+export const markSeen = (who) => mark("bb-seen", who);
+// Oponentes enfrentados até o fim da partida, ganhando ou perdendo. Quem viu a cena de vitória também já enfrentou
+export const hasMet = (who) => has("bb-met", who) || hasSeen(who);
+export const markMet = (who) => mark("bb-met", who);

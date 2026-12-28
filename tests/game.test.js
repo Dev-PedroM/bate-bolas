@@ -22,7 +22,7 @@ import {
 import { aiThink, predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step, VICTORY_TIME } from "../src/game/engine.js";
 import { T as CUT, comeBack, jumpToAct, weakSpeed } from "../src/game/acts.js";
-import { hasSeen, markSeen } from "../src/game/seen.js";
+import { hasSeen, markMet, markSeen } from "../src/game/seen.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { bombAt, LINE_X } from "../src/game/passives.js";
 import { paybackSpeed } from "../src/game/payback.js";
@@ -495,6 +495,29 @@ describe("campanha", () => {
     S.score = [0, 6];
     scorePoint(1);
     expect(S.stage).toBe(0);
+  });
+  it("RALÉZITO: a bola sai mais rápida para quem já jogou contra ele até o fim", () => {
+    const speed = () => {
+      serve(1);
+      return Math.round(Math.hypot(S.ball.vx, S.ball.vy));
+    };
+    play("camp");
+    expect(speed()).toBe(LEVELS.medio.ball);
+    showScreen("home"); // sair no meio ainda não conta
+    play("camp");
+    expect(speed()).toBe(LEVELS.medio.ball);
+    S.score = [0, 6];
+    scorePoint(1);
+    play("camp");
+    expect([speed(), barHeight(1)]).toEqual([OPPONENTS[0].again.ball, barHeight(0)]);
+    expect(OPPONENTS[0].again.ball).toBeGreaterThan(LEVELS.medio.ball);
+    // o Médio do TREINO e os outros oponentes não mudam
+    play("arcade", "medio");
+    expect(speed()).toBe(LEVELS.medio.ball);
+    markMet(OPPONENTS[1].m);
+    S.stage = 1;
+    play("camp");
+    expect(speed()).toBe(LEVELS.dificil.ball);
   });
   it("sair pelo Menu no meio da partida volta no mesmo oponente", () => {
     OPPONENTS.forEach((o, i) => {
