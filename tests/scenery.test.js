@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OPPONENTS } from "../src/config.js";
 import { makeSheet } from "../src/ui/scenery-kit.js";
 import { SCENES } from "../src/ui/scenery.js";
-import { chooseScene, OPACITY, validOpacity } from "../src/ui/stadium.js";
+import { chooseScene, OPACITY, sceneCell, validOpacity } from "../src/ui/stadium.js";
 import { S } from "../src/state.js";
 
 const mood = (o) => ({
@@ -24,6 +24,13 @@ const mood = (o) => ({
   up: false,
   jump: () => 0,
   ...o,
+});
+
+it("em tela cheia, o cenário encolhe para a quadra maior não cobrir os lados", () => {
+  expect(sceneCell(1920, 945, 417)).toBeCloseTo(945 / 122); // janela normal: a altura manda
+  expect(340 / sceneCell(1920, 1080, 340)).toBeCloseTo(52); // tela cheia: as mesmas colunas de cada lado
+  expect(sceneCell(800, 380)).toBeCloseTo(380 / 122); // celular deitado
+  expect(sceneCell(390, 800)).toBeCloseTo(390 / 110); // e em pé
 });
 
 describe("cenários da campanha", () => {

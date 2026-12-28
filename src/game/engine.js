@@ -37,13 +37,14 @@ import {
   windPush,
   withSets,
 } from "../game/rules.js";
+import { hasSeen, markSeen } from "../game/seen.js";
 import { movePaddle } from "../input.js";
 import { netTick, send, sendBall } from "../online.js";
 import { throwConfetti } from "../ui/confetti.js";
 import { startFinale } from "../ui/finale.js";
 import { renderRecords, renderSets, announce } from "../ui/hud.js";
 import { draw } from "../ui/render.js";
-import { renderCampaignBar, showMessage, showOpponent } from "../ui/screens.js";
+import { holdMessage, renderCampaignBar, showMessage, showOpponent } from "../ui/screens.js";
 import { applyTheme } from "../ui/theme.js";
 import { clamp, save } from "../utils.js";
 
@@ -160,6 +161,8 @@ export function finishSet(i, dead) {
   announce(text);
 }
 
+export const VICTORY_TIME = 4.5; // segundos da cena de vitória do cenário: o museu leva isso para desabar
+
 const howItEnded = (dead) => (S.golden ? "Golden point! " : dead ? "Ponto mortal! " : "");
 
 export function finishMatch(i, dead) {
@@ -204,6 +207,7 @@ export function finishMatch(i, dead) {
     return;
   }
   const beat = playerName(1);
+  const { m } = OPPONENTS[S.stage];
   S.stage++;
   if (S.stage >= OPPONENTS.length) {
     S.stage = 0;
@@ -215,6 +219,7 @@ export function finishMatch(i, dead) {
   save("bb-camp2", S.stage);
   renderCampaignBar();
   showMessage("Você venceu!", `${beat} está fora. ${placar}`, "Próximo oponente", showOpponent);
+  if (!hasSeen(m)) holdMessage(VICTORY_TIME, () => markSeen(m));
 }
 
 // Anda com a bola (ou a isca), com a curva e os quiques; devolve true se bateu na parede

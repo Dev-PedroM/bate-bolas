@@ -419,6 +419,7 @@ header button:not(.hit) {
 
 /* ----- Caixas: sem moldura, com as bordas em riscos ----- */
 #names,
+#sure,
 #online,
 #guide {
   width: min(640px, 100%);
@@ -427,7 +428,7 @@ header button:not(.hit) {
   padding-inline: 44px;
   clip-path: var(--jag);
 }
-:is(#names, #online, #guide)::backdrop {
+:is(#names, #sure, #online, #guide)::backdrop {
   background: rgb(0 0 0/0.45);
 }
 #nm-f,
@@ -532,6 +533,7 @@ header button:not(.hit) {
     width: calc(100% - 12px);
   }
   #names,
+  #sure,
   #online,
   #guide {
     padding-inline: 18px;
@@ -603,6 +605,7 @@ header button:not(.hit) {
     min-height: 46px;
   }
   #names,
+  #sure,
   #online {
     width: min(740px, 100%);
   }

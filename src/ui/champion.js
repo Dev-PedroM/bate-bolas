@@ -3,6 +3,7 @@
 import { S } from "../state.js";
 import { beep } from "../audio.js";
 import { comeBack } from "../game/acts.js";
+import { hasSeen } from "../game/seen.js";
 import { restartMusic } from "../music.js";
 import { CHAMPION_INTRO } from "../music-campaign.js";
 import { $, clamp, load, safeNumber, save } from "../utils.js";
@@ -147,6 +148,7 @@ export function startChampion() {
 
 // Um toque ou uma tecla adianta a cena para o flash, e a música para o refrão
 function hurry() {
+  if (S.fake && !hasSeen(S.rival)) return; // na primeira vez, a vitória falsa passa inteira
   const ms = (T.flash - 0.3) * 1000;
   if (S.screen !== "champ" || step() !== "cena" || performance.now() - startedAt > ms) return;
   startedAt = performance.now() - ms;

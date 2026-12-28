@@ -5,6 +5,7 @@ import { inDuel } from "../game/rules.js";
 import { openLobby } from "../online.js";
 import { openGuide } from "../ui/guide.js";
 import { openNamesDialog } from "../ui/names.js";
+import { restartCampaign } from "../ui/restart.js";
 import { chooseLevel, enterMode, showMessage, showOpponent, showScreen } from "../ui/screens.js";
 import { $, save } from "../utils.js";
 
@@ -61,11 +62,7 @@ $("rules").onclick = () => {
   openGuide();
 };
 
-$("reset").onclick = () => {
-  S.stage = 0;
-  save("bb-camp2", 0);
-  showOpponent();
-};
+$("reset").onclick = () => restartCampaign(showOpponent);
 
 $("g-play").onclick = () => {
   $("guide").close();

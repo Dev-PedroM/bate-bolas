@@ -4,14 +4,16 @@ import { S } from "../state.js";
 import { beep, rumble } from "../audio.js";
 import { rebirth } from "../game/acts.js";
 import { heard, restartMusic } from "../music.js";
-import { $, clamp, save } from "../utils.js";
+import { $, clamp } from "../utils.js";
 import { reducedMotion } from "./confetti.js";
 import { defeatView, renderDefeat, T } from "./defeat-scene.js";
 import { brush, textWidth } from "./letters.js";
+import { restartCampaign } from "./restart.js";
 import { strikes, tempestade } from "./scenery-storm.js";
 import { enterMode, showScreen } from "./screens.js";
 import { drawBall } from "./title-scene.js";
 
+const RED = { ink: "#e8152b", shade: "#5c0a14" }; // GAME OVER
 const FINE = 3; // a chuva usa pixels 3 vezes menores que os da cena
 const canvas = $("lost-scene");
 const ctx = canvas.getContext("2d");
@@ -160,7 +162,7 @@ function paintMenu(t, dt) {
   let x = title.x;
   [..."GAME OVER"].forEach((letter, i) => {
     const fall = clamp((t - i * 0.07) / 0.3, 0, 1);
-    if (fall > 0) word(letter, x, title.y - (1 - fall) ** 2 * (title.y + 40), size, { shade: 0.35 });
+    if (fall > 0) word(letter, x, title.y - (1 - fall) ** 2 * (title.y + 40), size, RED);
     x += textWidth(letter, size) + size;
   });
   const name = `${S.lost?.name ?? "O OPONENTE"} VENCEU`.toUpperCase();
@@ -251,11 +253,7 @@ addEventListener("resize", () => S.screen === "lost" && resize());
 for (const id of ["l-again", "l-restart", "l-home"])
   for (const type of ["pointerenter", "focus", "pointerdown"])
     $(id).addEventListener(type, () => (active = id));
-function restart() {
-  S.stage = 0;
-  save("bb-camp2", 0);
-  enterMode("camp");
-}
+const restart = () => restartCampaign(() => enterMode("camp"));
 $("l-again").onclick = () => (boss() ? rebirth() : restart());
 $("l-restart").onclick = restart;
 $("l-home").onclick = () => showScreen("home");

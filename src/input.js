@@ -82,6 +82,11 @@ addEventListener("pointerdown", (e) => {
     });
 });
 
+// Botão direito: o menu do navegador cobriria a quadra e deixaria a barra parada
+addEventListener("contextmenu", (e) => {
+  if (S.screen === "game") e.preventDefault();
+});
+
 for (const n of ["pointerup", "pointercancel"]) addEventListener(n, (e) => drags.delete(e.pointerId));
 
 document.addEventListener(

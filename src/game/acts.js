@@ -9,6 +9,7 @@ import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK, ZAP } from "../config.js";
 import { finishMatch, serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
 import { playerName } from "../game/rules.js";
+import { markSeen } from "../game/seen.js";
 import { startMatch } from "../game/match.js";
 import { fadeFromBlack, whiteOut } from "../ui/acts-view.js";
 import { startFinale } from "../ui/finale.js";
@@ -87,6 +88,7 @@ function fakeVictory() {
 // O flash da foto estourou (champion.js): a festa era mentira
 export function comeBack() {
   S.fake = false;
+  markSeen(S.rival);
   showScreen("game");
   applyTheme();
   S.phase = "play";

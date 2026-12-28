@@ -37,11 +37,21 @@ function forget() {
   ended = -1;
 }
 
+// Tamanho do pixel do cenário numa janela de w por h. free: espaço livre de cada lado da quadra, no computador. Em tela
+// cheia a quadra cresce mais do que os lados: o desenho encolhe junto, para ela não cobrir o que fica ali
+const SIDE = 52; // colunas do cenário que precisam caber de cada lado
+const MOST_ROWS = 175; // e até quantas linhas ele pode ter por causa disso
+const desktop = matchMedia("(min-width: 1100px) and (min-height: 600px) and (min-aspect-ratio: 5/4)"); // o mesmo de skin.css
+export function sceneCell(w, h, free = Infinity) {
+  const cell = w < h ? w / 110 : Math.max(h / MOST_ROWS, Math.min(h / 122, free / SIDE));
+  return Math.max(2, cell);
+}
+
 function openScene() {
   const canvas = $("stadium");
   if (!scene) return;
-  const portrait = innerWidth < innerHeight;
-  const cell = Math.max(2, portrait ? innerWidth / 110 : innerHeight / 122);
+  const free = desktop.matches ? (innerWidth - $("court").getBoundingClientRect().width) / 2 : Infinity;
+  const cell = sceneCell(innerWidth, innerHeight, free);
   sheet = makeSheet(Math.ceil(innerWidth / cell), Math.ceil(innerHeight / cell));
   const { fine = 1 } = SCENES[scene];
   canvas.width = sheet.w * fine;

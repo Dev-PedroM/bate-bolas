@@ -67,6 +67,7 @@ export function showMessage(b, s, p, act = startMatch) {
   $("big").textContent = b;
   $("sub").textContent = s;
   $("play").textContent = p;
+  $("play").disabled = $("rules").disabled = false;
   $("msg").hidden = false;
   $("area").classList.remove("playing");
   $("court").className = "";
@@ -74,6 +75,21 @@ export function showMessage(b, s, p, act = startMatch) {
   // trocar recomeça a partida: no meio dela, só escolhendo a dificuldade de novo
   $("sets").disabled = $("mapsw").disabled = S.phase === "pause";
   $("pause").textContent = S.phase === "pause" ? "Continuar" : "Pausar";
+}
+
+// Vitória na campanha: na primeira vez, o botão só aparece depois de `seconds`, para a cena passar inteira. As regras
+// também esperam, porque o Jogar de lá pularia a cena
+export function holdMessage(seconds, done) {
+  const act = S.playAction;
+  const wait = () => {};
+  S.playAction = wait;
+  $("play").disabled = $("rules").disabled = true;
+  setTimeout(() => {
+    if (S.playAction !== wait || S.screen !== "game") return; // saiu ou recomeçou no meio
+    S.playAction = act;
+    $("play").disabled = $("rules").disabled = false;
+    done();
+  }, seconds * 1000);
 }
 
 export function applyLevel(k, x) {

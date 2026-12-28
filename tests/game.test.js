@@ -20,8 +20,9 @@ import {
   W,
 } from "../src/config.js";
 import { aiThink, predictLanding } from "../src/game/ai.js";
-import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
+import { ballPath, hit, scorePoint, serve, step, VICTORY_TIME } from "../src/game/engine.js";
 import { T as CUT, comeBack, jumpToAct, weakSpeed } from "../src/game/acts.js";
+import { hasSeen, markSeen } from "../src/game/seen.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { bombAt, LINE_X } from "../src/game/passives.js";
 import { paybackSpeed } from "../src/game/payback.js";
@@ -485,6 +486,7 @@ describe("campanha", () => {
   });
   it("vencer avança e perder volta ao início", () => {
     play("camp");
+    markSeen("ralezito");
     S.score = [6, 0];
     scorePoint(0);
     expect(S.stage).toBe(1);
@@ -494,6 +496,60 @@ describe("campanha", () => {
     S.score = [0, 6];
     scorePoint(1);
     expect(S.stage).toBe(0);
+  });
+  it("na primeira vitória sobre um oponente, a cena passa inteira; depois, dá para pular", () => {
+    vi.useFakeTimers();
+    const button = document.getElementById("play");
+    const win = () => {
+      S.stage = 1;
+      play("camp");
+      S.score = [6, 0];
+      scorePoint(0);
+    };
+    win();
+    S.playAction(); // o espaço também não pula
+    expect([S.phase, button.disabled, document.getElementById("rules").disabled]).toEqual([
+      "end",
+      true,
+      true,
+    ]);
+    // sair no meio não conta como vista, e o que está na tela depois não muda
+    enterMode("arcade");
+    expect(button.disabled).toBe(false);
+    vi.advanceTimersByTime(VICTORY_TIME * 1000);
+    expect([S.mode, S.phase, hasSeen("balaruffas")]).toEqual(["arcade", "menu", false]);
+    win();
+    vi.advanceTimersByTime(VICTORY_TIME * 1000);
+    expect([button.disabled, hasSeen("balaruffas")]).toEqual([false, true]);
+    button.click();
+    expect(S).toMatchObject({ phase: "menu", rival: OPPONENTS[2].m });
+    win();
+    expect(button.disabled).toBe(false);
+    vi.useRealTimers();
+  });
+  it("botão direito: o menu do navegador não abre na partida", () => {
+    const blocked = () =>
+      !document.body.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    play("camp");
+    expect(blocked()).toBe(true);
+    showScreen("home");
+    expect(blocked()).toBe(false);
+  });
+  it("Recomeçar campanha só pergunta antes contra o JOSÉLIO", () => {
+    const click = (id) => document.getElementById(id).click();
+    S.stage = 2;
+    enterMode("camp");
+    click("reset");
+    expect(S.stage).toBe(0);
+    S.stage = 4;
+    enterMode("camp");
+    click("reset");
+    expect([S.stage, document.getElementById("sure").open]).toEqual([4, true]);
+    click("sure-no");
+    expect([S.stage, document.getElementById("sure").open]).toEqual([4, false]);
+    click("reset");
+    click("sure-yes");
+    expect([S.stage, S.rival, document.getElementById("sure").open]).toEqual([0, OPPONENTS[0].m, false]);
   });
   describe("luta em fases do último oponente", () => {
     const pips = () => document.querySelectorAll("#s0 i").length * !document.getElementById("s0").hidden;
@@ -547,6 +603,26 @@ describe("campanha", () => {
       expect(document.getElementById("champ").hidden).toBe(true);
       run(CUT.volta.fim + 0.1);
       expect([S.act, S.cut, pips(), S.sets]).toEqual([2, null, 3, [1, 0]]);
+    });
+    it("a vitória falsa só pode ser pulada por quem já passou por ela", async () => {
+      const tap = () => document.getElementById("champ").dispatchEvent(new Event("pointerdown"));
+      const toChampion = async () => {
+        winSet();
+        later(FINALE.fim + 0.1);
+        await vi.waitFor(() => expect(S.screen).toBe("champ"));
+      };
+      await toChampion();
+      tap();
+      later(1);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(S).toMatchObject({ screen: "champ", fake: true });
+      later(CHAMPION.flash);
+      await vi.waitFor(() => expect(S.screen).toBe("game"));
+      play("camp");
+      await toChampion();
+      tap();
+      later(1); // o toque leva para pouco antes do flash
+      await vi.waitFor(() => expect(S.screen).toBe("game"));
     });
     it("sair pelo Menu durante a vitória falsa recomeça a campanha", async () => {
       winSet();
@@ -1006,6 +1082,11 @@ describe("campanha", () => {
       await lose(4);
       expect(document.getElementById("l-restart").hidden).toBe(false);
       click("l-restart");
+      expect([S.screen, S.stage]).toEqual(["lost", 4]); // antes, pergunta
+      click("sure-no");
+      expect([S.screen, S.stage]).toEqual(["lost", 4]);
+      click("l-restart");
+      click("sure-yes");
       expect(S).toMatchObject({ screen: "game", stage: 0, act: 0, phase: "menu", rival: OPPONENTS[0].m });
       expect(localStorage.getItem("bb-camp2")).toBe("0");
     });

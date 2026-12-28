@@ -172,6 +172,10 @@ header button {
   font-size: clamp(18px, 3vw, 24px);
   padding-inline: 28px;
 }
+/* a cena da vitória ainda não pode ser pulada (engine.js): o botão guarda o lugar */
+#play:disabled {
+  visibility: hidden;
+}
 #play:hover {
   background: var(--bg);
   color: var(--ink);

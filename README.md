@@ -44,10 +44,12 @@ src/
     match.js       começar, pausar e continuar
     ai.js          como o computador decide
     powers.js      sortear, pegar e ativar poderes
+    seen.js        cenas de vitória que o jogador já viu
     rules.js       perguntas sobre o estado ("este poder está ativo?")
   ui/
     render.js      desenho da quadra
     screens.js     telas e mensagens
+    restart.js     pergunta antes de recomeçar a campanha no JOSÉLIO
     controls.js    botões
     intro.js       PRESS START, abertura, sons e entrada da música
     logo.js        logo pequena no topo da tela de jogo
@@ -140,6 +142,10 @@ explode (`T.golpe`, em `game/acts.js`). A regra fica em
 
 **Pular oponentes:** na campanha, o botão **Pular** do painel vale como vitória sobre o oponente que está na tela, a
 qualquer momento, e avança o seu progresso. No último, mostra a explosão e a cena do campeão.
+
+**Cenas que não podem ser puladas:** a vitória falsa e a cena de vitória de cada oponente passam inteiras na primeira
+vez (`VICTORY_TIME`, em `game/engine.js`). O navegador guarda as já vistas em `bb-seen`; apague para ver de novo como
+quem nunca jogou.
 
 **Ver o fim da campanha:** no painel, **Vencer JOSÉLIO** mostra a explosão da barra e a cena do campeão, e **Ver o final
 da campanha** vai direto para a cena. Nenhum dos dois muda o seu progresso.
