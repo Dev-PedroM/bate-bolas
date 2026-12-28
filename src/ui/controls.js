@@ -37,25 +37,16 @@ $("menu").onclick = () => {
     S.phase = "pause";
     showMessage(
       "Sair da partida?",
-      "Conta como derrota e a campanha recomeça. Para sair, clique em Menu de novo.",
+      "O placar se perde, mas você volta neste oponente. Para sair, clique em Menu de novo.",
       "Continuar",
       runMatch,
     );
     S.leaving = true;
     return;
   }
-  if (inDuel()) {
-    S.abandoned = S.stage > 0;
-    S.stage = 0;
-    save("bb-camp2", 0);
-  }
   S.leaving = false;
   showScreen("home");
 };
-
-addEventListener("beforeunload", (e) => {
-  if (inDuel() && S.stage) e.preventDefault();
-});
 
 $("rules").onclick = () => {
   if (S.playAction === showOpponent) showOpponent();

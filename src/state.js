@@ -9,7 +9,7 @@ export const S = {
   mode: "arcade", // arcade (TREINO na tela) | camp | pvp (também usado no ONLINE)
   phase: "menu", // menu | play | pause | end
   playAction: () => {}, // o que o botão principal da quadra faz agora
-  leaving: false, // já avisou que sair da campanha conta como derrota
+  leaving: false, // já avisou que sair da partida da campanha perde o placar
 
   // Dificuldade
   level: "medio",
@@ -84,9 +84,7 @@ export const S = {
   // Preferências e dados salvos no navegador
   sound: true,
   records: load("pp-recs", {}) || {},
-  // Durante uma partida da campanha fica salvo -1: sair ou recarregar no meio conta como derrota
-  stage: validStage(load("bb-camp2", 0)),
-  abandoned: load("bb-camp2", 0) === -1,
+  stage: validStage(load("bb-camp2", 0)), // oponente da campanha: sair no meio da partida não muda
   heroName: cleanName(load("bb-name", "")),
   duoNames: [0, 1].map((i) => cleanName(load("bb-duo", [])?.[i])),
   noPowers: load("bb-nopow", false) === true,

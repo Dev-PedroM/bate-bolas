@@ -103,7 +103,6 @@ export function skipOpponent() {
     return;
   }
   S.stage = next;
-  S.abandoned = false;
   save("bb-camp2", next);
   showOpponent();
 }

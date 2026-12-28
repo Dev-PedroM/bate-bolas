@@ -12,7 +12,7 @@ import { stopConfetti } from "../ui/confetti.js";
 import { renderSets } from "../ui/hud.js";
 import { showMapButton } from "../ui/maps.js";
 import { showMessage } from "../ui/screens.js";
-import { $, save } from "../utils.js";
+import { $ } from "../utils.js";
 
 // Celular deitado: a quadra ocupa a tela, com placar e botões nas laterais
 export const phoneLandscape = matchMedia("(orientation:landscape) and (max-height:500px)");
@@ -54,10 +54,6 @@ export function nextSet() {
 
 export function startMatch() {
   if (S.net && S.net.my) return;
-  if (S.mode === "camp") {
-    save("bb-camp2", S.stage ? -1 : 0);
-    S.abandoned = false;
-  }
   mapForMatch();
   showMapButton();
   resetMatch();

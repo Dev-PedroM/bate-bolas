@@ -41,7 +41,7 @@ export function openGuide() {
   } ${withSets() ? `Cada set vai até ${GOAL} pontos, e vence a partida quem ganhar ${SETS} sets.` : `Vence quem fizer ${GOAL} pontos.`}</p>
 <p>A bola acelera ${Math.round((S.cfg.acc - 1) * 100)}% a cada rebatida. Quanto mais longe do centro da barra ela bater, mais inclinada ela sai.</p>
 ${c?.acts ? `<p>A cada ${ZAP.every} segundos, ele lança um raio no lugar onde você estava. A linha que pisca avisa: saia dali, ou a sua barra fica ${ZAP.stun} segundo parada.</p>` : ""}
-${c ? "<p>Se perder ou sair no meio de uma partida, a campanha recomeça do primeiro oponente. Entre uma partida e outra, seu progresso fica salvo.</p>" : ""}
+${c ? `<p>${c.acts ? "Se perder, você pode tentar de novo." : "Se perder, a campanha recomeça do primeiro oponente."} Se sair no meio de uma partida, só o placar se perde: você volta no mesmo oponente.</p>` : ""}
 ${
   isWithoutPowers()
     ? `<p>Esta partida é sem poderes. ${S.net ? "Quem criou a sala pode ligar os poderes abaixo da quadra." : "Para jogar com eles, volte ao Menu e entre no PvP de novo."}</p>`

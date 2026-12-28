@@ -8,17 +8,12 @@ import { startDefeat } from "../ui/defeat.js";
 import { renderRecords, updatePowerInfo } from "../ui/hud.js";
 import { showMapButton } from "../ui/maps.js";
 import { applyTheme } from "../ui/theme.js";
-import { $, save } from "../utils.js";
+import { $ } from "../utils.js";
 
 // Telas
 export function showScreen(s) {
   if (s !== "game" && S.net) leaveOnline();
-  // sair no meio da vitória falsa é sair no meio da luta: a campanha recomeça
-  if (s === "home" && S.fake) {
-    S.fake = false;
-    S.stage = 0;
-    save("bb-camp2", 0);
-  }
+  if (s === "home") S.fake = false; // saiu no meio da vitória falsa: a luta fica para depois
   S.screen = s;
   $("home").hidden = s !== "home";
   $("champ").hidden = s !== "champ";
@@ -32,9 +27,7 @@ export function showScreen(s) {
   if (s === "home")
     $("campsub").textContent = S.stage
       ? `Continuar: oponente ${S.stage + 1} de ${OPPONENTS.length}`
-      : S.abandoned
-        ? "Você saiu no meio da partida: recomece do início"
-        : `Vença ${OPPONENTS.length} oponentes seguidos`;
+      : `Vença ${OPPONENTS.length} oponentes seguidos`;
   if (s === "champ") startChampion();
   if (s === "lost") startDefeat();
   scrollTo(0, 0);

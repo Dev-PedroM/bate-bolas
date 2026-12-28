@@ -492,10 +492,24 @@ describe("campanha", () => {
     expect(S.stage).toBe(1);
     S.playAction();
     startMatch();
-    expect(localStorage.getItem("bb-camp2")).toBe("-1");
     S.score = [0, 6];
     scorePoint(1);
     expect(S.stage).toBe(0);
+  });
+  it("sair pelo Menu no meio da partida volta no mesmo oponente", () => {
+    OPPONENTS.forEach((o, i) => {
+      S.stage = i;
+      localStorage.setItem("bb-camp2", i);
+      play("camp");
+      S.score = [2, 5];
+      document.getElementById("menu").click(); // o primeiro clique só avisa
+      expect([S.screen, S.phase]).toEqual(["game", "pause"]);
+      document.getElementById("menu").click();
+      expect([S.screen, S.stage, localStorage.getItem("bb-camp2")]).toEqual(["home", i, String(i)]);
+      if (i) expect(document.getElementById("campsub").textContent).toContain(`oponente ${i + 1} de 5`);
+      enterMode("camp");
+      expect(S).toMatchObject({ rival: o.m, phase: "menu", score: [0, 0] });
+    });
   });
   it("na primeira vitória sobre um oponente, a cena passa inteira; depois, dá para pular", () => {
     vi.useFakeTimers();
@@ -624,10 +638,11 @@ describe("campanha", () => {
       later(1); // o toque leva para pouco antes do flash
       await vi.waitFor(() => expect(S.screen).toBe("game"));
     });
-    it("sair pelo Menu durante a vitória falsa recomeça a campanha", async () => {
+    it("sair pelo Menu durante a vitória falsa volta no JOSÉLIO, da primeira fase", async () => {
+      localStorage.setItem("bb-camp2", 4);
       winSet();
       showScreen("home");
-      expect([S.fake, S.stage, localStorage.getItem("bb-camp2")]).toEqual([false, 0, "0"]);
+      expect([S.fake, S.stage, localStorage.getItem("bb-camp2")]).toEqual([false, 4, "4"]);
       await vi.waitFor(() => expect(document.getElementById("blast").hidden).toBe(true));
     });
     it("depois da vitória falsa, a barra cai pela metade e o raio mostra os sets", () => {
