@@ -1,7 +1,7 @@
 import { S } from "./state.js";
 import { H } from "./config.js";
 import { togglePause } from "./game/match.js";
-import { barHeight, isActive, isExtreme, isPvp } from "./game/rules.js";
+import { isActive, isExtreme, isPvp, solidHeight } from "./game/rules.js";
 import { mouseTarget, TOUCH_GAIN } from "./sensitivity.js";
 import { canvas } from "./ui/render.js";
 import { clamp } from "./utils.js";
@@ -18,7 +18,7 @@ export function movePaddle(i, y, dt) {
     y += (isActive("invert", 1 - i) ? -k : k) * (isExtreme() ? 950 : 720) * dt;
     S.target[i] = null;
   } else if (S.target[i] !== null) y = S.target[i];
-  return clamp(y, barHeight(i) / 2, H - barHeight(i) / 2);
+  return clamp(y, solidHeight(i) / 2, H - solidHeight(i) / 2);
 }
 
 // Girar o aparelho no meio da partida pausa o jogo
@@ -64,7 +64,7 @@ addEventListener("pointermove", (e) => {
   }
   const d = drags.get(e.pointerId);
   if (!d) return;
-  const h = barHeight(d.i) / 2;
+  const h = solidHeight(d.i) / 2;
   S.target[d.i] = clamp(
     (S.target[d.i] ?? (d.i ? S.rightY : S.leftY)) +
       (e.clientY - d.y) * k * TOUCH_GAIN * (S.sensitivity / 100) * (isActive("invert", 1 - d.i) ? -1 : 1),

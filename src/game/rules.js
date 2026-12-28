@@ -46,11 +46,15 @@ export const isActive = (k, w) => {
 // Uma passiva fez isso com a barra desse lado? No JOSÉLIO, elas se acumulam (game/passives.js e game/payback.js)
 const isHurt = (i, what) => (i ? !!S.payback?.hurts.includes(what) : S.hurt === what);
 
+const ownHeight = (i) =>
+  (i && !isPvp() ? S.cfg.pc : S.cfg.me) * (isHurt(i, "menor") ? 2 / 3 : 1) * (isActive("barra", i) ? 2 : 1);
+
 export const barHeight = (i) =>
-  (i && !isPvp() ? S.cfg.pc : S.cfg.me) *
-  (isHurt(i, "menor") ? 2 / 3 : 1) *
-  (isActive("barra", i) ? 2 : 1) *
-  (isActive("miragem", i) && (i ? S.ball.x < W / 2 : S.ball.x > W / 2) ? 3 : 1);
+  ownHeight(i) * (isActive("miragem", i) && (i ? S.ball.x < W / 2 : S.ball.x > W / 2) ? 3 : 1);
+
+// Parte da barra que existe de verdade: contra o JOSÉLIO, a Barra miragem é só imagem. Ela não encosta nas paredes, e o
+// jogador consegue ir até os cantos para fugir do raio
+export const solidHeight = (i) => (S.act ? ownHeight(i) : barHeight(i));
 
 export const isHidden = (i) => isActive("some", 1 - i) && S.permanent.some?.t % 10 < 2;
 

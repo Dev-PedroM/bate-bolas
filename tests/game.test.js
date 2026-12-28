@@ -776,6 +776,26 @@ describe("campanha", () => {
       wait(1.2);
       expect([S.zapY, S.stun]).toEqual([null, 0]);
     });
+    it("Barra miragem: é só imagem, e dá para fugir do raio até o canto", () => {
+      gainPermanent("miragem", 0);
+      const wait = (seconds) => {
+        for (let i = 0; i < seconds * 60; i++) {
+          S.ball = { x: W - 100, y: H / 2, vx: 0, vy: 0, s: 0, by: null, f: false, c: 0 };
+          S.orbTimer = 9;
+          step(1 / 60);
+        }
+      };
+      S.countdown = 0;
+      S.target[0] = 120; // antes, a miragem parava em 168, longe da parede
+      wait(14.1);
+      expect([barHeight(0), S.leftY, S.zapY]).toEqual([336, 120, 120]);
+      S.target[0] = 0;
+      wait(0.1);
+      expect(S.leftY).toBe(56); // a barra de verdade encosta na parede
+      S.target[0] = 185; // sai da mira, mas a miragem ainda cobre o lugar do raio
+      wait(1);
+      expect([S.zapY, S.stun, S.zapped.y]).toEqual([null, 0, 120]);
+    });
     it("raio: não cai na última fase", () => {
       jumpToAct(3);
       S.zapTime = 14.9;

@@ -5,7 +5,7 @@
 import { S } from "../state.js";
 import { beep, blast, clang, hum, snap } from "../audio.js";
 import { BALL_R, BOMBS, H, KITE, OPPONENTS, PADDLE_W, PADDLE_X, PASSIVE, SWORDS, WAVE } from "../config.js";
-import { barHeight } from "../game/rules.js";
+import { barHeight, solidHeight } from "../game/rules.js";
 import { announce } from "../ui/hud.js";
 import { clamp } from "../utils.js";
 
@@ -189,7 +189,7 @@ export function hurtMove(move, dt) {
   const from = S.leftY - S.tremor;
   const to = move(from);
   S.tremor = S.hurt === "trêmula" ? shiver(S.passiveTime) : 0;
-  if (S.hurt !== "lenta") return clamp(to + S.tremor, barHeight(0) / 2, H - barHeight(0) / 2);
+  if (S.hurt !== "lenta") return clamp(to + S.tremor, solidHeight(0) / 2, H - solidHeight(0) / 2);
   const y = from + clamp(to - from, -SWORDS.speed * dt, SWORDS.speed * dt);
   const last = S.blood.at(-1);
   if (!last || Math.abs(y - last.y) > 7) S.blood.push({ y, at: performance.now() });
