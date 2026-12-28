@@ -496,7 +496,7 @@ describe("campanha", () => {
     scorePoint(1);
     expect(S.stage).toBe(0);
   });
-  it("RALÉZITO: a bola sai mais rápida para quem já jogou contra ele até o fim", () => {
+  it("RALÉZITO: a luta fica mais rápida para quem já jogou contra ele até o fim", () => {
     const speed = () => {
       serve(1);
       return Math.round(Math.hypot(S.ball.vx, S.ball.vy));
@@ -510,7 +510,12 @@ describe("campanha", () => {
     scorePoint(1);
     play("camp");
     expect([speed(), barHeight(1)]).toEqual([OPPONENTS[0].again.ball, barHeight(0)]);
-    expect(OPPONENTS[0].again.ball).toBeGreaterThan(LEVELS.medio.ball);
+    expect(S.cfg).toMatchObject(OPPONENTS[0].again);
+    // continua entre o Médio e o Difícil em tudo
+    for (const [k, v] of Object.entries(OPPONENTS[0].again)) {
+      const [low, high] = [LEVELS.medio[k], LEVELS.dificil[k]].sort((a, b) => a - b);
+      expect([k, v > low && v < high]).toEqual([k, true]);
+    }
     // o Médio do TREINO e os outros oponentes não mudam
     play("arcade", "medio");
     expect(speed()).toBe(LEVELS.medio.ball);

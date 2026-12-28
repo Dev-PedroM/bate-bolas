@@ -78,7 +78,7 @@ tests/             testes das regras
 **Mudar a dificuldade:** edite `LEVELS` em `config.js`. O que mais pesa é `ai` (velocidade do computador) e `err` (erro dele).
 
 **Mudar a campanha:** edite `OPPONENTS` em `config.js`. O campo `x` ajusta os números só daquele oponente, e
-`again`, os de quem já jogou contra ele (guardado em `bb-met`): no RALÉZITO, a bola sai mais rápida.
+`again`, os de quem já jogou contra ele (guardado em `bb-met`): no RALÉZITO, a bola e ele ficam mais rápidos.
 
 **Partida em sets:** no TREINO, use o botão **Sets**; no DUELO e no ONLINE, escolha antes da partida, junto com os
 poderes. Cada set vai até `GOAL` pontos, e vence quem ganhar `SETS` sets (os dois em `config.js`). Placar e poderes

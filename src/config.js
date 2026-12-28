@@ -81,7 +81,9 @@ export const OPPONENTS = [
     lv: "medio",
     d: "O Coração da ralé",
     x: { pc: LEVELS.medio.me },
-    again: { ball: 500 }, // a campanha recomeça nele: o saque sai mais rápido, para não ficar lento de novo
+    // a campanha recomeça nele: a bola fica mais rápida, para não ser lento de novo. O resto acompanha, a cerca de um
+    // terço do caminho entre o Médio e o Difícil
+    again: { ball: 530, acc: 1.06, max: 1000, ai: 470, err: 24, wait: 0.13, aim: 0.45 },
     passive: "pipa",
   },
   {
