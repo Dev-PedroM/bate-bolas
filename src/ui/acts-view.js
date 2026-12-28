@@ -333,12 +333,15 @@ function say(ctx, text, y, size, age, [ink, bg]) {
   ctx.fillText(text.slice(0, Math.max(0, n)), W / 2 - width / 2, y);
 }
 
-// Na passagem: quantos sets faltam, junto com o raio, ou a fala dele ao cair para a última fase
+// Na passagem: quantos sets faltam, junto com o raio, ou a fala dele, ao cair para a última fase e na primeira revanche
 export function drawReveal(ctx, label, colors) {
   if (!S.cut) return;
   const { kind, t } = S.cut;
   if (kind === "golpe") return drawOwnBolt(ctx, colors[0]);
-  if (kind === "renasce") return;
+  if (kind === "renasce") {
+    if (S.cut.speaks && t > T.renasce.fala) say(ctx, LINES.quit, H / 2, 96, t - T.renasce.fala, colors);
+    return;
+  }
   const age = t - T[kind].virada;
   if (kind === "queda") {
     if (age > 0) say(ctx, LINES.fall, H / 2, 82, age, colors);

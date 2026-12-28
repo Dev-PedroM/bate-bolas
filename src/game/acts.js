@@ -9,7 +9,7 @@ import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK, ZAP } from "../config.js";
 import { finishMatch, serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
 import { playerName } from "../game/rules.js";
-import { markSeen } from "../game/seen.js";
+import { hasSeen, markSeen } from "../game/seen.js";
 import { startMatch } from "../game/match.js";
 import { fadeFromBlack, whiteOut } from "../ui/acts-view.js";
 import { startFinale } from "../ui/finale.js";
@@ -24,7 +24,8 @@ import { $, clamp } from "../utils.js";
 export const T = {
   volta: { monta: 0.8, tremor: 2.2, dissolve: 4.2, virada: 7.2, fim: 9.5 },
   queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
-  renasce: { monta: 0.5, tremor: 2, fim: 2.5 }, // de volta da derrota: a barra do jogador se refaz
+  // de volta da derrota: a barra do jogador se refaz e, só na primeira vez, o JOSÉLIO fala, de "fala" até "calado"
+  renasce: { monta: 0.5, tremor: 2, fim: 2.5, fala: 2.3, calado: 4.8 },
   golpe: { aviso: 0.6, raio: 2.2, fim: 3 },
 };
 
@@ -99,12 +100,14 @@ export function comeBack() {
   whiteOut();
 }
 
+const QUIT = "desista"; // a fala, na lista do que o jogador já viu
+
 // Tentar de novo, na tela de derrota: a luta recomeça da primeira fase, e a barra que explodiu volta a se juntar
 export function rebirth() {
   enterMode("camp");
   startMatch();
   S.countdown = 0;
-  S.cut = { kind: "renasce", t: 0 };
+  S.cut = { kind: "renasce", t: 0, speaks: !hasSeen(QUIT) };
   fadeFromBlack();
 }
 
@@ -150,8 +153,14 @@ export function tickCut(dt) {
     return finishMatch(0);
   }
   if (kind === "renasce") {
+    const { speaks } = S.cut;
     if (at(times.monta)) crumble(times.tremor - times.monta);
-    if (now < times.fim) return;
+    if (speaks && at(times.fala)) {
+      growl(1);
+      announce(LINES.quit);
+    }
+    if (now < (speaks ? times.calado : times.fim)) return;
+    if (speaks) markSeen(QUIT); // quem sai no meio ouve de novo
     S.cut = null;
     S.countdown = 3 * TICK;
     return beep(440, 0.08);
@@ -203,8 +212,8 @@ export function tickZap(dt) {
   strike();
 }
 
-// O que o JOSÉLIO diz ao cair para a última fase, e quando falta um ponto para ele perder
-export const LINES = { fall: "Impossível...", last: "Não..." };
+// O que o JOSÉLIO diz na primeira vez em que o jogador tenta de novo, ao cair para a última fase, e quando falta um ponto para ele perder
+export const LINES = { quit: "DESISTA", fall: "Impossível...", last: "Não..." };
 const LAST_WORD = 2.4; // segundos de espera antes do saque, para dar para ler
 
 // Ponto do jogador na última fase: a tela pisca em vermelho e o cenário desaba (ui/scenery-storm.js)
