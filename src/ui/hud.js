@@ -25,7 +25,7 @@ export function renderSets() {
   for (const i of [0, 1]) {
     const box = $("s" + i);
     // na luta em fases, só o jogador tem sets a ganhar, e eles só aparecem para quem já sabe que existem
-    const total = S.act ? (i === 0 && S.known ? ACTS.length : 0) : withSets() ? SETS : 0;
+    const total = S.act ? (i === 0 && S.act > 1 ? ACTS.length : 0) : withSets() ? SETS : 0;
     box.hidden = !total;
     box.innerHTML = Array.from(
       { length: total || SETS },

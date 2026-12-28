@@ -15,7 +15,7 @@ const hash = (n) => {
 const RIGHT = W - PADDLE_X - PADDLE_W;
 
 // Passagem da primeira fase para a segunda, com ou sem a vitória falsa antes
-const enraged = () => S.cut?.kind === "volta" || S.cut?.kind === "raiva";
+const enraged = () => S.cut?.kind === "volta";
 // Golpe final: o raio já caiu, e a barra dele está para explodir
 const isStruck = () => S.cut?.kind === "golpe" && S.cut.t >= T.golpe.raio;
 

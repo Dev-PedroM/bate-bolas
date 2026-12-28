@@ -57,11 +57,6 @@ export function startMatch() {
   if (S.mode === "camp") {
     save("bb-camp2", S.stage ? -1 : 0);
     S.abandoned = false;
-    // campanha nova: a vitória falsa contra o último oponente volta a acontecer
-    if (!S.stage) {
-      S.known = false;
-      save("bb-boss", false);
-    }
   }
   mapForMatch();
   showMapButton();

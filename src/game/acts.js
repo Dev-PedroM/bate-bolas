@@ -1,7 +1,8 @@
 // A luta em fases do último oponente (ACTS, em config.js) e as cenas de passagem entre elas.
 // S.act é a fase atual (1, 2 ou 3; 0 nas outras partidas) e S.cut, a cena que está passando: { kind, t }.
-// Na primeira vez em cada campanha, ninguém avisa que há mais de uma fase: vencer a primeira parece o fim da campanha, com explosão e
-// cena do campeão, até o flash da foto trazer o jogador de volta. Os sets só aparecem depois do raio.
+// Em toda luta nova, também ao tentar novamente, ninguém avisa que há mais de uma fase: vencer a primeira parece o fim
+// da campanha, com explosão e cena do campeão, até o flash da foto trazer o jogador de volta. Os sets só aparecem
+// depois do raio.
 import { S } from "../state.js";
 import { beep, boom, crumble, growl, strike, thunder } from "../audio.js";
 import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK, ZAP } from "../config.js";
@@ -15,13 +16,12 @@ import { restartMusic } from "../music.js";
 import { announce, renderSets } from "../ui/hud.js";
 import { enterMode, showScreen } from "../ui/screens.js";
 import { applyTheme } from "../ui/theme.js";
-import { $, clamp, save } from "../utils.js";
+import { $, clamp } from "../utils.js";
 
-// Instantes das cenas, em segundos. volta e raiva: fase 1 para a 2, com e sem a vitória
-// falsa antes; queda: fase 2 para a 3; golpe: depois do último ponto, o aviso do raio, quando ele cai e a explosão
+// Instantes das cenas, em segundos. volta: fase 1 para a 2, depois da vitória falsa; queda: fase 2 para a 3; golpe:
+// depois do último ponto, o aviso do raio, quando ele cai e a explosão
 export const T = {
   volta: { monta: 0.8, tremor: 2.2, dissolve: 4.2, virada: 7.2, fim: 9.5 },
-  raiva: { tremor: 0.9, dissolve: 2.7, virada: 5.7, fim: 8 },
   queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
   renasce: { monta: 0.5, tremor: 2, fim: 2.5 }, // de volta da derrota: a barra do jogador se refaz
   golpe: { aviso: 0.6, raio: 2.2, fim: 3 },
@@ -67,8 +67,8 @@ export function endAct() {
   clearZap();
   S.permanent = {}; // a barra rachada se fecha antes de se desfazer
   if (isFalling()) S.cut = { kind: "golpe", t: 0 };
-  else if (S.act === 1 && !S.known) fakeVictory();
-  else S.cut = { kind: S.act === 1 ? "raiva" : "queda", t: 0 };
+  else if (S.act === 1) fakeVictory();
+  else S.cut = { kind: "queda", t: 0 };
   return true;
 }
 
@@ -114,8 +114,6 @@ function turn() {
     S.thunderAt = performance.now();
     thunder();
   }
-  S.known = true;
-  save("bb-boss", true);
   renderSets();
   const left = ACTS.length - S.act + 1;
   announce(left > 1 ? `Ainda não acabou: faltam ${left} sets` : `${LINES.fall} Último set`);
@@ -125,7 +123,6 @@ function turn() {
 export function jumpToAct(n) {
   if (!S.act) return;
   S.cut = null;
-  if (n === 1) S.known = false; // para dar para rever a surpresa
   setAct(n);
   resetPowers();
   renderSets();

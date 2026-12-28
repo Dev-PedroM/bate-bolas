@@ -21,7 +21,7 @@ import {
 } from "../src/config.js";
 import { aiThink, predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step } from "../src/game/engine.js";
-import { T as CUT, jumpToAct, weakSpeed } from "../src/game/acts.js";
+import { T as CUT, comeBack, jumpToAct, weakSpeed } from "../src/game/acts.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { bombAt, LINE_X } from "../src/game/passives.js";
 import { paybackSpeed } from "../src/game/payback.js";
@@ -511,7 +511,6 @@ describe("campanha", () => {
     };
     beforeEach(() => {
       S.stage = OPPONENTS.length - 1;
-      S.known = false;
       play("camp");
     });
     it("começa com barras iguais e sem avisar que há mais sets", () => {
@@ -521,16 +520,15 @@ describe("campanha", () => {
       play("camp");
       expect(S.act).toBe(0);
     });
-    it("a vitória falsa volta em cada campanha nova, mas não ao tentar de novo na mesma", () => {
-      S.known = true;
-      play("camp"); // outra tentativa contra ele
+    it("ao tentar novamente, a vitória falsa se repete e os sets continuam escondidos", () => {
       winSet();
-      expect([S.fake, S.cut.kind]).toEqual([false, "raiva"]);
-      S.stage = 0;
-      play("camp");
-      expect([S.known, localStorage.getItem("bb-boss")]).toEqual([false, "false"]);
-      S.stage = OPPONENTS.length - 1;
-      play("camp");
+      comeBack();
+      run(CUT.volta.fim + 0.1);
+      expect([S.act, pips()]).toEqual([2, 3]);
+      S.lost = { name: "JOSÉLIO", boss: true };
+      document.getElementById("l-again").click();
+      expect([S.act, S.cut.kind, pips()]).toEqual([1, "renasce", 0]);
+      run(CUT.renasce.fim + 0.1);
       winSet();
       expect([S.fake, S.cut]).toEqual([true, null]);
     });
@@ -556,19 +554,19 @@ describe("campanha", () => {
       expect([S.fake, S.stage, localStorage.getItem("bb-camp2")]).toEqual([false, 0, "0"]);
       await vi.waitFor(() => expect(document.getElementById("blast").hidden).toBe(true));
     });
-    it("para quem já sabe, a barra cai pela metade e o raio mostra os sets", () => {
-      S.known = true;
+    it("depois da vitória falsa, a barra cai pela metade e o raio mostra os sets", () => {
       winSet();
-      expect([S.phase, S.cut.kind, S.act]).toEqual(["play", "raiva", 1]);
-      run(CUT.raiva.virada + 0.1);
+      comeBack();
+      expect([S.phase, S.cut.kind, S.act]).toEqual(["play", "volta", 1]);
+      run(CUT.volta.virada + 0.1);
       expect([S.act, barHeight(0), barHeight(1), S.score, S.sets]).toEqual([2, 56, 112, [0, 0], [1, 0]]);
       expect([pips(), document.querySelectorAll("#s0 .won").length]).toEqual([3, 1]);
       expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.joselio);
-      run(CUT.raiva.fim - CUT.raiva.virada);
+      run(CUT.volta.fim - CUT.volta.virada);
       expect([S.cut, S.countdown > 0]).toEqual([null, true]);
-      // da próxima vez ele já sabe
+      // numa luta nova, os sets voltam a se esconder
       play("camp");
-      expect([S.act, pips()]).toEqual([1, 3]);
+      expect([S.act, pips()]).toEqual([1, 0]);
     });
     it("tem poderes próprios, sem x2 nem mortal, e no máximo 3", () => {
       expect(powerKinds()).toEqual(["miragem", "some", "apagao", "ventania", "rachada"]);
@@ -645,9 +643,9 @@ describe("campanha", () => {
       expect([S.zapY, S.stun]).toEqual([null, 0]);
     });
     it("Barra rachada: só sai na primeira fase, e volta numa luta nova", () => {
-      S.known = true;
       winSet();
-      run(9);
+      comeBack();
+      run(CUT.volta.fim + 0.1);
       expect(S.act).toBe(2);
       expect(powerPool()).toEqual(["miragem", "some", "apagao", "ventania"]);
       play("camp");
@@ -987,7 +985,6 @@ describe("campanha", () => {
       expect(S).toMatchObject({ screen: "game", stage: 0, phase: "menu", rival: OPPONENTS[0].m });
     });
     it("contra o JOSÉLIO, tenta de novo da primeira fase, com a barra se refazendo", async () => {
-      S.known = true;
       await lose(4);
       expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.derrota);
       expect(document.getElementById("l-again").textContent).toBe("Tentar novamente");
