@@ -24,8 +24,8 @@ import { $, clamp, load, safeNumber, save } from "../utils.js";
 export const T = {
   volta: { monta: 0.8, tremor: 2.2, dissolve: 4.2, virada: 7.2, fim: 9.5 },
   queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
-  // de volta da derrota: a barra do jogador se refaz e, a cada QUIT_EVERY vezes, o JOSÉLIO fala, de "fala" até "calado"
-  renasce: { monta: 0.5, tremor: 2, fim: 2.5, fala: 2.3, calado: 4.8 },
+  // de volta da derrota: a barra do jogador se refaz e, em algumas vezes, o JOSÉLIO fala a partir de "fala"; "lida" é o tempo para ler
+  renasce: { monta: 0.5, tremor: 2, fim: 2.5, fala: 2.3, lida: 2 },
   golpe: { aviso: 0.6, raio: 2.2, fim: 3 },
 };
 
@@ -100,12 +100,40 @@ export function comeBack() {
   whiteOut();
 }
 
-// A cada quantas novas tentativas ele manda o jogador desistir. A conta fica salva no aparelho
-export const QUIT_EVERY = 5;
-function countTry() {
-  const tries = (safeNumber(load("bb-tries", 0), 0, QUIT_EVERY - 1) + 1) % QUIT_EVERY;
-  save("bb-tries", tries);
-  return tries === 0;
+// Na primeira nova tentativa ele manda desistir; depois, a cada TAUNT_EVERY, sorteia uma das provocações, sem repetir
+// até todas saírem. A conta e as que já saíram ficam salvas no aparelho
+export const TAUNT_EVERY = 2;
+export const TAUNTS = [
+  "FRACO",
+  "LENTO",
+  "PREVISÍVEL",
+  "PATÉTICO",
+  "OUTRA VEZ...",
+  "AINDA AQUI?",
+  "Eu sou o fim da linha",
+  "Você sabe que não consegue",
+  "{n} vezes e contando...",
+  "Esperava mais",
+  "Treine mais",
+  "Esse é seu fim",
+  "Quer uma ajuda?",
+];
+function nextTaunt() {
+  const tries = Math.floor(safeNumber(load("bb-retries", 0), 0, 99998)) + 1;
+  save("bb-retries", tries);
+  if (tries === 1) return LINES.quit;
+  if ((tries - 1) % TAUNT_EVERY) return null;
+  const saved = load("bb-taunts", []);
+  let used = Array.isArray(saved) ? saved : [];
+  let left = TAUNTS.filter((line) => !used.includes(line));
+  if (!left.length) {
+    // todas já saíram: recomeça, sem repetir logo a última
+    left = TAUNTS.filter((line) => line !== used.at(-1));
+    used = [];
+  }
+  const line = left[Math.floor(Math.random() * left.length)];
+  save("bb-taunts", [...used, line]);
+  return line.replace("{n}", tries);
 }
 
 // Tentar de novo, na tela de derrota: a luta recomeça da primeira fase, e a barra que explodiu volta a se juntar
@@ -113,7 +141,7 @@ export function rebirth() {
   enterMode("camp");
   startMatch();
   S.countdown = 0;
-  S.cut = { kind: "renasce", t: 0, speaks: countTry() };
+  S.cut = { kind: "renasce", t: 0, line: nextTaunt() };
   fadeFromBlack();
 }
 
@@ -159,13 +187,13 @@ export function tickCut(dt) {
     return finishMatch(0);
   }
   if (kind === "renasce") {
-    const { speaks } = S.cut;
+    const { line } = S.cut;
     if (at(times.monta)) crumble(times.tremor - times.monta);
-    if (speaks && at(times.fala)) {
+    if (line && at(times.fala)) {
       growl(1);
-      announce(LINES.quit);
+      announce(line);
     }
-    if (now < (speaks ? times.calado : times.fim)) return;
+    if (now < (line ? times.fala + typingTime(line) + times.lida : times.fim)) return;
     S.cut = null;
     S.countdown = 3 * TICK;
     return beep(440, 0.08);
@@ -217,8 +245,20 @@ export function tickZap(dt) {
   strike();
 }
 
-// O que o JOSÉLIO diz a cada tantas novas tentativas do jogador, ao cair para a última fase, e quando falta um ponto para ele perder
+// O que o JOSÉLIO diz na primeira nova tentativa do jogador, ao cair para a última fase, e quando falta um ponto para ele perder
 export const LINES = { quit: "DESISTA", fall: "Impossível...", last: "Não..." };
+
+// As falas aparecem letra por letra, com as reticências mais devagar: quantas letras já saíram, e quanto tempo leva
+const LETTERS = 14; // por segundo
+const DOTS = 3.5;
+const wordOf = (text) => text.replace(/\.+$/, "").length;
+export function lettersAt(text, age) {
+  const word = wordOf(text);
+  const n = age * LETTERS < word ? age * LETTERS : word + (age - word / LETTERS) * DOTS;
+  return Math.max(0, Math.floor(n));
+}
+export const typingTime = (text) => wordOf(text) / LETTERS + (text.length - wordOf(text)) / DOTS;
+
 const LAST_WORD = 2.4; // segundos de espera antes do saque, para dar para ler
 
 // Ponto do jogador na última fase: a tela pisca em vermelho e o cenário desaba (ui/scenery-storm.js)

@@ -2,7 +2,7 @@
 // se dissolvem, a parede da última fase, o clarão do raio e a tela piscando em vermelho.
 import { ACTS, BLACKOUT, CRACK, H, PADDLE_W, PADDLE_X, W, ZAP } from "../config.js";
 import { S } from "../state.js";
-import { LINES, T, isFalling } from "../game/acts.js";
+import { LINES, T, isFalling, lettersAt } from "../game/acts.js";
 import { barHeight, crackStage, inWind, windDir } from "../game/rules.js";
 import { $, clamp } from "../utils.js";
 import { fill, mirror } from "./power-art.js";
@@ -318,28 +318,33 @@ export function drawWind(ctx, ink) {
   ctx.globalAlpha = 1;
 }
 
-// Fala do JOSÉLIO: letra por letra, com as reticências mais devagar. age em segundos
+// Fala do JOSÉLIO, letra por letra. As frases longas diminuem até caber na quadra. age em segundos
+const SAY_MAX = W - 120;
 function say(ctx, text, y, size, age, [ink, bg]) {
-  const word = text.replace(/\.+$/, "");
-  const n =
-    age * 14 < word.length ? Math.floor(age * 14) : word.length + Math.floor((age - word.length / 14) * 3.5);
-  ctx.font = `400 ${size}px "Bate Bolas","Pixelify Sans",monospace`;
+  const setFont = () => (ctx.font = `400 ${size}px "Bate Bolas","Pixelify Sans",monospace`);
+  setFont();
   ctx.textBaseline = "middle";
-  const width = ctx.measureText(text).width;
+  let width = ctx.measureText(text).width;
+  if (width > SAY_MAX) {
+    size = Math.floor((size * SAY_MAX) / width);
+    setFont();
+    width = ctx.measureText(text).width;
+  }
   ctx.fillStyle = bg;
   ctx.fillRect(W / 2 - width / 2 - 8, y - size * 0.6, width + 16, size * 1.2);
   ctx.fillStyle = ink;
   ctx.textAlign = "left";
-  ctx.fillText(text.slice(0, Math.max(0, n)), W / 2 - width / 2, y);
+  ctx.fillText(text.slice(0, lettersAt(text, age)), W / 2 - width / 2, y);
 }
 
-// Na passagem: quantos sets faltam, junto com o raio, ou a fala dele, ao cair para a última fase e quando manda desistir
+// Na passagem: quantos sets faltam, junto com o raio, ou a fala dele, ao cair para a última fase e quando provoca quem tenta de novo
 export function drawReveal(ctx, label, colors) {
   if (!S.cut) return;
   const { kind, t } = S.cut;
   if (kind === "golpe") return drawOwnBolt(ctx, colors[0]);
   if (kind === "renasce") {
-    if (S.cut.speaks && t > T.renasce.fala) say(ctx, LINES.quit, H / 2, 96, t - T.renasce.fala, colors);
+    const { line } = S.cut;
+    if (line && t > T.renasce.fala) say(ctx, line, H / 2, 96, t - T.renasce.fala, colors);
     return;
   }
   const age = t - T[kind].virada;

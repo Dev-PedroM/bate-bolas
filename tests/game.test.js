@@ -21,7 +21,15 @@ import {
 } from "../src/config.js";
 import { aiThink, predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step, VICTORY_TIME } from "../src/game/engine.js";
-import { T as CUT, comeBack, jumpToAct, LINES, QUIT_EVERY, weakSpeed } from "../src/game/acts.js";
+import {
+  T as CUT,
+  comeBack,
+  jumpToAct,
+  TAUNT_EVERY,
+  TAUNTS,
+  typingTime,
+  weakSpeed,
+} from "../src/game/acts.js";
 import { hasSeen, markMet, markSeen } from "../src/game/seen.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { bombAt, LINE_X } from "../src/game/passives.js";
@@ -625,6 +633,7 @@ describe("campanha", () => {
       run(CUT.volta.fim + 0.1);
       expect([S.act, pips()]).toEqual([2, 3]);
       S.lost = { name: "JOSÉLIO", boss: true };
+      localStorage.setItem("bb-retries", "1"); // da segunda vez, ele não fala nada
       document.getElementById("l-again").click();
       expect([S.act, S.cut.kind, pips()]).toEqual([1, "renasce", 0]);
       run(CUT.renasce.fim + 0.1);
@@ -1148,6 +1157,7 @@ describe("campanha", () => {
       await lose(4);
       expect(chooseTrack()).toBe(CAMPAIGN_MUSIC.derrota);
       expect(document.getElementById("l-again").textContent).toBe("Tentar novamente");
+      localStorage.setItem("bb-retries", "1"); // da segunda vez, ele não fala nada
       click("l-again");
       expect(S).toMatchObject({
         screen: "game",
@@ -1162,29 +1172,33 @@ describe("campanha", () => {
       for (let i = 0; i < (CUT.renasce.fim + 0.1) * 60; i++) step(1 / 60);
       expect([S.cut, S.countdown > 0, S.act]).toEqual([null, true, 1]);
     });
-    it("a cada 5 novas tentativas, o JOSÉLIO manda desistir, e a fala não pode ser pulada", async () => {
+    it("o JOSÉLIO diz DESISTA na primeira nova tentativa e, a cada 2, uma provocação que não se repete", async () => {
       const run = (seconds) => {
         for (let i = 0; i < seconds * 60; i++) step(1 / 60);
       };
-      const { fim, calado } = CUT.renasce;
+      const { fim, fala, lida } = CUT.renasce;
       const spoke = [];
       await lose(4);
-      for (let i = 1; i <= QUIT_EVERY * 2; i++) {
+      for (let i = 1; i <= 1 + TAUNT_EVERY * TAUNTS.length; i++) {
         S.lost = { name: "JOSÉLIO", boss: true };
         click("l-again");
-        if (S.cut.speaks) spoke.push(i);
+        const { line } = S.cut;
         run(fim + 0.1); // sem a fala, a cena acaba aqui
-        expect(!!S.cut).toBe(S.cut?.speaks ?? false);
-        if (i !== QUIT_EVERY) continue;
-        expect(document.getElementById("live").textContent).toBe(LINES.quit);
+        expect(!!S.cut).toBe(!!line);
+        if (!line) continue;
+        spoke.push([i, line]);
+        expect(document.getElementById("live").textContent).toBe(line);
         togglePause(); // pausar e continuar não corta a fala
         S.playAction();
-        run(1);
+        run(fala + typingTime(line) + lida - fim - 0.3); // a frase inteira fica na tela até o fim
         expect(S.cut?.kind).toBe("renasce");
-        run(calado - fim - 1);
+        run(0.4);
         expect([S.cut, S.countdown > 0]).toEqual([null, true]);
       }
-      expect(spoke).toEqual([5, 10]);
+      expect(spoke[0]).toEqual([1, "DESISTA"]);
+      expect(spoke.map(([i]) => i)).toEqual(spoke.map((_, k) => 1 + k * TAUNT_EVERY));
+      const said = spoke.slice(1).map(([i, line]) => line.replace(`${i} vezes`, "{n} vezes"));
+      expect(said.sort()).toEqual([...TAUNTS].sort());
     });
     it("contra o JOSÉLIO, Reiniciar campanha volta ao primeiro oponente", async () => {
       await lose(4);
