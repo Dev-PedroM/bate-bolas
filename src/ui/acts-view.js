@@ -3,7 +3,7 @@
 import { ACTS, BLACKOUT, CRACK, H, PADDLE_W, PADDLE_X, W, ZAP } from "../config.js";
 import { S } from "../state.js";
 import { LINES, T, isFalling } from "../game/acts.js";
-import { barHeight, crackStage, inWind, solidHeight, windDir } from "../game/rules.js";
+import { barHeight, crackStage, inWind, windDir } from "../game/rules.js";
 import { $, clamp } from "../utils.js";
 import { fill, mirror } from "./power-art.js";
 
@@ -208,15 +208,7 @@ function drawStrike(ctx, start, y, age, wide = 9, seed = Math.round(y)) {
 }
 
 export function drawLeftBar(ctx, ink) {
-  const h = solidHeight(0);
-  const ghost = (barHeight(0) - h) / 2; // Barra miragem: as pontas são só imagem, e por isso ficam apagadas
-  if (ghost > 0) {
-    ctx.fillStyle = ink;
-    ctx.globalAlpha = 0.35;
-    ctx.fillRect(PADDLE_X, S.leftY - h / 2 - ghost, PADDLE_W, ghost);
-    ctx.fillRect(PADDLE_X, S.leftY + h / 2, PADDLE_W, ghost);
-    ctx.globalAlpha = 1;
-  }
+  const h = barHeight(0);
   if (S.cut?.kind === "renasce" && S.cut.t < T.renasce.tremor) {
     ctx.fillStyle = ink;
     return drawRebuilding(ctx, 0, h);
