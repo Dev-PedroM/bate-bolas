@@ -21,7 +21,7 @@ import {
 } from "../src/config.js";
 import { aiThink, predictLanding } from "../src/game/ai.js";
 import { ballPath, hit, scorePoint, serve, step, VICTORY_TIME } from "../src/game/engine.js";
-import { T as CUT, comeBack, jumpToAct, LINES, weakSpeed } from "../src/game/acts.js";
+import { T as CUT, comeBack, jumpToAct, LINES, QUIT_EVERY, weakSpeed } from "../src/game/acts.js";
 import { hasSeen, markMet, markSeen } from "../src/game/seen.js";
 import { startMatch, togglePause } from "../src/game/match.js";
 import { bombAt, LINE_X } from "../src/game/passives.js";
@@ -625,7 +625,6 @@ describe("campanha", () => {
       run(CUT.volta.fim + 0.1);
       expect([S.act, pips()]).toEqual([2, 3]);
       S.lost = { name: "JOSÉLIO", boss: true };
-      markSeen("desista");
       document.getElementById("l-again").click();
       expect([S.act, S.cut.kind, pips()]).toEqual([1, "renasce", 0]);
       run(CUT.renasce.fim + 0.1);
@@ -1160,37 +1159,32 @@ describe("campanha", () => {
       });
       expect(S.cut.kind).toBe("renasce");
       expect(document.documentElement.classList.contains("ext")).toBe(true);
-      for (let i = 0; i < (CUT.renasce.calado + 0.1) * 60; i++) step(1 / 60);
+      for (let i = 0; i < (CUT.renasce.fim + 0.1) * 60; i++) step(1 / 60);
       expect([S.cut, S.countdown > 0, S.act]).toEqual([null, true, 1]);
     });
-    it("na primeira revanche, o JOSÉLIO manda desistir, e a fala não pode ser pulada", async () => {
-      const live = () => document.getElementById("live").textContent;
+    it("a cada 5 novas tentativas, o JOSÉLIO manda desistir, e a fala não pode ser pulada", async () => {
       const run = (seconds) => {
         for (let i = 0; i < seconds * 60; i++) step(1 / 60);
       };
       const { fim, calado } = CUT.renasce;
+      const spoke = [];
       await lose(4);
-      click("l-again");
-      run(fim + 0.1); // aqui a cena já acabaria sem a fala
-      expect([S.cut?.kind, live()]).toEqual(["renasce", LINES.quit]);
-      // pausar e continuar não corta a fala
-      togglePause();
-      S.playAction();
-      run(1);
-      expect(S.cut?.kind).toBe("renasce");
-      // sair no meio não conta: ela volta na revanche seguinte
-      showScreen("home");
-      await lose(4);
-      click("l-again");
-      run(fim + 0.1);
-      expect(S.cut?.speaks).toBe(true);
-      run(calado - fim);
-      expect([S.cut, S.countdown > 0]).toEqual([null, true]);
-      // da segunda em diante, a luta volta direto
-      await lose(4);
-      click("l-again");
-      run(fim + 0.1);
-      expect(S.cut).toBeNull();
+      for (let i = 1; i <= QUIT_EVERY * 2; i++) {
+        S.lost = { name: "JOSÉLIO", boss: true };
+        click("l-again");
+        if (S.cut.speaks) spoke.push(i);
+        run(fim + 0.1); // sem a fala, a cena acaba aqui
+        expect(!!S.cut).toBe(S.cut?.speaks ?? false);
+        if (i !== QUIT_EVERY) continue;
+        expect(document.getElementById("live").textContent).toBe(LINES.quit);
+        togglePause(); // pausar e continuar não corta a fala
+        S.playAction();
+        run(1);
+        expect(S.cut?.kind).toBe("renasce");
+        run(calado - fim - 1);
+        expect([S.cut, S.countdown > 0]).toEqual([null, true]);
+      }
+      expect(spoke).toEqual([5, 10]);
     });
     it("contra o JOSÉLIO, Reiniciar campanha volta ao primeiro oponente", async () => {
       await lose(4);

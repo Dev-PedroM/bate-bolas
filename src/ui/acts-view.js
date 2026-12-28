@@ -333,7 +333,7 @@ function say(ctx, text, y, size, age, [ink, bg]) {
   ctx.fillText(text.slice(0, Math.max(0, n)), W / 2 - width / 2, y);
 }
 
-// Na passagem: quantos sets faltam, junto com o raio, ou a fala dele, ao cair para a última fase e na primeira revanche
+// Na passagem: quantos sets faltam, junto com o raio, ou a fala dele, ao cair para a última fase e quando manda desistir
 export function drawReveal(ctx, label, colors) {
   if (!S.cut) return;
   const { kind, t } = S.cut;

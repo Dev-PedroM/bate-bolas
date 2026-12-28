@@ -9,7 +9,7 @@ import { ACTS, GOAL, H, LEVELS, OPPONENTS, TICK, ZAP } from "../config.js";
 import { finishMatch, serve } from "../game/engine.js";
 import { resetPowers } from "../game/powers.js";
 import { playerName } from "../game/rules.js";
-import { hasSeen, markSeen } from "../game/seen.js";
+import { markSeen } from "../game/seen.js";
 import { startMatch } from "../game/match.js";
 import { fadeFromBlack, whiteOut } from "../ui/acts-view.js";
 import { startFinale } from "../ui/finale.js";
@@ -17,14 +17,14 @@ import { restartMusic } from "../music.js";
 import { announce, renderSets } from "../ui/hud.js";
 import { enterMode, showScreen } from "../ui/screens.js";
 import { applyTheme } from "../ui/theme.js";
-import { $, clamp } from "../utils.js";
+import { $, clamp, load, safeNumber, save } from "../utils.js";
 
 // Instantes das cenas, em segundos. volta: fase 1 para a 2, depois da vitória falsa; queda: fase 2 para a 3; golpe:
 // depois do último ponto, o aviso do raio, quando ele cai e a explosão
 export const T = {
   volta: { monta: 0.8, tremor: 2.2, dissolve: 4.2, virada: 7.2, fim: 9.5 },
   queda: { tremor: 0.5, virada: 1.7, fim: 4.6 },
-  // de volta da derrota: a barra do jogador se refaz e, só na primeira vez, o JOSÉLIO fala, de "fala" até "calado"
+  // de volta da derrota: a barra do jogador se refaz e, a cada QUIT_EVERY vezes, o JOSÉLIO fala, de "fala" até "calado"
   renasce: { monta: 0.5, tremor: 2, fim: 2.5, fala: 2.3, calado: 4.8 },
   golpe: { aviso: 0.6, raio: 2.2, fim: 3 },
 };
@@ -100,14 +100,20 @@ export function comeBack() {
   whiteOut();
 }
 
-const QUIT = "desista"; // a fala, na lista do que o jogador já viu
+// A cada quantas novas tentativas ele manda o jogador desistir. A conta fica salva no aparelho
+export const QUIT_EVERY = 5;
+function countTry() {
+  const tries = (safeNumber(load("bb-tries", 0), 0, QUIT_EVERY - 1) + 1) % QUIT_EVERY;
+  save("bb-tries", tries);
+  return tries === 0;
+}
 
 // Tentar de novo, na tela de derrota: a luta recomeça da primeira fase, e a barra que explodiu volta a se juntar
 export function rebirth() {
   enterMode("camp");
   startMatch();
   S.countdown = 0;
-  S.cut = { kind: "renasce", t: 0, speaks: !hasSeen(QUIT) };
+  S.cut = { kind: "renasce", t: 0, speaks: countTry() };
   fadeFromBlack();
 }
 
@@ -160,7 +166,6 @@ export function tickCut(dt) {
       announce(LINES.quit);
     }
     if (now < (speaks ? times.calado : times.fim)) return;
-    if (speaks) markSeen(QUIT); // quem sai no meio ouve de novo
     S.cut = null;
     S.countdown = 3 * TICK;
     return beep(440, 0.08);
@@ -212,7 +217,7 @@ export function tickZap(dt) {
   strike();
 }
 
-// O que o JOSÉLIO diz na primeira vez em que o jogador tenta de novo, ao cair para a última fase, e quando falta um ponto para ele perder
+// O que o JOSÉLIO diz a cada tantas novas tentativas do jogador, ao cair para a última fase, e quando falta um ponto para ele perder
 export const LINES = { quit: "DESISTA", fall: "Impossível...", last: "Não..." };
 const LAST_WORD = 2.4; // segundos de espera antes do saque, para dar para ler
 
