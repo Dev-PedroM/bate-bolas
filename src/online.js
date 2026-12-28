@@ -298,7 +298,7 @@ export function wireConnection(c, my) {
 export function connectionLost() {
   const other = playerName(1 - S.net.my);
   leaveOnline();
-  for (const d of ["guide", "maps"]) if ($(d).open) $(d).close();
+  for (const d of ["guide", "maps", "sure"]) if ($(d).open) $(d).close();
   S.phase = "end";
   S.power = null;
   S.orb = null;

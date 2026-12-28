@@ -1,11 +1,11 @@
 import { S } from "../state.js";
 import { LEVELS } from "../config.js";
 import { resumeMatch, runMatch, startMatch, togglePause } from "../game/match.js";
-import { inDuel } from "../game/rules.js";
+import { inDuel, isPvp, playerName } from "../game/rules.js";
 import { openLobby } from "../online.js";
+import { ask, restartCampaign } from "../ui/confirm.js";
 import { openGuide } from "../ui/guide.js";
 import { openNamesDialog } from "../ui/names.js";
-import { restartCampaign } from "../ui/restart.js";
 import { chooseLevel, enterMode, showMessage, showOpponent, showScreen } from "../ui/screens.js";
 import { $, save } from "../utils.js";
 
@@ -45,7 +45,18 @@ $("menu").onclick = () => {
     return;
   }
   S.leaving = false;
-  showScreen("home");
+  const home = () => showScreen("home");
+  // DUELO no meio da partida e ONLINE a qualquer hora, porque sair fecha a sala
+  if (!S.net && !(isPvp() && ["play", "pause"].includes(S.phase))) return home();
+  if (S.phase === "play") togglePause(); // Cancelar deixa a partida pausada
+  if (S.net)
+    ask(
+      "Sair do online?",
+      `A sala fecha, e a partida acaba para você e ${playerName(1 - S.net.my)}.`,
+      "Sair",
+      home,
+    );
+  else ask("Sair do duelo?", "A partida acaba, e o placar se perde.", "Sair", home);
 };
 
 $("rules").onclick = () => {

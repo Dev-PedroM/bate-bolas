@@ -8,7 +8,7 @@ import { $, clamp } from "../utils.js";
 import { reducedMotion } from "./confetti.js";
 import { defeatView, renderDefeat, T } from "./defeat-scene.js";
 import { brush, textWidth } from "./letters.js";
-import { restartCampaign } from "./restart.js";
+import { restartCampaign } from "./confirm.js";
 import { strikes, tempestade } from "./scenery-storm.js";
 import { enterMode, showScreen } from "./screens.js";
 import { drawBall } from "./title-scene.js";

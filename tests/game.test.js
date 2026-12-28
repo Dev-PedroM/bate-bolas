@@ -1300,3 +1300,63 @@ describe("sets", () => {
     expect(filled()).toEqual([1, 2]);
   });
 });
+
+describe("sair pelo Menu", () => {
+  const el = (id) => document.getElementById(id);
+  const sent = [];
+  const connect = () => {
+    sent.length = 0;
+    const conn = { open: true, send: (m) => sent.push(m.t), close() {} };
+    S.net = {
+      my: 0,
+      conn,
+      names: ["A", "B"],
+      noPow: false,
+      y: H / 2,
+      seen: 0,
+      ping: null,
+      tp: 0,
+      ts: 0,
+      th: 0,
+    };
+  };
+  afterEach(() => {
+    S.net = null;
+    el("sure").close();
+  });
+  it("duelo: pausa e pergunta no meio da partida, e fora dela sai direto", () => {
+    play("pvp", "medio");
+    el("menu").click();
+    expect([S.screen, S.phase, el("sure").open]).toEqual(["game", "pause", true]);
+    el("sure-no").click();
+    expect([S.screen, S.phase, el("sure").open]).toEqual(["game", "pause", false]);
+    el("menu").click();
+    el("sure-yes").click();
+    expect([S.screen, el("sure").open]).toEqual(["home", false]);
+    enterMode("pvp");
+    el("menu").click();
+    expect([S.screen, el("sure").open]).toEqual(["home", false]);
+  });
+  it("online: pergunta também antes da partida, e pausa para os dois no meio dela", () => {
+    connect();
+    enterMode("pvp");
+    el("menu").click();
+    expect([S.screen, el("sure").open]).toEqual(["game", true]);
+    expect(el("sure-p").textContent).toContain("B");
+    el("sure-no").click();
+    startMatch();
+    el("menu").click();
+    expect([S.phase, sent.includes("pause")]).toEqual(["pause", true]);
+    el("sure-yes").click();
+    expect([S.screen, S.net]).toEqual(["home", null]);
+  });
+  it("online: se a conexão cair com a pergunta aberta, ela fecha", () => {
+    connect();
+    play("pvp", "medio");
+    el("menu").click();
+    connectionLost();
+    expect([el("sure").open, el("big").textContent]).toEqual([false, "Conexão perdida"]);
+    el("menu").click(); // sem sala, sai direto
+    expect(S.screen).toBe("home");
+  });
+});

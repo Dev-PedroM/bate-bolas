@@ -49,7 +49,7 @@ src/
   ui/
     render.js      desenho da quadra
     screens.js     telas e mensagens
-    restart.js     pergunta antes de recomeçar a campanha no JOSÉLIO
+    confirm.js     caixa de confirmação: recomeçar a campanha no JOSÉLIO e sair do DUELO ou do ONLINE
     controls.js    botões
     intro.js       PRESS START, abertura, sons e entrada da música
     logo.js        logo pequena no topo da tela de jogo
