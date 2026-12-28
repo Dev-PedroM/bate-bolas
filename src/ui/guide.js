@@ -1,6 +1,6 @@
 import { S } from "../state.js";
 import { EXTREME_MAX, GOAL, OPPONENTS, ORB_LIFE, POWERS, POWER_TIME, SETS, ZAP } from "../config.js";
-import { isExtreme, isPvp, isWithoutPowers, powerKinds, withSets } from "../game/rules.js";
+import { hasGolden, isExtreme, isPvp, isWithoutPowers, powerKinds, withSets } from "../game/rules.js";
 import { $ } from "../utils.js";
 import { iconUrl } from "./power-art.js";
 
@@ -24,7 +24,7 @@ export function openGuide() {
   const x = isExtreme(),
     c = S.mode === "camp" && OPPONENTS[S.stage];
   $("g-t").textContent = c ? c.n : "Modo " + S.cfg.n.toLowerCase();
-  const li = [...powerKinds(), ...(x ? [] : ["roleta"]), "golden"]
+  const li = [...powerKinds(), ...(x ? [] : ["roleta"]), ...(hasGolden() ? ["golden"] : [])]
     .map(
       (p) =>
         `<li><b style='--icon:${iconUrl(p)}'></b><span><strong>${POWERS[p].n}</strong><br>${POWERS[p].d}${p === "prev" && !isPvp() ? " Com o computador, ele passa a errar bem menos." : ""}</span></li>`,
@@ -51,7 +51,7 @@ ${
           ? `Ela traz sempre uma interrogação: a roleta gira e sorteia um dos poderes abaixo. São no máximo ${EXTREME_MAX} por partida${isPvp() ? ", somando os dois jogadores" : ""}, sem repetir, e cada um vale até o fim.`
           : `O desenho mostra qual é o poder, e os pontos em volta, quanto tempo a ficha ainda fica. Cada um dura ${POWER_TIME} segundos e não há limite por partida.`
       }</p>
-<h3>Poderes</h3><ul>${li}</ul>${x ? "<p>Fora o Golden point, todos têm a mesma chance de sair.</p>" : ""}`
+<h3>Poderes</h3><ul>${li}</ul>${x ? `<p>${hasGolden() ? "Fora o Golden point, todos" : "Todos"} têm a mesma chance de sair.</p>` : ""}`
 }`;
   $("g-play").hidden = !!S.net && S.net.my === 1;
   $("guide").showModal();

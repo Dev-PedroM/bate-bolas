@@ -18,7 +18,7 @@ import { isFalling, jumpToAct } from "../game/acts.js";
 import { finishMatch, scorePoint } from "../game/engine.js";
 import { startMatch } from "../game/match.js";
 import { collectOrb, gainPermanent, resetPowers } from "../game/powers.js";
-import { isActive, isExtreme, playerName, powerKinds } from "../game/rules.js";
+import { hasGolden, isActive, isExtreme, playerName, powerKinds } from "../game/rules.js";
 import { CAMPAIGN_MUSIC } from "../music-campaign.js";
 import { sendBall } from "../online.js";
 import { announce } from "../ui/hud.js";
@@ -213,7 +213,7 @@ export function renderPanel() {
   const html = `<div class="top"><b>Testes (F2)</b><button type="button" tabindex="-1" data-close>Fechar</button></div>
 <p>${isGuest() ? "Só quem criou a sala pode usar." : canUse() ? "Quem recebe:" : "Comece uma partida para usar."}</p>
 <div class="side">${button('data-side="0"', "Esquerda", side === 0)}${button('data-side="1"', "Direita", side === 1)}</div>
-<div>${[...powerKinds(), "golden"].map((k) => button(`data-k="${k}"`, `${POWERS[k].s} · ${POWERS[k].n}`)).join("")}</div>
+<div>${[...powerKinds(), ...(hasGolden() ? ["golden"] : [])].map((k) => button(`data-k="${k}"`, `${POWERS[k].s} · ${POWERS[k].n}`)).join("")}</div>
 <div>${button('data-opt="keep"', "Poder não acaba", keep)}${button('data-opt="noScore"', "Sem pontos", noScore)}</div>
 ${button("data-clear", "Limpar poderes")}
 <p><b>Música em loop</b></p>

@@ -44,6 +44,7 @@ import { CAMPAIGN_MUSIC } from "../src/music-campaign.js";
 import { steps } from "../src/music-score.js";
 import { connectionLost, receive } from "../src/online.js";
 import { S } from "../src/state.js";
+import { openGuide } from "../src/ui/guide.js";
 import { openNamesDialog } from "../src/ui/names.js";
 import { T as CHAMPION } from "../src/ui/champion-scene.js";
 import { cascade, T as FINALE } from "../src/ui/finale.js";
@@ -645,6 +646,26 @@ describe("campanha", () => {
       expect(document.getElementById("champ").hidden).toBe(true);
       run(CUT.volta.fim + 0.1);
       expect([S.act, S.cut, pips(), S.sets]).toEqual([2, null, 3, [1, 0]]);
+    });
+    it("não tem Golden point, nem na quadra nem nas regras", () => {
+      const list = () => {
+        openGuide();
+        document.getElementById("guide").close();
+        return document.getElementById("g-b").textContent;
+      };
+      vi.spyOn(Math, "random").mockReturnValue(0); // sempre dentro da chance do Golden point
+      for (const n of [1, 2]) {
+        jumpToAct(n);
+        spawnOrb();
+        expect(S.orb.k).toBe("roleta");
+      }
+      expect(list()).not.toContain("Golden");
+      // contra os outros, continua
+      S.stage = 3;
+      play("camp");
+      spawnOrb();
+      expect(S.orb.k).toBe("golden");
+      expect(list()).toContain("Golden");
     });
     it("a vitória falsa só pode ser pulada por quem já passou por ela", async () => {
       const tap = () => document.getElementById("champ").dispatchEvent(new Event("pointerdown"));

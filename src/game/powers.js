@@ -1,7 +1,7 @@
 import { S } from "../state.js";
 import { beep, crumble, playTune, strike } from "../audio.js";
 import { BLACKOUT, GOLDEN_CHANCE, H, ORB_LIFE, POWERS, POWER_TIME, SPLIT, TURBO, W } from "../config.js";
-import { isExtreme, playerName, powerKinds, powerPool } from "../game/rules.js";
+import { hasGolden, isExtreme, playerName, powerKinds, powerPool } from "../game/rules.js";
 import { sendBall } from "../online.js";
 import { announce, updatePowerInfo } from "../ui/hud.js";
 import { clearPowerView } from "../ui/power-view.js";
@@ -38,7 +38,11 @@ export function tickPermanent(dt) {
 
 export function spawnOrb() {
   const ks =
-    Math.random() < GOLDEN_CHANCE ? ["golden"] : isExtreme() ? ["roleta"] : [...powerKinds(), "roleta"];
+    hasGolden() && Math.random() < GOLDEN_CHANCE
+      ? ["golden"]
+      : isExtreme()
+        ? ["roleta"]
+        : [...powerKinds(), "roleta"];
   S.orb = {
     x: W * (0.38 + Math.random() * 0.24),
     y: 60 + Math.random() * (H - 120),

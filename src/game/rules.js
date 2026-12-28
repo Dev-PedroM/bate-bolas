@@ -101,6 +101,9 @@ export const powerKinds = () => {
 export const powerPool = () =>
   isExtreme() ? powerKinds().filter((k) => !S.drawn.includes(k)) : powerKinds();
 
+// Contra o JOSÉLIO não há Golden point: um ponto só acabaria com uma fase inteira
+export const hasGolden = () => !(S.mode === "camp" && OPPONENTS[S.stage]?.acts);
+
 export const isWithoutPowers = () => (isPvp() ? (S.net ? S.net.noPow : S.noPowers) : S.act === ACTS.length);
 
 // A partida é em sets? Na campanha, nunca
